@@ -8,7 +8,7 @@ import { renderApp } from '../../test/renderApp';
 import { setViewportWidth } from '../../test/viewport';
 import { setViewerDismissed } from './tableKit';
 
-beforeEach(() => { setViewportWidth(1280); localStorage.clear(); });
+beforeEach(() => { setViewportWidth(1280); localStorage.clear(); setViewerDismissed(false); });
 afterEach(() => { setViewportWidth(390); localStorage.clear(); setViewerDismissed(false); });
 
 const anime = () => [
@@ -22,19 +22,19 @@ describe('cover viewer: on by default, shown on hover and focus', () => {
     expect(DEFAULT_USER_SETTINGS.coverViewer).toBe(true);
   });
 
-  it('hovering a row shows that title after a short pause, not at once; moving away before it settles shows nothing', async () => {
+  it('shows the first row before any hover; hovering another row switches after a short pause; a quick sweep changes nothing', async () => {
     fakeBackend({ entries: anime() });
     renderApp('/list/anime');
     const table = await screen.findByRole('table');
-    await userEvent.hover(rowOf(table, 'Madhouse'));
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
     expect(await screen.findByRole('complementary', { name: 'Frieren, cover viewer' })).toBeInTheDocument();
-    // sweeping across the next row without resting on it
-    await userEvent.unhover(rowOf(table, 'Madhouse'));
     await userEvent.hover(rowOf(table, 'Bones'));
-    await userEvent.unhover(rowOf(table, 'Bones'));
-    await new Promise((r) => setTimeout(r, 250));
     expect(screen.getByRole('complementary', { name: 'Frieren, cover viewer' })).toBeInTheDocument();
+    expect(await screen.findByRole('complementary', { name: 'Mob Psycho, cover viewer' })).toBeInTheDocument();
+    await userEvent.unhover(rowOf(table, 'Bones'));
+    await userEvent.hover(rowOf(table, 'Madhouse'));
+    await userEvent.unhover(rowOf(table, 'Madhouse'));
+    await new Promise((r) => setTimeout(r, 250));
+    expect(screen.getByRole('complementary', { name: 'Mob Psycho, cover viewer' })).toBeInTheDocument();
   });
 
   it('resting on another row switches the viewer; focusing a row does the same; a click selects at once', async () => {
@@ -121,22 +121,28 @@ describe('cover viewer: the title\'s buttons', () => {
   });
 });
 
-describe('cover viewer: ✕ hides it for this session (Dan, 2026-12-08)', () => {
-  it('✕ closes it and hovering no longer opens it; "Show cover viewer" next to Columns brings it back', async () => {
+describe('cover viewer: Hide / Show button next to Columns (Dan, 2026-12-08)', () => {
+  it('Hide hides it until reopened (hovering does nothing); Show brings it back on the last title, else the first', async () => {
     fakeBackend({ entries: anime() });
     renderApp('/list/anime');
     const table = await screen.findByRole('table');
-    expect(screen.queryByRole('button', { name: 'Show cover viewer' })).not.toBeInTheDocument();
-    fireEvent.click(rowOf(table, 'Madhouse'));
-    await userEvent.click(await screen.findByRole('button', { name: 'Close cover viewer' }));
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
-    await userEvent.hover(rowOf(table, 'Bones'));
+    expect(await screen.findByRole('complementary', { name: 'Frieren, cover viewer' })).toBeInTheDocument();
     fireEvent.click(rowOf(table, 'Bones'));
+    expect(screen.getByRole('complementary', { name: 'Mob Psycho, cover viewer' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Hide cover viewer' }));
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    await userEvent.hover(rowOf(table, 'Madhouse'));
     await new Promise((r) => setTimeout(r, 250));
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Show cover viewer' }));
-    expect(screen.queryByRole('button', { name: 'Show cover viewer' })).not.toBeInTheDocument();
-    fireEvent.click(rowOf(table, 'Bones'));
-    expect(await screen.findByRole('complementary', { name: 'Mob Psycho, cover viewer' })).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Mob Psycho, cover viewer' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hide cover viewer' })).toBeInTheDocument();
+  });
+
+  it('no Hide/Show button when Settings > Cover viewer is off', async () => {
+    fakeBackend({ me: makeMe({ settings: { ...DEFAULT_USER_SETTINGS, coverViewer: false } }), entries: anime() });
+    renderApp('/list/anime');
+    await screen.findByRole('table');
+    expect(screen.queryByRole('button', { name: /cover viewer/ })).not.toBeInTheDocument();
   });
 });

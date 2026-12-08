@@ -29,6 +29,7 @@ afterEach(() => {
   document.documentElement.removeAttribute('style');
 });
 
-// The cover viewer's "closed for this session" flag lives in memory; start every test with it showing.
+// The PC cover viewer now always shows a title (the first row by default), which would duplicate titles in every list test.
+// Tests start with it hidden; cover viewer tests switch it on (setViewerDismissed(false)).
 import { setViewerDismissed } from '../screens/list/tableKit';
-afterEach(() => setViewerDismissed(false));
+beforeEach(() => setViewerDismissed(true));

@@ -157,12 +157,13 @@ export function useViewerDismissed(): boolean {
   );
 }
 
-/** "Show cover viewer": only while the viewer is switched on in Settings but was closed with ✕ this session. */
+/** "Hide cover viewer" / "Show cover viewer" next to Columns, whenever the viewer is switched on in Settings. Hiding lasts until
+ *  the app is reopened or refreshed. */
 export function ShowCoverViewerButton() {
   const enabled = useContext(CoverViewerContext);
   const dismissed = useViewerDismissed();
-  if (!enabled || !dismissed) return null;
-  return <Button compact onClick={() => setViewerDismissed(false)}>Show cover viewer</Button>;
+  if (!enabled) return null;
+  return <Button compact aria-pressed={!dismissed} onClick={() => setViewerDismissed(!dismissed)}>{dismissed ? 'Show cover viewer' : 'Hide cover viewer'}</Button>;
 }
 
 export interface ViewerItem {
@@ -193,12 +194,13 @@ const INTERACTIVE = 'a, button, input, select, textarea, [role="button"], [conte
 
 /**
  * Row selection for the cover viewer: click a row (not on a link, button or editor) to select it, ↑/↓ while a row has focus to move,
- * Escape to close. Rows carry the props from `rowProps`; the table carries `tableProps`.
+ * Rows carry the props from `rowProps`; the table carries `tableProps`.
  */
 export function useRowViewer(items: ViewerItem[]) {
   const enabled = useContext(CoverViewerContext) && !useViewerDismissed();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = enabled ? items.find((i) => i.id === selectedId) ?? null : null;
+  // Always shows something while on: the last title hovered or picked, else the first row (Dan, 2026-12-08).
+  const selected = enabled ? items.find((i) => i.id === selectedId) ?? items[0] ?? null : null;
   const tableRef = useRef<HTMLTableElement>(null);
   // Hovering (mouse) or focusing a row shows it after a short pause, so sweeping the pointer down the table doesn't flicker.
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -213,11 +215,6 @@ export function useRowViewer(items: ViewerItem[]) {
     const row = [...(tableRef.current?.querySelectorAll<HTMLElement>('tr[data-row]') ?? [])].find((r) => r.dataset.row === id);
     row?.focus();
     row?.scrollIntoView?.({ block: 'nearest' });
-  };
-  const close = () => {
-    const id = selected?.id;
-    setSelectedId(null);
-    if (id) requestAnimationFrame(() => focusRow(id));
   };
   const move = (from: string, delta: number) => {
     const i = items.findIndex((x) => x.id === from);
@@ -245,7 +242,6 @@ export function useRowViewer(items: ViewerItem[]) {
     onKeyDown: (e: KeyboardEvent<HTMLTableElement>) => {
       if (!enabled) return;
       const target = e.target as HTMLElement;
-      if (e.key === 'Escape' && selected && !isField(target)) { e.preventDefault(); close(); return; }
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
       const delta = e.key === 'ArrowDown' ? 1 : -1;
       if (target.matches('tr[data-row]')) { e.preventDefault(); move(target.dataset.row!, delta); return; }
@@ -256,7 +252,7 @@ export function useRowViewer(items: ViewerItem[]) {
       }
     },
   };
-  return { enabled, selected, close, rowProps, tableProps };
+  return { enabled, selected, rowProps, tableProps };
 }
 export type RowViewer = ReturnType<typeof useRowViewer>;
 
@@ -345,7 +341,7 @@ export function TableFrame({ list, label, columns, viewer, children }: {
           </table>
         </div>
       </div>
-      {viewer.selected && <CoverViewer item={viewer.selected} onClose={viewer.close} onDismiss={() => { viewer.close(); setViewerDismissed(true); }} />}
+      {viewer.selected && <CoverViewer item={viewer.selected} />}
     </div>
   );
 }

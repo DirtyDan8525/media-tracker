@@ -6,7 +6,7 @@ import { fakeBackend, makeEntry } from '../../test/fakeBackend';
 import { makeMe } from '../../test/mockApi';
 import { renderApp } from '../../test/renderApp';
 import { setViewportWidth } from '../../test/viewport';
-import { COL_WIDTHS, MIN_COL_WIDTH } from './tableKit';
+import { COL_WIDTHS, MIN_COL_WIDTH, setViewerDismissed } from './tableKit';
 
 const entries = () => [
   makeEntry({ id: 'a1', title: 'Frieren', rating: 9.5, status: 'Completed', creator: 'Madhouse', genres: 'Fantasy, Drama', releaseDate: '2023-09-29', synopsis: 'An elf outlives her party.', notes: 'peak' }),
@@ -74,12 +74,13 @@ describe('column widths', () => {
 });
 
 describe('cover viewer', () => {
-  it('a click on a row selects it and docks a panel with the cover, facts and Open; the close button and Escape close it', async () => {
+  beforeEach(() => setViewerDismissed(false));
+  it('shows the first row at once; a click selects a row and docks its cover, facts and Open; no ✕ (Dan, 2026-12-08)', async () => {
     fakeBackend({ entries: entries() });
     renderApp('/list/anime');
     const table = await screen.findByRole('table');
     const row = within(table).getByText('Madhouse').closest('tr')!;
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(await screen.findByRole('complementary', { name: 'Frieren, cover viewer' })).toBeInTheDocument();
     await userEvent.click(row);
     expect(row).toHaveAttribute('aria-selected', 'true');
     const panel = screen.getByRole('complementary', { name: 'Frieren, cover viewer' });
@@ -89,11 +90,7 @@ describe('cover viewer', () => {
     expect(within(panel).getByText('Madhouse · 2023')).toBeInTheDocument();
     expect(within(panel).getByText('An elf outlives her party.')).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Open' })).toBeInTheDocument();
-    await userEvent.click(within(panel).getByRole('button', { name: 'Close cover viewer' }));
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
-    await userEvent.click(row);
-    await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: 'Close cover viewer' })).not.toBeInTheDocument();
   });
 
   it('clicks on links and editable cells do not select; the arrow keys move the selection', async () => {
@@ -101,7 +98,7 @@ describe('cover viewer', () => {
     renderApp('/list/anime');
     const table = await screen.findByRole('table');
     await userEvent.click(within(table).getByRole('button', { name: 'Rating for Mob Psycho: 9.4' }));
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Mob Psycho, cover viewer' })).not.toBeInTheDocument();
     await userEvent.click(within(table).getByText('Madhouse').closest('tr')!);
     await userEvent.keyboard('{ArrowDown}');
     expect(await screen.findByRole('complementary', { name: 'Mob Psycho, cover viewer' })).toBeInTheDocument();

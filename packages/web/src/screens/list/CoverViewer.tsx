@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { CoverImage } from '../../design/components/CoverImage';
-import { Icon } from '../../design/components/Icon';
 import { RatingBadge } from '../../design/components/RatingBadge';
 import { StatusPill } from '../../design/components/StatusPill';
 import { OpenInSpotify } from '../entry/OpenInSpotify';
@@ -44,7 +43,7 @@ function ViewerActions({ item }: { item: ViewerItem }) {
 }
 
 /** The panel docked beside the table: the big cover, the facts and the title's buttons. */
-export function CoverViewer({ item, onClose, onDismiss = onClose }: { item: ViewerItem; onClose: () => void; onDismiss?: () => void }) {
+export function CoverViewer({ item }: { item: ViewerItem }) {
   const navigate = useNavigate();
   const showNote = useContext(CoverViewerNoteContext);
   const cfg = listCfg(item.category);
@@ -58,11 +57,8 @@ export function CoverViewer({ item, onClose, onDismiss = onClose }: { item: View
     return () => clearTimeout(t);
   }, [item.id]);
   return (
-    <aside className="cover-viewer" aria-label={`${item.title}, cover viewer`}
-      onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}>
-      <button type="button" className="cover-viewer__close" aria-label="Close cover viewer" title="Close until you reopen the app" onClick={onDismiss}>
-        <Icon name="close" size={20} />
-      </button>
+    // No ✕: the "Hide cover viewer" button next to Columns hides and shows it (Dan, 2026-12-08).
+    <aside className="cover-viewer" aria-label={`${item.title}, cover viewer`}>
       <CoverImage src={item.coverUrl} alt={`${item.title} cover`} square={cfg.square} fluid width={320} className="cover--hero cover-viewer__cover" />
       <h2 className="cover-viewer__title">{item.title}</h2>
       <p className="cover-viewer__list">{listLabel(item.category)}</p>

@@ -1,5 +1,6 @@
 import { type Category, type SourceId, type Status } from '@media-tracker/shared';
-import { createContext, useCallback, useEffect, useId, useContext, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { createContext, useCallback, useEffect, useId, useContext, useRef, useState, useSyncExternalStore, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { Button } from '../../design/components/Button';
 import { Icon } from '../../design/components/Icon';
 import { CoverViewer } from './CoverViewer';
 import { getDeviceDefaults } from '../../data/deviceDefaults';
@@ -138,6 +139,32 @@ export function ColumnsMenu({ choices, on, onToggle }: { choices: readonly Colum
 /** Off for people who switched "Cover viewer" off in Settings (AppFrame provides it); on where there is no setting (public page). */
 export const CoverViewerContext = createContext(true);
 
+/**
+ * The cover viewer's ✕ hides it for this session (Dan, 2026-12-08): it stays away on every list until the app is reopened
+ * or refreshed, or until "Show cover viewer" (next to Columns) brings it back. Kept in memory only, never saved.
+ */
+let viewerDismissed = false;
+const dismissListeners = new Set<() => void>();
+export function setViewerDismissed(v: boolean) {
+  viewerDismissed = v;
+  for (const f of dismissListeners) f();
+}
+export function useViewerDismissed(): boolean {
+  return useSyncExternalStore(
+    (f) => { dismissListeners.add(f); return () => { dismissListeners.delete(f); }; },
+    () => viewerDismissed,
+    () => false,
+  );
+}
+
+/** "Show cover viewer": only while the viewer is switched on in Settings but was closed with ✕ this session. */
+export function ShowCoverViewerButton() {
+  const enabled = useContext(CoverViewerContext);
+  const dismissed = useViewerDismissed();
+  if (!enabled || !dismissed) return null;
+  return <Button compact onClick={() => setViewerDismissed(false)}>Show cover viewer</Button>;
+}
+
 export interface ViewerItem {
   id: string;
   title: string;
@@ -169,7 +196,7 @@ const INTERACTIVE = 'a, button, input, select, textarea, [role="button"], [conte
  * Escape to close. Rows carry the props from `rowProps`; the table carries `tableProps`.
  */
 export function useRowViewer(items: ViewerItem[]) {
-  const enabled = useContext(CoverViewerContext);
+  const enabled = useContext(CoverViewerContext) && !useViewerDismissed();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = enabled ? items.find((i) => i.id === selectedId) ?? null : null;
   const tableRef = useRef<HTMLTableElement>(null);
@@ -318,7 +345,7 @@ export function TableFrame({ list, label, columns, viewer, children }: {
           </table>
         </div>
       </div>
-      {viewer.selected && <CoverViewer item={viewer.selected} onClose={viewer.close} />}
+      {viewer.selected && <CoverViewer item={viewer.selected} onClose={viewer.close} onDismiss={() => { viewer.close(); setViewerDismissed(true); }} />}
     </div>
   );
 }

@@ -44,7 +44,7 @@ function ViewerActions({ item }: { item: ViewerItem }) {
 }
 
 /** The panel docked beside the table: the big cover, the facts and the title's buttons. */
-export function CoverViewer({ item, onClose }: { item: ViewerItem; onClose: () => void }) {
+export function CoverViewer({ item, onClose, onDismiss = onClose }: { item: ViewerItem; onClose: () => void; onDismiss?: () => void }) {
   const navigate = useNavigate();
   const showNote = useContext(CoverViewerNoteContext);
   const cfg = listCfg(item.category);
@@ -60,7 +60,7 @@ export function CoverViewer({ item, onClose }: { item: ViewerItem; onClose: () =
   return (
     <aside className="cover-viewer" aria-label={`${item.title}, cover viewer`}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}>
-      <button type="button" className="cover-viewer__close" aria-label="Close cover viewer" title="Close" onClick={onClose}>
+      <button type="button" className="cover-viewer__close" aria-label="Close cover viewer" title="Close until you reopen the app" onClick={onDismiss}>
         <Icon name="close" size={20} />
       </button>
       <CoverImage src={item.coverUrl} alt={`${item.title} cover`} square={cfg.square} fluid width={320} className="cover--hero cover-viewer__cover" />

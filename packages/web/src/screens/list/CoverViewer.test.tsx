@@ -6,9 +6,10 @@ import { fakeBackend, makeEntry } from '../../test/fakeBackend';
 import { makeMe } from '../../test/mockApi';
 import { renderApp } from '../../test/renderApp';
 import { setViewportWidth } from '../../test/viewport';
+import { setViewerDismissed } from './tableKit';
 
 beforeEach(() => { setViewportWidth(1280); localStorage.clear(); });
-afterEach(() => { setViewportWidth(390); localStorage.clear(); });
+afterEach(() => { setViewportWidth(390); localStorage.clear(); setViewerDismissed(false); });
 
 const anime = () => [
   makeEntry({ id: 'a1', title: 'Frieren', rating: 9.5, status: 'Completed', creator: 'Madhouse' }),
@@ -117,5 +118,25 @@ describe('cover viewer: the title\'s buttons', () => {
     await userEvent.click(rowOf(table, 'Two'));
     await waitFor(() => expect(calls.filter((c) => c.path.startsWith('/api/trailer'))).toHaveLength(1));
     expect(calls.find((c) => c.path.startsWith('/api/trailer'))!.path).toContain('title=Two');
+  });
+});
+
+describe('cover viewer: ✕ hides it for this session (Dan, 2026-12-08)', () => {
+  it('✕ closes it and hovering no longer opens it; "Show cover viewer" next to Columns brings it back', async () => {
+    fakeBackend({ entries: anime() });
+    renderApp('/list/anime');
+    const table = await screen.findByRole('table');
+    expect(screen.queryByRole('button', { name: 'Show cover viewer' })).not.toBeInTheDocument();
+    fireEvent.click(rowOf(table, 'Madhouse'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Close cover viewer' }));
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    await userEvent.hover(rowOf(table, 'Bones'));
+    fireEvent.click(rowOf(table, 'Bones'));
+    await new Promise((r) => setTimeout(r, 250));
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show cover viewer' }));
+    expect(screen.queryByRole('button', { name: 'Show cover viewer' })).not.toBeInTheDocument();
+    fireEvent.click(rowOf(table, 'Bones'));
+    expect(await screen.findByRole('complementary', { name: 'Mob Psycho, cover viewer' })).toBeInTheDocument();
   });
 });

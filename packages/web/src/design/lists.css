@@ -303,3 +303,4 @@ textarea.input { height: auto; padding: var(--space-5) var(--space-6); resize: v
 .detail__more[open] .detail__more-summary svg { transform: rotate(180deg); }
 .detail__more > .detail__edit, .detail__more > .detail__actions { padding: 0 var(--space-6) var(--space-6); }
 @media (prefers-reduced-motion: no-preference) { .detail__more-summary svg { transition: transform 150ms; } }
+.table-tools--columns { gap: var(--space-4); align-items: center; } /* Show cover viewer sits beside Columns (2026-12-08) */

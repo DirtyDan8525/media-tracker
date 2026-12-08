@@ -14,7 +14,7 @@ import { ProgressControl, progressText } from './ProgressControl';
 import { LookupNote } from './LookupNote';
 import { PrivateLock } from './PrivateLock';
 import { stagger, type RowActions } from './EntryCards';
-import { ColumnsMenu, OPTIONAL_COLUMNS, TableFrame, useOptionalColumns, useRowViewer, type ColId, type ColumnDef, type ViewerItem } from './tableKit';
+import { ColumnsMenu, OPTIONAL_COLUMNS, ShowCoverViewerButton, TableFrame, useOptionalColumns, useRowViewer, type ColId, type ColumnDef, type ViewerItem } from './tableKit';
 import '../../design/tags.css';
 import { backState } from '../../shell/BackButton';
 import { listCfg, listLabel, statusText } from '../../lists/registry';
@@ -90,7 +90,7 @@ export function EntryTable({ rows, label, showSeasonAvg, ...actions }: EntryTabl
   columns.push({ id: 'notes', label: 'Notes' });
   return (
     <>
-      <div className="table-tools table-tools--columns"><ColumnsMenu choices={choices} on={optional.on} onToggle={optional.toggle} /></div>
+      <div className="table-tools table-tools--columns"><ShowCoverViewerButton /><ColumnsMenu choices={choices} on={optional.on} onToggle={optional.toggle} /></div>
       <TableFrame list={first.category} label={label} columns={columns} viewer={viewer}>
         <tbody onKeyDown={onGridKeyDown}>
           {rows.map((e, i) => <TableRow key={e.id} entry={e} index={i} look={look} showSeasonAvg={withAvg} hasProgress={hasProgress} extra={shown} rowProps={viewer.rowProps(e.id)} {...actions} />)}

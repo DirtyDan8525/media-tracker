@@ -28,3 +28,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   document.documentElement.removeAttribute('style');
 });
+
+// The cover viewer's "closed for this session" flag lives in memory; start every test with it showing.
+import { setViewerDismissed } from '../screens/list/tableKit';
+afterEach(() => setViewerDismissed(false));

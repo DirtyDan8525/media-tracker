@@ -115,10 +115,12 @@
 .msg-reactions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: calc(-1 * var(--space-2)); padding: 0 var(--space-3); }
 .bubble-row--mine .msg-reactions { justify-content: flex-end; }
 .msg-reactions__chip {
-  all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--space-1); min-height: 32px; min-width: 32px;
+  all: unset; box-sizing: border-box; position: relative; display: inline-flex; align-items: center; gap: var(--space-1); min-height: 32px; min-width: 32px;
   padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--card); border: 1px solid var(--grid-line); font-size: var(--fs-body);
   cursor: pointer; justify-content: center; -webkit-touch-callout: none; user-select: none;
 }
+/* 32 px to look at; the tap area is 44 px tall and at least 44 px wide (screen audit, 2026-11-23). */
+.msg-reactions__chip::after { content: ''; position: absolute; inset: -6px min(0px, calc((100% - 44px) / 2)); }
 .msg-reactions__chip[aria-pressed='true'] { border-color: var(--highlight); background: var(--panel); }
 .msg-reactions__chip:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
 .msg-reactions__chip:disabled { cursor: default; }
@@ -162,15 +164,19 @@
 @media (hover: none) { .bubble { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 
 /* The quote above a reply: who and one line of what; tapping it goes to the original when it is loaded. */
-.bubble__quote { all: unset; box-sizing: border-box; display: flex; flex-direction: row; align-items: baseline; gap: var(--space-2); min-width: 0; max-width: 100%; padding: var(--space-1) var(--space-3); border-left: 3px solid var(--highlight); border-radius: var(--radius-sm); background: var(--panel); color: var(--text); text-align: left; }
+.bubble__quote { all: unset; box-sizing: border-box; position: relative; display: flex; flex-direction: row; align-items: baseline; gap: var(--space-2); min-width: 0; max-width: 100%; padding: var(--space-3) var(--space-3); border-left: 3px solid var(--highlight); border-radius: var(--radius-sm); background: var(--panel); color: var(--text); text-align: left; }
 button.bubble__quote { cursor: pointer; }
+/* The quote is about 30 px tall; its tap area reaches 44 px (screen audit, 2026-11-23). */
+button.bubble__quote::after { content: ''; position: absolute; inset: -7px 0; }
 button.bubble__quote:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
 /* Compact: a small "Reply", the name in a group, then a few words on one line. */
 .bubble__quote-label { flex: none; font-size: var(--fs-tab); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; opacity: .8; }
 .bubble__quote-who { flex: none; font-size: var(--fs-pill); font-weight: 700; color: var(--bright-text); }
 .bubble__quote-text { min-width: 0; font-size: var(--fs-pill); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bubble__quote--deleted .bubble__quote-text { font-style: italic; color: var(--muted-text); }
-.bubble--mine:not(.bubble--rec):not(.bubble--deleted) .bubble__quote { background: color-mix(in srgb, var(--bubble-mine-text) 12%, transparent); border-left-color: var(--bubble-mine-text); color: var(--bubble-mine-text); }
+.bubble--mine:not(.bubble--rec):not(.bubble--deleted) .bubble__quote { background: var(--bubble-mine-quote, color-mix(in srgb, var(--bubble-mine-text) 12%, transparent)); border-left-color: var(--bubble-mine-text); color: var(--bubble-mine-text); }
+/* Full strength in my bubble: the label is small, and the quote fill is chosen for 4.5:1 with the text colour (bubbleColors.ts). */
+.bubble--mine:not(.bubble--rec):not(.bubble--deleted) .bubble__quote-label { opacity: 1; }
 .bubble--mine:not(.bubble--rec):not(.bubble--deleted) .bubble__quote-who,
 .bubble--mine:not(.bubble--rec):not(.bubble--deleted) .bubble__quote-label,
 .bubble--mine:not(.bubble--rec):not(.bubble--deleted) .bubble__quote-text { color: var(--bubble-mine-text); }

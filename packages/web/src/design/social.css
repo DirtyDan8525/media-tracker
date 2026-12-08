@@ -9,6 +9,7 @@
 a.person:hover { background: var(--panel); }
 a.person:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
 .person__meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+a.person__meta { min-height: var(--tap); justify-content: center; }
 .person__name { font-size: var(--fs-body); font-weight: 600; color: var(--bright-text); overflow-wrap: anywhere; }
 .person__sub { font-size: var(--fs-meta); color: var(--muted-text); overflow-wrap: anywhere; }
 .person__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-4); }
@@ -60,8 +61,9 @@ a.person:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2p
 .friend-id h1 { margin: var(--space-3) 0 0; font-size: var(--fs-title); font-weight: 700; color: var(--bright-text); overflow-wrap: anywhere; }
 .friend-id__user { font-size: var(--fs-meta); color: var(--muted-text); }
 .friend-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
-.friend-tile { padding: var(--space-6) var(--space-3); border-radius: var(--radius-xl); background: var(--card); text-align: center; }
-.friend-tile > div { display: flex; flex-direction: column-reverse; align-items: center; gap: var(--space-1); }
+/* dl > div > dt + dd (the only wrapper a <dl> allows); the value shows above its label. */
+.friend-tile { padding: var(--space-6) var(--space-3); border-radius: var(--radius-xl); background: var(--card); text-align: center;
+  display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; gap: var(--space-1); }
 .friend-tile dd { margin: 0; font-size: var(--fs-lg); font-weight: 700; color: var(--bright-text); font-variant-numeric: tabular-nums; }
 .friend-tile dt { font-size: var(--fs-pill); color: var(--muted-text); }
 .tabs { display: flex; gap: var(--space-2); border-bottom: 1px solid var(--grid-line); }
@@ -108,6 +110,11 @@ a.person:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2p
 /* Admin rows: sign-ups, members, removed. */
 .person--admin { min-height: 56px; padding-block: var(--space-3); }
 .person--admin .btn { white-space: nowrap; }
+/* A request row carries two buttons: on a narrow card they move under the name instead of squeezing it to one letter per line
+   (screen audit, 2026-11-23: PC Admin showed "@waiting_wanda" one character per line). */
+.person--admin { flex-wrap: wrap; }
+.person--admin .person__meta { flex: 1 1 6rem; }
+.person--admin .person__actions { flex: none; margin-left: auto; }
 .person__menu { position: relative; flex-shrink: 0; }
 .person__you { font-size: var(--fs-meta); color: var(--muted-text); padding-right: var(--space-4); }
 .admin-result { margin-top: var(--space-5); }

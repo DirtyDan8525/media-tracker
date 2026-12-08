@@ -11,6 +11,14 @@ describe('my bubble colours', () => {
     expect(bg).toBe(colors.Highlight);
   });
 
+  // Screen audit 2026-11-23: a quoted reply in my bubble had about 3:1 in the light themes.
+  it.each(Object.keys(THEMES))('%s: a quote inside my bubble has its own fill, apart from the bubble, and its text reaches 4.5:1', (name) => {
+    const { bg, text, quote } = bubbleMineColors(THEMES[name]!);
+    expect(quote).not.toBe(bg);
+    expect(contrast(text, quote)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(text, quote)).toBeGreaterThanOrEqual(contrast(text, bg) - 0.01);
+  });
+
   it('a Custom Highlight too dim for any text is mixed darker or lighter until it reads', () => {
     for (const hl of ['#808080', '#777777', '#8a8a8a', '#ff00aa', '#00aa55']) {
       const colors: ThemeColors = { ...THEMES.Midnight!, Highlight: hl, 'Header row': hl, Background: hl, 'Bright text': hl };

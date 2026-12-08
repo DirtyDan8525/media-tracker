@@ -6,15 +6,19 @@
 }
 .tag-chip--read { padding: 0 var(--space-5); }
 .tag-chip__x {
+  position: relative;
   display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--muted-text); cursor: pointer;
 }
+/* 28 px to look at; the tap area is 44 px (screen audit, 2026-11-23). */
+.tag-chip__x::after { content: ''; position: absolute; inset: -8px; }
 .tag-chip__x:hover { color: var(--bright-text); background: color-mix(in srgb, var(--text) 12%, transparent); }
 .tag-chip__x:focus-visible, .tag-add:focus-visible { outline: 2px solid var(--focus, currentColor); outline-offset: 2px; }
 .tag-add {
-  min-height: 36px; padding: 0 var(--space-5); border: 1px dashed var(--grid-line); border-radius: var(--radius-pill);
+  position: relative; min-height: 36px; padding: 0 var(--space-5); border: 1px dashed var(--grid-line); border-radius: var(--radius-pill);
   background: transparent; color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer;
 }
 .tag-add:hover { background: var(--card); }
+.tag-add::after { content: ''; position: absolute; inset: -4px 0; }
 .tag-form { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-4); }
 .tag-form__row { display: flex; align-items: center; gap: var(--space-3); }
 .tag-form__row .input { flex: 1; min-width: 0; }

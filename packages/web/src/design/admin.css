@@ -5,7 +5,7 @@
 .admin-card { display: flex; flex-direction: column; gap: var(--space-7); padding: var(--space-7); border-radius: var(--radius-xl); background: var(--card); }
 .admin-field { display: flex; flex-direction: column; gap: var(--space-3); }
 .admin-field > label, .admin-field__label { font-size: var(--fs-meta); font-weight: 600; color: var(--bright-text); }
-.admin-field input[type='text'], .admin-field input[type='url'], .admin-field input[type='date'], .admin-field textarea, .admin-field select {
+.admin-field input[type='text'], .admin-field input[type='url'], .admin-field input[type='date'], .admin-field input[type='number'], .admin-field textarea, .admin-field select {
   box-sizing: border-box; width: 100%; min-height: var(--tap); padding: var(--space-4) var(--space-6); border-radius: var(--radius-lg);
   border: 1px solid var(--grid-line); background: var(--bg); color: var(--bright-text); font: inherit; font-size: 16px;
 }
@@ -39,6 +39,7 @@
 .admin-preview .announcement { margin: 0; }
 
 .admin-swatches { display: flex; flex-wrap: wrap; gap: var(--space-4); border: 0; padding: 0; margin: 0; }
+.admin-swatches .admin-field input[type='number'] { width: 7.5em; }
 .admin-swatch { position: relative; display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--tap); padding: 0 var(--space-6) 0 var(--space-4); border-radius: var(--radius-xl); border: 1px solid var(--grid-line); background: var(--bg); color: var(--text); cursor: pointer; }
 .admin-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .admin-swatch i { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--grid-line); }
@@ -50,6 +51,8 @@
 .admin-row.is-dragging { background: var(--panel); box-shadow: var(--shadow-float); }
 .admin-row.is-hidden .admin-row__name { color: var(--muted-text); }
 .admin-row__name { flex: 1; min-width: 0; font-weight: 600; color: var(--bright-text); }
+/* The Hide switch's label is the tap area (44 px square), not just the 22 px box (screen audit, 2026-11-23). */
+.admin-row .switch-row { min-width: var(--tap); justify-content: center; }
 .admin-row__handle { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); cursor: grab; touch-action: none; color: var(--muted-text); border-radius: var(--radius-md); }
 .admin-row__handle:focus-visible { outline: 2px solid var(--highlight); outline-offset: -2px; }
 .admin-row .person__menu { position: relative; }
@@ -57,10 +60,12 @@
 .admin-release { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-6); border-radius: var(--radius-lg); background: var(--bg); }
 .admin-itemrow { display: flex; align-items: center; gap: var(--space-3); }
 .admin-itemrow .admin-field { flex: 1; }
+/* A one-line item that wraps and grows with its text (admin/Content.tsx). */
+.admin-field textarea.admin-line { min-height: var(--tap); field-sizing: content; resize: none; line-height: 1.4; }
 
 .admin-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
-.admin-stat { padding: var(--space-6); border-radius: var(--radius-xl); background: var(--card); }
-.admin-stat > div { display: flex; flex-direction: column-reverse; gap: var(--space-1); }
+/* dl > div > dt + dd (the only wrapper a <dl> allows); the number shows above its label. */
+.admin-stat { padding: var(--space-6); border-radius: var(--radius-xl); background: var(--card); display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-1); }
 .admin-stat dd { margin: 0; font-size: var(--fs-title); font-weight: 700; color: var(--bright-text); font-variant-numeric: tabular-nums; }
 .admin-stat dt { font-size: var(--fs-meta); color: var(--muted-text); }
 .admin-rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

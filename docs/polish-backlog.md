@@ -19,3 +19,12 @@ Items still open after the 2026-11-20 pass. Everything else from the earlier lis
 ## Messages (open)
 - Admin Delete account: an emptied group chat stays as an empty row (the pictures in R2 are removed now).
 - Real R2 pictures and the phone chat height against the bottom bar weren't checked on a device.
+
+## Screen audit (npm run audit:screens, 2026-11-23)
+Accepted findings (greyed in audit-report/index.html, reasons in packages/web/e2e/audit/screens.audit.ts ACCEPTED):
+- `/api/push/key` 503 on every screen: the audit server has no push (VAPID) keys; production answers 200.
+- Public profile covers 502: the cover proxy rightly refuses the audit's `.local` cover host.
+- Public link field (Settings, Edit profile): read-only with Copy/Share; a long address scrolls inside it.
+- Tap targets: one-line chat bubbles (41 px, message text with a hold menu), short title links ("Pluto", 44 px tall), text inputs 42 px inside their 44 px box.
+- axe `label-content-name-mismatch` is switched off: badge/summary labels ("Friends, 4 new") start with the visible name.
+Not covered by the checks (look at the screenshots): visual alignment and spacing, real covers from the network, push prompts, real voice memos/photos.

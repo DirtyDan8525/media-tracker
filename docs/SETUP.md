@@ -364,6 +364,22 @@ A copy of the whole database is saved every night into a **private** GitHub repo
 **To restore from a nightly copy:** the file is a full SQL copy (tables and rows). It goes into a new, empty database, which then replaces the old one in `wrangler.toml`. This is rare and easy to get wrong, so ask for step-by-step help when you need it.
 For small mistakes from the last 7 days, Cloudflare's Time Travel is easier: `npm exec -w packages/worker -- wrangler d1 time-travel restore media-tracker --env production --timestamp=<when>`.
 
+## Checking every screen
+
+There are too many screens to check by hand after each change. One command opens all of them for you:
+
+```
+npm run audit:screens
+```
+
+Then open **`audit-report/index.html`** (double-click it, or drag it into your browser).
+
+- It builds the app and starts a private test copy on your computer with made-up people (you, Ren, Alberto and Mika), titles in every list (long titles, long notes, tags, seasons, plans, a Restaurants list), comments, reactions, chats and a recommendation. Your real app and data are never touched.
+- It visits every screen on a phone (390×844) and a PC (1440×900), in the default theme and the Light theme. The main screens are also checked on a very wide PC (2300×1200) and on a phone with the **Largest** text size.
+- For each screen you get screenshots (click one for full size) and a list of problems, worst first: the page scrolling sideways, text cut off, buttons hidden under the bottom bar or the round bubbles, phone buttons smaller than a finger (44 px), accessibility problems (contrast and others), and errors.
+- Greyed-out findings were looked at and accepted; each says why. Tick **Only screens with open findings** to see what is left.
+- It takes about 7 minutes. The folder is rebuilt on every run and is never committed.
+
 ## The three most likely problems
 
 1. **`npm ci` fails or crashes, or says the engine is not supported.** You have an old Node. Run `node -v`; if it is not 24, reinstall Node.js 24 LTS (step 2), reopen PowerShell, and run `npm ci` again.

@@ -228,6 +228,9 @@
 
 /* ---------- Frame ---------- */
 .frame--phone .frame__main { padding-bottom: calc(var(--bottom-tabs-h) + env(safe-area-inset-bottom)); }
+/* With a floating bubble (Add, Messages) there is room for it under the last row too, so nothing ends up beneath it at the end of
+   the scroll (screen audit, 2026-11-23: the last card's rating sat under the Add bubble). */
+.has-add-fab:not(.kbd-open) .frame--phone .frame__main { padding-bottom: calc(var(--bottom-tabs-h) + var(--space-8) + 56px + var(--space-4) + env(safe-area-inset-bottom)); }
 .frame--wide { display: flex; min-height: 100dvh; }
 .frame--wide .frame__main { flex: 1; min-width: 0; }
 

@@ -221,7 +221,7 @@ function Chat({ conversation }: { conversation: Conversation }) {
 
   const screenEl = (
     <div className="screen chat"
-      style={{ '--chat-scale': textSize.scale, '--bubble-mine-bg': mineColors.bg, '--bubble-mine-text': mineColors.text } as CSSProperties}>
+      style={{ '--chat-scale': textSize.scale, '--bubble-mine-bg': mineColors.bg, '--bubble-mine-text': mineColors.text, '--bubble-mine-quote': mineColors.quote } as CSSProperties}>
       <header className="chat__top">
         <ChatBack />
         {isGroup ? (

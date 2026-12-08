@@ -210,11 +210,13 @@ export function AdminScreen() {
           {data.pending.length === 0 ? (
             <p className="friend-note">No requests right now.</p>
           ) : (
-            <ul className="people plain-list">
+            <ul className="people plain-list admin-requests">
               {data.pending.map((u) => (
                 <Row key={u.id} user={u} sub={`asked ${ago(u.requestedAt)}`}>
-                  <Button variant="primary" compact aria-label={`Approve ${handleOf(u)}`} disabled={busy === u.id} onClick={() => void run(u, 'approve')}>Approve</Button>
-                  <Button compact aria-label={`Decline ${handleOf(u)}`} disabled={busy === u.id} onClick={() => setConfirm({ kind: 'decline', user: u })}>Decline</Button>
+                  <span className="person__actions">
+                    <Button variant="primary" compact aria-label={`Approve ${handleOf(u)}`} disabled={busy === u.id} onClick={() => void run(u, 'approve')}>Approve</Button>
+                    <Button compact aria-label={`Decline ${handleOf(u)}`} disabled={busy === u.id} onClick={() => setConfirm({ kind: 'decline', user: u })}>Decline</Button>
+                  </span>
                 </Row>
               ))}
             </ul>

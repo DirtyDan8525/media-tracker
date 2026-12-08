@@ -27,8 +27,8 @@ function Usage() {
         <div className="admin-card">
           {!q.data.configured && <p className="friend-note">Photo and voice memo storage isn't set up on the server yet (see SETUP, "Turn on photos and voice memos").</p>}
           <dl className="admin-stats">
-            <div className="admin-stat"><div><dt>In use</dt><dd>{bytesText(q.data.bytes)}</dd></div></div>
-            <div className="admin-stat"><div><dt>Files</dt><dd>{q.data.files}</dd></div></div>
+            <div className="admin-stat"><dt>In use</dt><dd>{bytesText(q.data.bytes)}</dd></div>
+            <div className="admin-stat"><dt>Files</dt><dd>{q.data.files}</dd></div>
           </dl>
           {q.data.people.length > 0 && (
             <ol className="admin-rank" aria-label="Most storage used">

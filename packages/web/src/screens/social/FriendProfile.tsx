@@ -166,7 +166,7 @@ function FriendView({ user, bio }: { user: PublicUser; bio: string | null }) {
         </div>
         <dl className="friend-tiles">
           {tiles.map(([label, value]) => (
-            <div key={label} className="friend-tile"><div><dt>{label}</dt><dd>{value}</dd></div></div>
+            <div key={label} className="friend-tile"><dt>{label}</dt><dd>{value}</dd></div>
           ))}
         </dl>
         <Tabs label="Friend profile" tabs={TABS} value={tab} onChange={setTab} idPrefix="friend" />

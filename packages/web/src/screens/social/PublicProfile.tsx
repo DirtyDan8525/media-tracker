@@ -1,4 +1,4 @@
-import { formatRating, type Category, type PublicUser } from '@media-tracker/shared';
+import { DEFAULT_USER_SETTINGS, formatRating, type Category, type PublicUser } from '@media-tracker/shared';
 import { useEffect, useMemo } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useAuthState } from '../../api/auth';
@@ -12,6 +12,7 @@ import { Skeleton } from '../../design/components/Skeleton';
 import { useToast } from '../../design/components/Toast';
 import { CfSetContext, ThemeColorsContext } from '../../design/ThemeContext';
 import { applyTheme, cfFor, themeColors } from '../../design/theme';
+import { useDeviceTheme, withDeviceLook } from '../../design/deviceLook';
 import { presentLists } from '../../lists/registry';
 import { setTitleOverride } from '../../pageTitle';
 import { ListsPanel, monthYear, StatsPanel, Top5Panel } from './FriendProfile';
@@ -57,8 +58,11 @@ export function PublicProfile() {
     setTitleOverride(name ? `${name} on ${brand.name}` : null);
     return () => setTitleOverride(null);
   }, [name, brand.name]);
-  // A signed-in visitor sees their own theme, as in the app.
-  useEffect(() => { if (me) applyTheme(me.settings, document.documentElement, brand.accent); }, [me, brand.accent]);
+  // A signed-in visitor sees their own theme, as in the app, and this device's own pick wins (as in the app). Signed out, the
+  // page wears this device's theme (applied at start-up) or the default; the rating and status colours follow the same look.
+  const dev = useDeviceTheme();
+  const look = useMemo(() => withDeviceLook(me ? me.settings : { theme: DEFAULT_USER_SETTINGS.theme, colors: {} }, dev), [me, dev]);
+  useEffect(() => { if (me) applyTheme(look, document.documentElement, brand.accent); }, [me, look, brand.accent]);
 
   let body;
   if (profile.isPending) {
@@ -81,11 +85,11 @@ export function PublicProfile() {
     body = <PublicView token={token} user={profile.data.user} bio={profile.data.bio} memberSince={profile.data.memberSince} meId={me?.id ?? null} meLoading={meLoading} />;
   }
   const page = <div className="screen public-page">{body}</div>;
-  return me ? (
-    <ThemeColorsContext.Provider value={themeColors(me.settings)}>
-      <CfSetContext.Provider value={cfFor(me.settings)}>{page}</CfSetContext.Provider>
+  return (
+    <ThemeColorsContext.Provider value={themeColors(look)}>
+      <CfSetContext.Provider value={cfFor(look)}>{page}</CfSetContext.Provider>
     </ThemeColorsContext.Provider>
-  ) : page;
+  );
 }
 
 function PublicView({ token, user, bio, memberSince, meId, meLoading }: {
@@ -122,7 +126,7 @@ function PublicView({ token, user, bio, memberSince, meId, meLoading }: {
         </div>
         <dl className="friend-tiles">
           {tiles.map(([label, value]) => (
-            <div key={label} className="friend-tile"><div><dt>{label}</dt><dd>{value}</dd></div></div>
+            <div key={label} className="friend-tile"><dt>{label}</dt><dd>{value}</dd></div>
           ))}
         </dl>
         <Tabs label="Public profile" tabs={TABS} value={tab} onChange={setTab} idPrefix="public" />

@@ -1,13 +1,21 @@
 import {
   ABOUT_MAX, COMING_SOON_MAX, ITEM_MAX, RELEASE_ITEMS_MAX, RELEASE_VERSION_MAX, WHATS_NEW_MAX_RELEASES, type AppSettingKey, type Release,
 } from '@media-tracker/shared';
-import { useId, useState } from 'react';
+import { useId, useState, type KeyboardEvent } from 'react';
 import { useResetSetting, useSaveSetting } from '../../data/adminApp';
 import { Button } from '../../design/components/Button';
 import { COMING_SOON, WHATS_NEW } from '../../whatsNew';
 import { AdminPage, Count, Result, saveError, useFeedback } from './parts';
 
 /** /admin/content (AD4): What's new, Coming soon and About, edited as plain text. Each part saves on its own. */
+
+/**
+ * One line of text that wraps instead of scrolling sideways (screen audit, 2026-11-23: on a phone a single-line field showed only the
+ * first few words of each item). Enter does not add a line break, and a pasted one becomes a space.
+ */
+const oneLine = (e: KeyboardEvent<HTMLTextAreaElement>) => { if (e.key === 'Enter') e.preventDefault(); };
+const flat = (v: string) => v.replace(/\s*\n\s*/g, ' ');
+
 export function ContentScreen() {
   return (
     <AdminPage title="What's new, About">
@@ -80,7 +88,8 @@ function WhatsNewEditor({ saved }: { saved: Release[] | null }) {
               <div key={k} className="admin-itemrow">
                 <div className="admin-field">
                   <label className="sr-only" htmlFor={`rel-i-${i}-${k}`}>Item {k + 1} of version {r.version || i + 1}</label>
-                  <input id={`rel-i-${i}-${k}`} type="text" value={item} maxLength={ITEM_MAX} onChange={(e) => setItem(i, k, e.target.value)} />
+                  <textarea id={`rel-i-${i}-${k}`} className="admin-line" rows={1} value={item} maxLength={ITEM_MAX}
+                    onKeyDown={oneLine} onChange={(e) => setItem(i, k, flat(e.target.value))} />
                 </div>
                 <Button compact aria-label={`Remove item ${k + 1} of version ${r.version || i + 1}`} onClick={() => edit(i, { items: r.items.filter((_, j) => j !== k) })}>Remove</Button>
               </div>
@@ -117,7 +126,8 @@ function ComingSoonEditor({ saved }: { saved: string[] | null }) {
           <div key={i} className="admin-itemrow">
             <div className="admin-field">
               <label className="sr-only" htmlFor={`soon-${i}`}>Coming soon line {i + 1}</label>
-              <input id={`soon-${i}`} type="text" value={line} maxLength={ITEM_MAX} onChange={(e) => setLines((ls) => ls.map((x, j) => (j === i ? e.target.value : x)))} />
+              <textarea id={`soon-${i}`} className="admin-line" rows={1} value={line} maxLength={ITEM_MAX} onKeyDown={oneLine}
+                onChange={(e) => setLines((ls) => ls.map((x, j) => (j === i ? flat(e.target.value) : x)))} />
             </div>
             <Button compact aria-label={`Remove line ${i + 1}`} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>Remove</Button>
           </div>

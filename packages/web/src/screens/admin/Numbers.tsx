@@ -45,5 +45,5 @@ export function NumbersScreen() {
 }
 
 function Stat({ label, value }: { label: string; value: number }) {
-  return <div className="admin-stat"><div><dt>{label}</dt><dd>{value}</dd></div></div>;
+  return <div className="admin-stat"><dt>{label}</dt><dd>{value}</dd></div>;
 }

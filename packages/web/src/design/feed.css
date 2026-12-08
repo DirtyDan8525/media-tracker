@@ -88,7 +88,8 @@
 .private-lock { margin-inline-start: var(--space-3); display: inline-flex; align-items: center; color: var(--muted-text); vertical-align: middle; }
 
 /* Privacy switches on the entry (EntryPrivacy.wf). */
-.privacy-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); min-height: 56px; }
+/* The switch, then its text, left-aligned (space-between pushed a shorter label further right on phones; screen audit, 2026-11-23). */
+.privacy-row { display: flex; align-items: center; justify-content: flex-start; gap: var(--space-6); min-height: 56px; }
 .privacy-row__text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .privacy-row__label { font-size: var(--fs-body); color: var(--bright-text); font-weight: 500; }
 .privacy-row__note { font-size: var(--fs-meta); color: var(--muted-text); }
@@ -136,7 +137,7 @@
 .feed-post__note-text { margin: 0; font-size: calc(var(--fs-sm) * var(--activity-scale, 1)); line-height: 1.45; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .feed-post__note-text--clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .feed-post__note-more {
-  all: unset; box-sizing: border-box; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-2);
+  all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--space-2);
   font: 600 calc(var(--fs-meta) * var(--activity-scale, 1)) var(--font); color: var(--highlight); cursor: pointer;
 }
 .feed-post__note-more:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; border-radius: 4px; }

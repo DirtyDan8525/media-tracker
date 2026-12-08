@@ -237,7 +237,8 @@ test('number flow: a typed 9.7 is stored as 9.7; Planned titles have no rating f
   await addRatedAnime(page, 'Monster', '9.7');
   // A close call with an earlier title may ask which you liked more (it depends on what earlier tests left); this test is about the number.
   const closeCall = page.getByRole('dialog', { name: 'Close call' });
-  if (await closeCall.isVisible({ timeout: 1500 }).catch(() => false)) await closeCall.getByRole('button', { name: 'Skip' }).click();
+  // isVisible() does not wait (its timeout is ignored), and the sheet opens a moment after the title appears: wait for it briefly.
+  if (await closeCall.waitFor({ state: 'visible', timeout: 3_000 }).then(() => true, () => false)) await closeCall.getByRole('button', { name: 'Skip' }).click();
   expect(await lovedCount()).toBe(before + 1);
 
   // The entry has the Rating field (holding 9.7) and no tier chips or Lock.

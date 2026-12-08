@@ -11,6 +11,8 @@ import '../../design/admin.css';
 /** Names for the colours an admin may pick (the highlight colours of the built-in themes). */
 export const ACCENT_NAMES: Record<string, string> = {
   '#ffd166': 'Gold', '#ff9f43': 'Orange', '#c4a7ff': 'Lavender', '#ff5c6c': 'Coral', '#5fd4ff': 'Sky', '#c8e06b': 'Lime',
+  '#8d5e18': 'Bronze', '#bc2a5f': 'Rose', '#4a7226': 'Green',
+  // Before the 2026-11-23 contrast fix (an accent saved then keeps its name).
   '#9b671a': 'Bronze', '#ce2e68': 'Rose', '#4f7a28': 'Green', '#2563c9': 'Blue', '#8a5a2b': 'Brown',
 };
 export const accentName = (hex: string): string => ACCENT_NAMES[hex.toLowerCase()] ?? hex;

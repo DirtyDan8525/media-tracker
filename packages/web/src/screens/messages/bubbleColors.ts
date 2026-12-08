@@ -18,7 +18,26 @@ const mix = (a: string, b: string, t: number): string => {
  * mid-tone Highlight), the fill is mixed towards black or white, whichever reads better, until one does. Every built-in theme passes with
  * its plain Highlight (see bubbleColors.test.ts), so this fallback only ever touches Custom themes.
  */
-export function bubbleMineColors(colors: ThemeColors): { bg: string; text: string } {
+export function bubbleMineColors(colors: ThemeColors): { bg: string; text: string; quote: string } {
+  const pair = fillAndText(colors);
+  return { ...pair, quote: quoteFill(pair.bg, pair.text) };
+}
+
+/**
+ * The fill of a quoted reply inside my bubble (screen audit, 2026-11-23): the bubble's fill moved a little away from the text colour
+ * (darker under light text, lighter under dark text), so the quote stands apart and its small text keeps 4.5:1. A tint towards the
+ * text colour (the old color-mix) lowered the contrast to about 3:1 in the light themes.
+ */
+function quoteFill(bg: string, text: string): string {
+  // Light text (far from black): darken the fill; dark text: lighten it.
+  const away = contrast(text, '#000000') > contrast(text, '#ffffff') ? '#000000' : '#ffffff';
+  let t = 0.12;
+  let fill = mix(bg, away, t);
+  while (contrast(text, fill) < MIN && t < 0.6) { t += 0.04; fill = mix(bg, away, t); }
+  return fill;
+}
+
+function fillAndText(colors: ThemeColors): { bg: string; text: string } {
   const hl = colors.Highlight ?? '#ffd166';
   const texts = [onHighlightColor(colors), '#000000', '#ffffff'];
   const ok = texts.find((t) => contrast(t, hl) >= MIN);
@@ -40,7 +59,7 @@ export function bubbleMineColors(colors: ThemeColors): { bg: string; text: strin
  * The bubble colours for the active theme. The Highlight is read from the page's live `--highlight` (so an admin accent, which replaces
  * the Highlight on the page, is followed too), falling back to the theme's own.
  */
-export function useBubbleMineColors(): { bg: string; text: string } {
+export function useBubbleMineColors(): { bg: string; text: string; quote: string } {
   const colors = useThemeColors();
   const live = typeof document === 'undefined' ? '' : document.documentElement.style.getPropertyValue('--highlight').trim();
   return useMemo(() => bubbleMineColors(/^#[0-9a-f]{6}$/i.test(live) ? { ...colors, Highlight: live } : colors), [colors, live]);

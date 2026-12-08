@@ -47,12 +47,21 @@ describe('themes', () => {
       }
     }
   });
-  it('darkens Sakura Muted text so it passes on Cards (Ruling P10)', () => {
-    expect(THEMES.Sakura!['Muted text']).toBe('#876773');
+  it('darkens Sakura Muted text so it passes on Cards (Ruling P10, again after the screen audit)', () => {
+    expect(THEMES.Sakura!['Muted text']).toBe('#7b5d68');
   });
-  it('darkens Light and Sakura Highlight so it passes on Background and Cards (Ruling P15)', () => {
-    expect(THEMES.Light!['Highlight']).toBe('#9b671a');
-    expect(THEMES.Sakura!['Highlight']).toBe('#ce2e68');
+  it('darkens Light and Sakura Highlight so it passes on Background and Cards (Ruling P15, again after the screen audit)', () => {
+    expect(THEMES.Light!['Highlight']).toBe('#8d5e18');
+    expect(THEMES.Sakura!['Highlight']).toBe('#bc2a5f');
+  });
+  // Screen audit 2026-11-23: the nav, tab bar and headers use Header row and Panels too.
+  it.each(Object.keys(THEMES))('%s Muted text and Highlight pass AA on every surface (Background, Alternate rows, Header row, Cards, Panels)', (name) => {
+    const t = THEMES[name]!;
+    for (const role of ['Muted text', 'Highlight']) {
+      for (const surface of ['Background', 'Alternate rows', 'Header row', 'Cards', 'Panels']) {
+        expect(contrast(t[role]!, t[surface]!), `${name} ${role} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
   // Every other theme's Highlight already passed, so all 12 are checked (P15 changes only Light and Sakura).
   it.each(Object.keys(THEMES))('%s Highlight passes AA against Background and Cards', (name) => {

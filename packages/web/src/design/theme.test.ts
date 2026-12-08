@@ -26,8 +26,8 @@ describe('applyTheme', () => {
   it('sets all 10 role variables for Sakura, including the darkened muted text and Highlight', () => {
     applyTheme({ ...DEFAULT_USER_SETTINGS, theme: 'Sakura' });
     for (const [role, v] of Object.entries(ROLE_VARS)) expect(css(v), v).toBe(THEMES.Sakura![role]);
-    expect(css('--muted-text')).toBe('#876773');
-    expect(css('--highlight')).toBe('#ce2e68');
+    expect(css('--muted-text')).toBe('#7b5d68');
+    expect(css('--highlight')).toBe('#bc2a5f');
     expect(css('--bg')).toBe('#fff7f9');
   });
 
@@ -131,7 +131,7 @@ describe('applyTheme with the admin accent (AD5)', () => {
     applyTheme({ ...DEFAULT_USER_SETTINGS, theme: 'Midnight' }, document.documentElement, '#9b671a');
     expect(document.documentElement.style.getPropertyValue('--highlight')).toBe('#ffd166');
     applyTheme({ ...DEFAULT_USER_SETTINGS, theme: 'Sakura' }, document.documentElement, '#5fd4ff');
-    expect(document.documentElement.style.getPropertyValue('--highlight')).toBe('#ce2e68');
+    expect(document.documentElement.style.getPropertyValue('--highlight')).toBe('#bc2a5f');
   });
 
   it("leaves a Custom theme's own Highlight alone", () => {

@@ -163,7 +163,7 @@ export function ShowCoverViewerButton() {
   const enabled = useContext(CoverViewerContext);
   const dismissed = useViewerDismissed();
   if (!enabled) return null;
-  return <Button compact aria-pressed={!dismissed} onClick={() => setViewerDismissed(!dismissed)}>{dismissed ? 'Show cover viewer' : 'Hide cover viewer'}</Button>;
+  return <Button variant="primary" compact aria-pressed={!dismissed} onClick={() => setViewerDismissed(!dismissed)}>{dismissed ? 'Show cover viewer' : 'Hide cover viewer'}</Button>;
 }
 
 export interface ViewerItem {

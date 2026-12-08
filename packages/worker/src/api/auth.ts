@@ -125,10 +125,20 @@ auth.get('/join/:token', async (c) => {
 
 /** True when the last 10 failures fell within 15 minutes and the newest is under 15 minutes old. */
 function locked(failures: string[], now: number): boolean {
-  if (failures.length < LOGIN_MAX_FAILURES) return false;
+  return lockSeconds(failures, now) > 0;
+}
+/** Whole seconds until the lock lifts (0 = not locked). */
+export function lockSeconds(failures: string[], now: number): number {
+  if (failures.length < LOGIN_MAX_FAILURES) return 0;
   const newest = Date.parse(failures[0]!);
   const tenth = Date.parse(failures[LOGIN_MAX_FAILURES - 1]!);
-  return newest - tenth <= LOGIN_WINDOW_MS && now - newest < LOGIN_LOCK_MS;
+  if (newest - tenth > LOGIN_WINDOW_MS || now - newest >= LOGIN_LOCK_MS) return 0;
+  return Math.max(1, Math.ceil((newest + LOGIN_LOCK_MS - now) / 1000));
+}
+/** 429 with the seconds left, in the body (for the sign-in countdown) and as Retry-After. */
+function tooMany(c: { json: (b: unknown, s: 429, h?: Record<string, string>) => Response }, failures: { at: string }[], now: number) {
+  const retryAfter = lockSeconds(failures.map((r) => r.at), now);
+  return c.json({ error: 'too_many_attempts', retryAfter }, 429, { 'Retry-After': String(retryAfter) });
 }
 
 // POST /api/auth/login { username, password } -> Me + cookie. 4 queries at most (two batches of 2).
@@ -150,7 +160,7 @@ auth.post('/login', async (c) => {
     db.prepare(`SELECT ${USER_COLS}, password_hash, ${APP_DEFAULTS_SQL}, ${CUSTOM_LISTS_SQL} FROM users u WHERE username = ?`).bind(username),
     db.prepare(`SELECT at FROM login_failures WHERE username = ? ORDER BY at DESC LIMIT ${LOGIN_MAX_FAILURES}`).bind(username),
   ]);
-  if (locked((failRes!.results as { at: string }[]).map((r) => r.at), now)) return c.json({ error: 'too_many_attempts' }, 429);
+  if (locked((failRes!.results as { at: string }[]).map((r) => r.at), now)) return tooMany(c, failRes!.results as { at: string }[], now);
 
   const row = userRes!.results[0] as (UserRow & { password_hash: string | null }) | undefined;
   const ok = await verifyPassword(password, row?.password_hash);
@@ -197,7 +207,7 @@ auth.post('/password', requireUser, async (c) => {
     db.prepare('SELECT password_hash FROM users WHERE id = ?').bind(user.id),
     db.prepare(`SELECT at FROM login_failures WHERE username = ? ORDER BY at DESC LIMIT ${LOGIN_MAX_FAILURES}`).bind(key),
   ]);
-  if (locked((failRes!.results as { at: string }[]).map((r) => r.at), now)) return c.json({ error: 'too_many_attempts' }, 429);
+  if (locked((failRes!.results as { at: string }[]).map((r) => r.at), now)) return tooMany(c, failRes!.results as { at: string }[], now);
 
   const stored = (hashRes!.results[0] as { password_hash: string | null } | undefined)?.password_hash;
   if (!(await verifyPassword(current, stored))) {

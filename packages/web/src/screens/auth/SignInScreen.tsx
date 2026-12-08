@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError } from '../../api/client';
 import { useAppSettings } from '../../data/appSettings';
 import { finishSignIn, JOIN_INVALID_KEY, login, PASSWORD_MAX, PASSWORD_MIN, signUp, USERNAME_RE } from '../../data/auth';
 import { Button } from '../../design/components/Button';
+import { hasSignedInBefore } from '../../data/useMe';
 import { USERNAME_RULES } from '../UsernameForm';
 import { Tabs } from '../social/parts';
 import { PasswordField } from './PasswordField';
@@ -18,6 +19,16 @@ const BAD_PASSWORD = `Use at least ${PASSWORD_MIN} characters.`;
 const OFFLINE = "Couldn't sign you in. Check your connection and try again.";
 
 /** Plain words for a sign-in / sign-up / reset error (the server's codes, never the raw ones). */
+/** Seconds until the sign-in lock lifts, from a 429 answer (null when the server didn't say). */
+export function lockSecondsOf(err: unknown): number | null {
+  if (!(err instanceof ApiError) || err.status !== 429) return null;
+  const s = (err.body as { retryAfter?: unknown } | undefined)?.retryAfter;
+  return typeof s === 'number' && s > 0 ? Math.ceil(s) : null;
+}
+
+/** "14:59" / "0:05". */
+export const mmss = (secs: number) => `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+
 export function authError(err: unknown, mode: Mode): string {
   if (err instanceof ApiError) {
     if (err.status === 429 || err.error === 'too_many_attempts') return 'Too many tries. Wait 15 minutes and try again.';
@@ -41,7 +52,22 @@ export function SignInScreen({ joinToken, banner, onSignedIn }: { joinToken?: st
   // Sign-ups switched off (AD2): the Create account tab says so, unless this is a sign-up link from Dan.
   const closed = !app.features.signups && !joinToken;
   const [picked, setPicked] = useState<Mode | null>(null);
-  const mode: Mode = picked ?? (closed ? 'signin' : 'signup');
+  // A device that has been signed in before opens on Sign in (Dan, 2026-12-08); a new one on Create account.
+  const [returning] = useState(hasSignedInBefore);
+  const mode: Mode = picked ?? (closed || (returning && !joinToken) ? 'signin' : 'signup');
+  // Locked out after too many tries: a live countdown, and the button waits (Dan, 2026-12-08).
+  const [lockUntil, setLockUntil] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (lockUntil === null) return;
+    const t = setInterval(() => {
+      const n = Date.now();
+      setNow(n);
+      if (n >= lockUntil) { setLockUntil(null); setError(null); }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [lockUntil]);
+  const lockLeft = lockUntil === null ? 0 : Math.max(0, Math.ceil((lockUntil - now) / 1000));
   const [username, setUsername] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -74,7 +100,9 @@ export function SignInScreen({ joinToken, banner, onSignedIn }: { joinToken?: st
       await finishSignIn(qc, me);
       onSignedIn?.();
     } catch (err) {
-      setError(authError(err, mode));
+      const secs = lockSecondsOf(err);
+      if (secs !== null) { const n = Date.now(); setNow(n); setLockUntil(n + secs * 1000); }
+      setError(secs !== null ? 'Too many tries.' : authError(err, mode));
       setBusy(false);
       // A wrong password: the username stays, only the password clears, and focus goes to it to try again.
       if (mode === 'signin') {
@@ -113,9 +141,9 @@ export function SignInScreen({ joinToken, banner, onSignedIn }: { joinToken?: st
           )}
           <PasswordField label="Password" value={password} onChange={(v) => { setPassword(v); setError(null); }}
             autoComplete={signup ? 'new-password' : 'current-password'} hint={signup ? PASSWORD_RULES : undefined} invalid={!!error} inputRef={passwordRef} errorId="auth-error" />
-          {error && <p id="auth-error" role="alert" className="field-error">{error}</p>}
-          <Button type="submit" variant="primary" className="auth__submit" disabled={busy}>
-            {busy ? (signup ? 'Creating account…' : 'Signing in…') : label}
+          {error && <p id="auth-error" role="alert" className="field-error">{error}{lockLeft > 0 && <> Try again in <span style={{ fontVariantNumeric: "tabular-nums" }}>{mmss(lockLeft)}</span>.</>}</p>}
+          <Button type="submit" variant="primary" className="auth__submit" disabled={busy || lockLeft > 0}>
+            {busy ? (signup ? 'Creating account…' : 'Signing in…') : lockLeft > 0 ? `Try again in ${mmss(lockLeft)}` : label}
           </Button>
         </form>
         )}

@@ -54,7 +54,7 @@ export function useFeed(scope: FeedScope, filters: FeedFilters = {}) {
 }
 
 /** The badge counts: `messages` is the number of conversations with something new (Phase 6; absent from an older Worker). */
-export interface Unread { feed: number; requests: number; messages?: number }
+export interface Unread { feed: number; requests: number; messages?: number; /** When Activity was last seen (null = never; absent from an older Worker). */ seenAt?: string | null }
 
 /** S8: the badge counts. Refetches on window focus and every minute while visible. */
 export function useUnread() {
@@ -73,7 +73,7 @@ export function useMarkSeen() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api.post<void>('/api/activity/seen'),
-    onSuccess: () => qc.setQueryData<Unread>(UNREAD_KEY, (old) => (old ? { ...old, feed: 0 } : old)),
+    onSuccess: () => qc.setQueryData<Unread>(UNREAD_KEY, (old) => (old ? { ...old, feed: 0, seenAt: new Date().toISOString() } : old)),
   });
 }
 
@@ -165,7 +165,8 @@ export function useReact() {
       else void qc.invalidateQueries({ queryKey: ['entry-social', target.entryId] });
       toast.show("Couldn't save your reaction. Try again.");
     },
-    onSuccess: (social, { target }) => setSocial(qc, target, social),
+    // Badges catch up straight away rather than at the next minute's poll (Dan, 2026-12-08).
+    onSuccess: (social, { target }) => { setSocial(qc, target, social); void qc.invalidateQueries({ queryKey: UNREAD_KEY }); },
   });
 }
 

@@ -96,3 +96,7 @@
 .activity-filters__sheet .activity-discover__lists { flex-wrap: wrap; overflow: visible; }
 .activity-filters__sheet .select-chip { align-self: flex-start; }
 .activity-filters__foot { display: flex; justify-content: space-between; gap: var(--space-4); }
+
+/* "Seen before": where the posts since the last visit end (Dan, 2026-12-08). */
+.activity__seen { display: flex; align-items: center; gap: var(--space-5); color: var(--highlight); font-size: var(--fs-meta); font-weight: 600; }
+.activity__seen::before, .activity__seen::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--highlight) 55%, transparent); }

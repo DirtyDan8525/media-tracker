@@ -162,8 +162,11 @@ export function SideNav({ lists, counts, activityCount = 0, messagesCount = 0, f
             </span>
           </button>
         )}
-        <NavLink to="/profile" className="side-nav__profile" aria-label={me.username ? `Profile, @${me.username}` : 'Profile'} title={collapsed ? `@${me.username}` : undefined}>
-          <Avatar me={me} size={36} />
+        {/* The dot the phone's profile button shows for friend requests (Dan, 2026-12-08). */}
+        <NavLink to="/profile" className="side-nav__profile"
+          aria-label={`${me.username ? `Profile, @${me.username}` : 'Profile'}${friendsCount > 0 ? `, ${friendsCount} friend ${friendsCount === 1 ? 'request' : 'requests'}` : ''}`}
+          title={collapsed ? `@${me.username}` : undefined}>
+          <span className="side-nav__avatar"><Avatar me={me} size={36} />{friendsCount > 0 && <span className="nav-dot" aria-hidden="true" />}</span>
           {!collapsed && <b className="side-nav__username">@{me.username}</b>}
         </NavLink>
       </div>

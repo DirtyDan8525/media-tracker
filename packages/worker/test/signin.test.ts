@@ -271,7 +271,12 @@ describe('login (A2, A5)', () => {
     for (let i = 0; i < 10; i++) expect((await login('dan', `wrong ${i}xxxx`)).status).toBe(401);
     const locked = await login('dan', PW);
     expect(locked.status).toBe(429);
-    expect(await json(locked)).toEqual({ error: 'too_many_attempts' });
+    const lockBody = await json(locked) as { error: string; retryAfter: number };
+    expect(lockBody.error).toBe('too_many_attempts');
+    // the seconds left, for the sign-in countdown (Dan, 2026-12-08)
+    expect(lockBody.retryAfter).toBeGreaterThan(14 * 60);
+    expect(lockBody.retryAfter).toBeLessThanOrEqual(15 * 60);
+    expect(locked.headers.get('Retry-After')).toBe(String(lockBody.retryAfter));
     expect(cookieOf(locked)).toBeNull();
     // attempts while locked are not counted, so the lock ends 15 minutes after the 10th failure
     expect(await count('SELECT COUNT(*) AS n FROM login_failures')).toBe(10);
@@ -539,7 +544,7 @@ describe('change password (POST /api/auth/password)', () => {
     for (let i = 0; i < 9; i++) await change(a, { currentPassword: 'not it at all', newPassword: 'brand new pass' });
     const locked = await change(a, { currentPassword: PW, newPassword: 'brand new pass' });
     expect(locked.status).toBe(429);
-    expect(await json(locked)).toEqual({ error: 'too_many_attempts' });
+    expect(await json(locked)).toMatchObject({ error: 'too_many_attempts' });
     expect((await login('dan', PW)).status).toBe(429);
   });
 

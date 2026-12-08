@@ -15,6 +15,7 @@ beforeEach(async () => {
   sessionStorage.clear();
   localStorage.removeItem(THEME_KEY);
   localStorage.removeItem(TEXT_SCALE_KEY);
+  localStorage.removeItem('mt.signedInBefore');
   reloadDeviceLook();
   resetAuthState();
   await localDb.delete();

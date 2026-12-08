@@ -221,6 +221,9 @@ export function useReactToMessage(conversationId: string, meId: string, patch: (
         const me = qc.getQueryData<Me>(ME_KEY);
         if (me) { const next = { ...me, recentEmoji: recent }; qc.setQueryData(ME_KEY, next); void storeMe(next); }
       }
+      // Badges and the chat list catch up straight away rather than at the next poll (Dan, 2026-12-08).
+      void qc.invalidateQueries({ queryKey: UNREAD_KEY });
+      void qc.invalidateQueries({ queryKey: listKey });
     },
     onError: () => { void qc.invalidateQueries({ queryKey: chatKey(conversationId) }); },
   });

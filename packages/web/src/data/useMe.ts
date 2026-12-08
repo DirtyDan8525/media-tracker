@@ -42,7 +42,14 @@ export async function cachedMe(): Promise<Me | null> {
   }
 }
 
+/** Set once this device has had a signed-in user: the sign-in screen then opens on Sign in, not Create account. */
+export const SIGNED_IN_BEFORE_KEY = 'mt.signedInBefore';
+export function hasSignedInBefore(): boolean {
+  try { return localStorage.getItem(SIGNED_IN_BEFORE_KEY) === '1'; } catch { return false; }
+}
+
 export async function storeMe(me: Me): Promise<void> {
+  try { localStorage.setItem(SIGNED_IN_BEFORE_KEY, '1'); } catch { /* private mode */ }
   try {
     await localDb.me.put({ key: 'me', value: me });
   } catch {

@@ -192,3 +192,20 @@ describe('Reorder lists', () => {
     expect(listLinks(await sideNav())?.slice(0, 3)).toEqual(['Songs', 'Anime', 'Movies']);
   });
 });
+
+describe('side nav profile row', () => {
+  it('shows the friend-request dot the phone profile button shows (Dan, 2026-12-08)', async () => {
+    mockApi(makeMe({ username: 'dan' }), { 'GET /api/activity/unread': { body: { feed: 0, requests: 2, messages: 0 } } });
+    renderApp('/list/anime');
+    const nav = await sideNav();
+    const row = await within(nav).findByRole('link', { name: 'Profile, @dan, 2 friend requests' });
+    expect(row.querySelector('.nav-dot')).toBeInTheDocument();
+  });
+
+  it('no dot without requests', async () => {
+    mockApi(makeMe({ username: 'dan' }), { 'GET /api/activity/unread': { body: { feed: 0, requests: 0, messages: 0 } } });
+    renderApp('/list/anime');
+    const row = within(await sideNav()).getByRole('link', { name: 'Profile, @dan' });
+    expect(row.querySelector('.nav-dot')).not.toBeInTheDocument();
+  });
+});

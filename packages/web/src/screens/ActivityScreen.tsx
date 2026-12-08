@@ -1,8 +1,9 @@
 import { formatRating, nameOf, foldPosts, type ActivityLine, type Features, type PostSocial, type PublicUser, type Reaction, type Status } from '@media-tracker/shared';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAppSettings } from '../data/appSettings';
-import { useDeletePosts, useFeed, useMarkSeen, useReact, type SocialTarget } from '../data/feed';
+import { UNREAD_KEY, useDeletePosts, useFeed, useMarkSeen, useReact, type SocialTarget, type Unread } from '../data/feed';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '../design/components/Button';
 import { IconButton } from '../design/components/IconButton';
 import { Sheet } from '../design/components/Sheet';
@@ -111,12 +112,16 @@ export function ActivityScreen() {
 
   // S8: Everyone and Friends count as seen once they have loaded.
   const markSeen = useMarkSeen();
+  const qc = useQueryClient();
+  // "New" divider (Dan, 2026-12-08): when Activity was last seen, kept from before this visit marks it seen.
+  const [lastSeen, setLastSeen] = useState<string | null | undefined>(() => qc.getQueryData<Unread>(UNREAD_KEY)?.seenAt);
   const seenFor = useRef<string | null>(null);
   useEffect(() => {
     if (filter === 'you' || !isSuccess || seenFor.current === filter) return;
+    if (seenFor.current === null && lastSeen === undefined) setLastSeen(qc.getQueryData<Unread>(UNREAD_KEY)?.seenAt);
     seenFor.current = filter;
     markSeen.mutate();
-  }, [filter, isSuccess, markSeen]);
+  }, [filter, isSuccess, markSeen, lastSeen, qc]);
 
   // S5: the server groups rows into posts; fold over every loaded page at once.
   const lines = useMemo(() => foldPosts(data?.pages.flatMap((p) => p.items) ?? []), [data]);
@@ -188,6 +193,12 @@ export function ActivityScreen() {
         actionHref={current ? `/list/${current}` : undefined} />
     );
   } else {
+    // The divider sits above the first post from before the last visit, when something newer from someone else is above it.
+    let dividerAt: string | null = null;
+    if (lastSeen && filter !== 'you' && needle === '') {
+      const i = shownLines.findIndex((l) => l.at <= lastSeen);
+      if (i > 0 && shownLines.slice(0, i).some((l) => l.userId !== me.id)) dividerAt = shownLines[i]!.key;
+    }
     const days: { label: string; lines: ActivityLine[] }[] = [];
     for (const line of shownLines) {
       const label = dayLabel(line.at, now);
@@ -220,15 +231,18 @@ export function ActivityScreen() {
           <section key={d.label} aria-labelledby={`activity-day-${i}`} className="activity__day">
             <h2 id={`activity-day-${i}`} className="activity__day-title">{d.label}</h2>
             <ul className="stack-10 plain-list">
-              {d.lines.map((line) => (
-                <FeedPost key={line.key} line={line} now={now} social={social[line.key] ?? NO_SOCIAL}
+              {d.lines.map((line) => (<Fragment key={line.key}>
+                {dividerAt === line.key && (
+                  <li className="activity__seen" role="separator" aria-label="Earlier: seen on your last visit"><span>Seen before</span></li>
+                )}
+                <FeedPost line={line} now={now} social={social[line.key] ?? NO_SOCIAL}
                   who={line.userId === me.id ? null : users[line.userId] ?? { id: line.userId, username: 'friend', displayName: 'A friend', avatarAt: null }}
                   friend={friends.has(line.userId)} features={features} admin={me.isAdmin} onComments={() => setCommenting({ activityId: line.key, entryId: line.entryId })}
                   onOpen={!wide && !selecting ? () => setOpened(line.key) : null}
                   panel={wide ? { active: active === line.key, show: () => { clearTimeout(settle.current); setActive(line.key); }, hover: (on) => hoverPost(line.key, on) } : null}
                   select={selecting && line.userId === me.id ? { on: selected.has(line.key), toggle: () => toggleSelected(line.key), full: selected.size >= MAX_SELECT } : null}
                   onDelete={() => setConfirm({ ids: [line.key], batch: false, others: line.userId !== me.id })} />
-              ))}
+              </Fragment>))}
             </ul>
           </section>
         ))}

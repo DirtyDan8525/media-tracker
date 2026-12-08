@@ -657,7 +657,7 @@ describe('unread (M3)', () => {
 
   it('keeps feed and requests as before', async () => {
     const res = await as(A, '/api/activity/unread');
-    expect(await json(res)).toEqual({ feed: 0, requests: 0, messages: 0 });
+    expect(await json(res)).toMatchObject({ feed: 0, requests: 0, messages: 0 });
   });
 });
 

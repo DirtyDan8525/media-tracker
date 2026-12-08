@@ -264,6 +264,28 @@ describe('ActivityScreen: friends, reactions, comments', () => {
     item({ type: 'rated', title: 'Frieren', userId: 'u-ren', entryId: 'e-fr', id: 'p-fr', postId: 'p-fr', payload: { from: null, to: 9 }, ...over });
   const renPage = (social: ActivityPage['social'] = {}): ActivityPage => ({ items: [frieren()], users: { 'u-ren': ren }, friends: ['u-ren'], social, next: null });
 
+  it('a "Seen before" line sits above the first post from before the last visit (Dan, 2026-12-08)', async () => {
+    const items = [frieren({ createdAt: ago(5) }), item({ type: 'rated', title: 'Bleach', userId: 'u-ren', payload: { from: null, to: 7 }, createdAt: ago(90) })];
+    fakeBackend({ extra: {
+      'GET /api/activity': { body: { items, users: { 'u-ren': ren }, friends: ['u-ren'], social: {}, next: null } },
+      'GET /api/activity/unread': { body: { feed: 1, requests: 0, messages: 0, seenAt: ago(30) } },
+    } });
+    renderApp('/activity');
+    const line = await screen.findByRole('separator', { name: 'Earlier: seen on your last visit' });
+    const bleach = screen.getByRole('link', { name: 'Bleach' }).closest('li')!;
+    expect(line.nextElementSibling).toBe(bleach);
+  });
+
+  it('no "Seen before" line when nothing is newer than the last visit', async () => {
+    fakeBackend({ extra: {
+      'GET /api/activity': { body: renPage() },
+      'GET /api/activity/unread': { body: { feed: 0, requests: 0, messages: 0, seenAt: ago(0) } },
+    } });
+    renderApp('/activity');
+    await screen.findByRole('link', { name: 'Frieren' });
+    expect(screen.queryByRole('separator', { name: /last visit/ })).not.toBeInTheDocument();
+  });
+
   it('Everyone shows "Ren rated Frieren 9.0" with Ren\'s avatar, the name linking to /u/ren and the title to /u/ren/entry/<id>', async () => {
     fakeBackend({ extra: { 'GET /api/activity': { body: renPage() } } });
     const { container } = renderApp('/activity');

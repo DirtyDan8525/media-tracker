@@ -19,6 +19,26 @@ describe('signed-out screen', () => {
     expect(sessionStorage.getItem(AFTER_SETUP_KEY)).toBe('/add/k3f9x2m8q1ab');
   });
 
+  it('a device that has been signed in before opens on Sign in (Dan, 2026-12-08)', async () => {
+    localStorage.setItem('mt.signedInBefore', '1');
+    authBackend();
+    renderApp('/');
+    expect(await tab('Sign in')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'current-password');
+  });
+
+  it('locked out: a live countdown, and the button waits until it ends (Dan, 2026-12-08)', async () => {
+    authBackend({ extra: { 'POST /api/auth/login': { status: 429, body: { error: 'too_many_attempts', retryAfter: 2 } } } });
+    renderApp('/');
+    await userEvent.click(await tab('Sign in'));
+    await userEvent.type(screen.getByLabelText('Username'), 'ren');
+    await userEvent.type(screen.getByLabelText('Password'), 'hunter2hunter2{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many tries. Try again in 0:02.');
+    expect(screen.getByRole('button', { name: 'Try again in 0:02' })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled(), { timeout: 4000 });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('after sign-in the app opens at the remembered path', async () => {
     const { calls } = authBackend({ me: makeMe({ username: 'ren' }) });
     const { router } = renderApp('/about');

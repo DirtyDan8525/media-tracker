@@ -321,9 +321,11 @@ activity.get('/unread', async (c) => {
             MIN(${UNREAD_CAP}, (SELECT COUNT(*) FROM conversation_members m WHERE m.user_id = ?1 AND EXISTS (
               SELECT 1 FROM messages x JOIN users su ON su.id = x.sender_id AND su.status = 'active'
                WHERE x.conversation_id = m.conversation_id AND x.sender_id <> ?1 AND x.deleted_at IS NULL
-                 AND x.created_at > COALESCE(m.last_read_at, '')))) AS messages`,
-  ).bind(c.var.user.id, c.var.user.isAdmin ? 1 : 0).first<{ feed: number; requests: number; messages: number }>();
-  return c.json({ feed: row?.feed ?? 0, requests: row?.requests ?? 0, messages: row?.messages ?? 0 });
+                 AND x.created_at > COALESCE(m.last_read_at, '')))) AS messages,
+            -- When Activity was last seen: the "New" divider (Dan, 2026-12-08). Null = never.
+            (SELECT feed_seen_at FROM users WHERE id = ?1) AS seenAt`,
+  ).bind(c.var.user.id, c.var.user.isAdmin ? 1 : 0).first<{ feed: number; requests: number; messages: number; seenAt: string | null }>();
+  return c.json({ feed: row?.feed ?? 0, requests: row?.requests ?? 0, messages: row?.messages ?? 0, seenAt: row?.seenAt ?? null });
 });
 
 // 1 query, plus sign-in (1-3).

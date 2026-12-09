@@ -323,8 +323,9 @@
     bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
     height: calc(var(--bottom-tabs-h) - var(--space-6)); padding: 0 var(--space-3);
     border: 1px solid color-mix(in srgb, var(--bright-text) 10%, transparent); border-radius: 32px;
-    background: color-mix(in srgb, var(--header-row) 80%, transparent);
-    backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    /* A bit darker, with a soft blur of what scrolls behind it (Dan, 2026-12-08). */
+    background: color-mix(in srgb, var(--header-row) 90%, transparent);
+    backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 color-mix(in srgb, var(--bright-text) 8%, transparent);
   }
   :root .bottom-tabs__item { border-radius: 24px; }

@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { CSSProperties, ReactNode, Ref } from 'react';
 import { Link } from 'react-router';
 import { CoverBackdrop } from '../design/components/CoverBackdrop';
 import { Icon, type IconName } from '../design/components/Icon';
@@ -24,6 +24,8 @@ export interface PageHeaderProps {
   titleRef?: Ref<HTMLHeadingElement>;
   /** Extra class on the header (a screen's own banner styling). */
   className?: string;
+  /** Extra inline style on the header (the profile banner's blur and colour). */
+  style?: CSSProperties;
   /**
    * B22 themed bar (list screens): the header is a Header row band holding this icon, the title, the
    * actions and (phone) the profile button; the sub-line and children follow it on Background.
@@ -36,7 +38,7 @@ export interface PageHeaderProps {
 }
 
 /** Screen title block: 26 px bold title (28 px on PC), muted sub-line, optional actions on the right. */
-export function PageHeader({ title, sub, backTo, backUsesHistory, actions, children, backdrop, titleRef, className, icon, profile, titleSlot }: PageHeaderProps) {
+export function PageHeader({ title, sub, backTo, backUsesHistory, actions, children, backdrop, titleRef, className, icon, profile, titleSlot, style }: PageHeaderProps) {
   const wide = useIsWide();
   const appName = useAppName();
   const h1 = titleSlot ?? <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="page-title">{title}</h1>;
@@ -86,7 +88,7 @@ export function PageHeader({ title, sub, backTo, backUsesHistory, actions, child
     );
   }
   return (
-    <header className={['page-header', backdrop && 'has-backdrop', className].filter(Boolean).join(' ')}>
+    <header className={['page-header', backdrop && 'has-backdrop', className].filter(Boolean).join(' ')} style={style}>
       <CoverBackdrop src={backdrop} />
       {backTo && <BackButton to={backTo} useHistory={backUsesHistory} />}
       <div className="page-header__row">

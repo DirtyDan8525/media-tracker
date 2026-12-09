@@ -1,5 +1,5 @@
 import {
-  findDuplicate, type Category, type CustomList, type Entry, type FriendEntry, type PublicUser, type Relation,
+  findDuplicate, type Category, type CustomList, type ProfileBanner, type Entry, type FriendEntry, type PublicUser, type Relation,
 } from '@media-tracker/shared';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../api/client';
@@ -22,7 +22,11 @@ export const inviteLink = (code: string): string => `${location.origin}/add/${co
 export type Friend = PublicUser & { since: string };
 export interface FriendsData { friends: Friend[]; incoming: PublicUser[]; outgoing: PublicUser[] }
 /** `lists`: their custom lists (friends and yourself only; absent from older servers). */
-export interface ProfileData { user: PublicUser; memberSince: string | null; bio?: string | null; relation: Relation; lists?: CustomList[] }
+export interface ProfileData {
+  user: PublicUser; memberSince: string | null; bio?: string | null; relation: Relation; lists?: CustomList[];
+  /** Their banner and, for a title's cover, that cover (Dan, 2026-12-08). Absent from an older Worker. */
+  banner?: ProfileBanner; bannerCover?: string | null;
+}
 export interface FriendEntryData { entry: FriendEntry; seasons: { id: string; label: string; rating: number | null; notes: string | null }[]; /** The custom list it sits on (null on built-in lists). */ list?: CustomList | null }
 export interface FriendsEntries { userId: string; entries: FriendEntry[] }
 export interface AdminData {

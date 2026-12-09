@@ -12,7 +12,7 @@ import {
   mergePatch,
   parseQuietUntil,
   QUIET_MAX_AHEAD_MS,
-  validateBio,
+  validateBio, validateBanner,
   SEARCH_SCOPE,
   THEMES,
   type Category,
@@ -149,8 +149,8 @@ export function cleanDisplayName(raw: unknown): string | null | undefined {
 
 /** The one shape every /api/me* response returns. */
 export function meBody(user: AppUser) {
-  const { id, email, username, isAdmin, settings, customized, avatarAt, createdAt, displayName, bio, status, customLists, recentEmoji } = user;
-  return { id, email, username, isAdmin, settings, customized, avatarAt, createdAt, displayName, bio, status, customLists, recentEmoji };
+  const { id, email, username, isAdmin, settings, customized, avatarAt, createdAt, displayName, bio, status, customLists, recentEmoji, banner } = user;
+  return { id, email, username, isAdmin, settings, customized, avatarAt, createdAt, displayName, bio, status, customLists, recentEmoji, banner };
 }
 
 // 2 queries (≤ 21 when the lazy typed-number backfill finds sets to re-fit; Ruling N2). The
@@ -195,6 +195,20 @@ me.put('/bio', async (c) => {
   if (!v.ok) return c.json({ error: v.error }, 400);
   await c.env.DB.prepare('UPDATE users SET bio = ? WHERE id = ?').bind(v.bio, c.var.user.id).run();
   return c.json(meBody({ ...c.var.user, bio: v.bio }));
+});
+
+// 1-2 queries (+ sign-in). Profile banner (Dan, 2026-12-08): { kind: 'top' | 'entry' | 'color' | 'theme', entryId?, color?, blur 0-100 }.
+// An entry banner must be one of your own titles.
+me.put('/banner', async (c) => {
+  const body = await readJson(c.req.raw);
+  const banner = body ? validateBanner(body.banner) : null;
+  if (!banner) return c.json(invalid, 400);
+  if (banner.kind === 'entry') {
+    const own = await c.env.DB.prepare('SELECT 1 FROM entries WHERE id = ? AND user_id = ?').bind(banner.entryId, c.var.user.id).first();
+    if (!own) return c.json(invalid, 400);
+  }
+  await c.env.DB.prepare('UPDATE users SET banner_json = ? WHERE id = ?').bind(JSON.stringify(banner), c.var.user.id).run();
+  return c.json(meBody({ ...c.var.user, banner }));
 });
 
 /**

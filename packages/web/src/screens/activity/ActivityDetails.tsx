@@ -1,5 +1,7 @@
 import { findDuplicate, formatRating, nameOf, type ActivityLine, type Features, type FriendEntry, type PostSocial, type PublicUser, type Reaction, type Status } from '@media-tracker/shared';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { WidthGrip } from '../../design/components/WidthGrip';
+import { activityPanelWidth } from './panelWidth';
 import { Link } from 'react-router';
 import { useAddToMine } from '../../data/social';
 import { useEntries } from '../../data/useEntries';
@@ -26,8 +28,10 @@ type DetailsProps = {
 
 /** PC: the right-hand panel of Activity. Empty (with a hint) until a post is hovered, focused or clicked. */
 export function ActivityPanel({ props }: { props: DetailsProps | null }) {
+  const width = activityPanelWidth.use();
   return (
-    <aside className="activity-panel" aria-label="Post details">
+    <aside className="activity-panel" aria-label="Post details" style={{ '--panel-w': `${width}px` } as CSSProperties}>
+      <WidthGrip store={activityPanelWidth} width={width} label="Resize details panel" />
       {props
         ? <PostDetails key={props.line.key} {...props} />
         : <p className="activity-panel__hint">Hover a post to see the details</p>}

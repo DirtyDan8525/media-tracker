@@ -203,7 +203,7 @@ describe('search and profile header', () => {
     expect(res.status).toBe(200);
     const body = await json(res);
     expect(body).toMatchObject({ user: { username: 'ren' }, relation: 'none' });
-    expect(Object.keys(body)).toEqual(['user', 'memberSince', 'bio', 'relation', 'lists']);
+    expect(Object.keys(body)).toEqual(['user', 'memberSince', 'bio', 'relation', 'lists', 'banner', 'bannerCover']);
     // A stranger sees no custom lists.
     expect(body.lists).toEqual([]);
     expect(JSON.stringify(body)).not.toContain('Secret');

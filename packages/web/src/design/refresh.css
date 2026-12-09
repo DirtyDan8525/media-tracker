@@ -198,11 +198,16 @@
 
 /* PC cover viewer: drag its inner edge to make it wider or narrower (viewerWidth.ts). */
 :root .cover-viewer { width: var(--viewer-w, 340px); }
-.cover-viewer__grip { position: absolute; top: 0; bottom: 0; left: 0; width: 12px; cursor: col-resize; touch-action: none; z-index: 2; }
-.frame--nav-right .cover-viewer__grip { left: auto; right: 0; }
-.cover-viewer__grip::before { content: ''; position: absolute; top: var(--space-8); bottom: var(--space-8); left: 4px; width: 3px; border-radius: 2px; background: transparent; transition: background var(--dur-fast) var(--ease); }
-.cover-viewer__grip:hover::before, .cover-viewer__grip:focus-visible::before, .cover-viewer__grip.is-dragging::before { background: var(--highlight); }
-.cover-viewer__grip:focus-visible { outline: none; }
+.width-grip { position: absolute; top: 0; bottom: 0; left: 0; width: 12px; cursor: col-resize; touch-action: none; z-index: 2; }
+.frame--nav-right .width-grip { left: auto; right: 0; }
+.width-grip::before { content: ''; position: absolute; top: var(--space-8); bottom: var(--space-8); left: 4px; width: 3px; border-radius: 2px; background: transparent; transition: background var(--dur-fast) var(--ease); }
+.width-grip:hover::before, .width-grip:focus-visible::before, .width-grip.is-dragging::before { background: var(--highlight); }
+.width-grip:focus-visible { outline: none; }
+/* Activity details panel: its own width (WidthGrip); the feed takes the rest. */
+@media (min-width: 1024px) {
+  :root .frame--wide .activity-layout__feed { flex: 1 1 auto; max-width: none; min-width: 480px; }
+  :root .frame--wide .activity-panel { flex: none; width: var(--panel-w, 420px); }
+}
 
 /* PC list title: bigger, so the header bar doesn't look empty (Dan, 2026-12-08). */
 @media (min-width: 1024px) {
@@ -217,3 +222,37 @@
   :root .profile__banner > .page-header__row { flex: 1; min-width: 0; }
   :root .profile__banner > .backdrop { position: absolute; }
 }
+
+/* ---------- Profile banner (Dan, 2026-12-08) ---------- */
+/* Phone: tighter now that Back, "Profile" and the buttons share a line; the photo a little bigger. */
+@media (max-width: 1023px) {
+  :root .profile__banner { min-height: 128px; }
+  :root .profile__id { margin-top: -52px; }
+  :root .profile__photo .avatar { width: 112px !important; height: 112px !important; border-radius: 32px; }
+  :root .profile__photo .avatar img { border-radius: 28px; }
+}
+/* A colour banner: a band of the colour fading into the page. */
+:root .profile__banner--fill, :root .friend-top--fill {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--banner-fill, var(--highlight)) 75%, var(--bg)), var(--bg));
+}
+/* Friends' profiles and the public link: the banner across the top. */
+:root .friend-top--banner { position: relative; isolation: isolate; min-height: 150px; align-items: flex-start; padding-top: var(--space-6); }
+:root .friend-top--banner + .friend-page, :root .friend-top--banner + .screen__body { margin-top: -64px; position: relative; z-index: 1; }
+@media (min-width: 1024px) { :root .frame--wide .friend-top--banner { min-height: 240px; } :root .frame--wide .friend-top--banner + .friend-page { margin-top: -110px; } }
+
+/* Banner sheet */
+.banner-sheet { display: flex; flex-direction: column; gap: var(--space-8); }
+.banner-sheet__kinds { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.banner-sheet__covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: var(--space-4); max-height: 320px; overflow-y: auto; padding: 2px; }
+.banner-sheet__cover { all: unset; cursor: pointer; border-radius: var(--radius-md); box-shadow: 0 0 0 2px transparent; }
+.banner-sheet__cover img, .banner-sheet__cover .cover { width: 100%; height: auto; border-radius: var(--radius-md); display: block; }
+.banner-sheet__cover.is-on { box-shadow: 0 0 0 3px var(--highlight); }
+.banner-sheet__cover:focus-visible { box-shadow: 0 0 0 3px var(--bright-text); }
+.banner-sheet__swatches { display: flex; flex-wrap: wrap; gap: var(--space-5); }
+.banner-sheet__swatch { all: unset; cursor: pointer; width: var(--tap); height: var(--tap); border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15); }
+.banner-sheet__swatch.is-on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--bright-text); }
+.banner-sheet__swatch:focus-visible { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--highlight); }
+.banner-sheet__blur { display: flex; flex-direction: column; gap: var(--space-3); font-weight: 600; color: var(--bright-text); }
+.banner-sheet__blur input[type='range'] { width: 100%; accent-color: var(--highlight); min-height: var(--tap); }
+.banner-sheet__ends { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-meta); font-weight: 400; }
+.banner-sheet__foot { display: flex; gap: var(--space-4); justify-content: flex-end; }

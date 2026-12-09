@@ -406,3 +406,33 @@ describe('CropSheet', () => {
     expect(usedRect(onUse).side).toBeCloseTo(3000, 3);
   });
 });
+
+describe('profile banner (Dan, 2026-12-08)', () => {
+  it("Edit banner: pick a title's cover and its blur, or a colour; Save sends it and the banner changes", async () => {
+    const { calls } = fakeBackend({
+      me: ME(), entries: rows(),
+      extra: { 'PUT /api/me/banner': (b: unknown) => ({ body: { ...ME(), banner: (b as { banner: unknown }).banner } }) },
+    });
+    const { container } = renderApp('/profile');
+    // Default: your #1's cover (Frieren 9.0), softly blurred.
+    await waitFor(() => expect(container.querySelector('.profile__banner .backdrop img')).toHaveAttribute('src', expect.stringContaining('frieren')));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit banner' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Banner' });
+    await userEvent.click(within(sheet).getByRole('radio', { name: "A title's cover" }));
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Heat (Movies)' }));
+    fireEvent.change(within(sheet).getByRole('slider', { name: 'Blur' }), { target: { value: '20' } });
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.find((c) => c.path === '/api/me/banner')?.body).toEqual({ banner: { kind: 'entry', entryId: 'm1', blur: 20 } }));
+    await waitFor(() => expect(container.querySelector('.profile__banner .backdrop img')).toHaveAttribute('src', expect.stringContaining('heat')));
+    expect((container.querySelector('.profile__banner') as HTMLElement).style.getPropertyValue('--backdrop-blur')).toBe('12px');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit banner' }));
+    const again = await screen.findByRole('dialog', { name: 'Banner' });
+    await userEvent.click(within(again).getByRole('radio', { name: 'A colour' }));
+    await userEvent.click(within(again).getByRole('radio', { name: '#c2417a' }));
+    expect(within(again).queryByRole('slider', { name: 'Blur' })).not.toBeInTheDocument();
+    await userEvent.click(within(again).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(container.querySelector('.profile__banner--fill')).toBeInTheDocument());
+    expect((container.querySelector('.profile__banner') as HTMLElement).style.getPropertyValue('--banner-fill')).toBe('#c2417a');
+  });
+});

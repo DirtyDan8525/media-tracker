@@ -580,6 +580,24 @@ describe('ActivityScreen: everyone and deleting posts', () => {
       item({ type: 'rated', title: 'Bleach', payload: { from: null, to: 7 } }),
     ]);
 
+    it('PC: the panel is resizable by its inner edge (320-640 px), saved on this device (Dan, 2026-12-08)', async () => {
+      setViewportWidth(1280);
+      fakeBackend({ extra: { 'GET /api/activity': { body: feed() } } });
+      renderApp('/activity');
+      await screen.findByRole('link', { name: 'Frieren' });
+      const panel = screen.getByRole('complementary', { name: 'Post details' });
+      const grip = within(panel).getByRole('separator', { name: 'Resize details panel' });
+      expect(grip).toHaveAttribute('aria-valuenow', '420');
+      grip.focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(panel.style.getPropertyValue('--panel-w')).toBe('436px');
+      expect(localStorage.getItem('mt-activity-panel-w')).toBe('436');
+      await userEvent.keyboard('{End}');
+      expect(grip).toHaveAttribute('aria-valuenow', '640');
+      await userEvent.dblClick(grip);
+      expect(grip).toHaveAttribute('aria-valuenow', '420');
+    });
+
     it('PC: starts with a hint; hover (after the settle delay) and keyboard focus fill the panel', async () => {
       setViewportWidth(1280);
       fakeBackend({ extra: { 'GET /api/activity': { body: feed() } } });

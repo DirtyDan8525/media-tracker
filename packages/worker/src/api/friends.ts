@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { isCategoryKey, type FriendEntry, type PublicUser, type Relation } from '@media-tracker/shared';
 import { customListsSql, parseLists } from '../lists/sql';
+import { BANNER_COVER_SQL, bannerOut } from '../lists/banner';
 import type { AppEnv } from '../auth/user';
 import { pushFriendRequest } from '../push/events';
 import { ctxOf } from '../push/send';
@@ -38,9 +39,9 @@ async function readJson(req: Request): Promise<Record<string, unknown> | null> {
 
 const userByUsername = (db: D1Database, username: string) =>
   db
-    .prepare(`SELECT ${PUBLIC_USER_COLS}, created_at, bio, ${customListsSql('users.id')} FROM users WHERE username = ? AND status = 'active'`)
+    .prepare(`SELECT ${PUBLIC_USER_COLS}, created_at, bio, ${customListsSql('users.id')}, banner_json, ${BANNER_COVER_SQL('users')} FROM users WHERE username = ? AND status = 'active'`)
     .bind(username.toLowerCase())
-    .first<PublicUserRow & { created_at: string | null; bio: string | null; custom_lists_json: string | null }>();
+    .first<PublicUserRow & { created_at: string | null; bio: string | null; custom_lists_json: string | null; banner_json: string | null; banner_cover: string | null }>();
 
 // Pending -> accepted when the other side already asked; a fresh pending row otherwise. Never downgrades.
 const REQUEST_SQL = `INSERT INTO friendships (user_a, user_b, status, requested_by, created_at) VALUES (?1, ?2, 'pending', ?3, ?4)
@@ -204,7 +205,8 @@ users.get('/:username', async (c) => {
   const bio = relation === 'self' || relation === 'friend' ? u.bio ?? null : null;
   // Their custom lists go where their titles go (Dan, 2026-11-19 Q2: same rules as built-in lists): friends and yourself.
   const lists = relation === 'self' || relation === 'friend' ? parseLists(u.custom_lists_json) : [];
-  return c.json({ user: publicUser(u), memberSince: u.created_at ?? null, bio, relation, lists });
+  // The banner shows to anyone who can open the profile (Dan, 2026-12-08); an entry banner only with a public title's cover.
+  return c.json({ user: publicUser(u), memberSince: u.created_at ?? null, bio, relation, lists, ...bannerOut(u.banner_json, u.banner_cover) });
 });
 
 type Resolved = { user: PublicUserRow & { custom_lists_json?: string | null }; rel: Relation };

@@ -15,6 +15,7 @@ export * from './ratings';
 export * from './social';
 export * from './compareFriends';
 export * from './bio';
+export * from './banner';
 export * from './messages';
 export * from './appSettings';
 export * from './userDefaults';

@@ -35,4 +35,5 @@ afterEach(() => {
 import { setViewerDismissed } from '../screens/list/tableKit';
 beforeEach(() => setViewerDismissed(true));
 import { reloadViewerWidth } from '../screens/list/viewerWidth';
-beforeEach(() => { localStorage.removeItem('mt-cover-viewer-w'); reloadViewerWidth(); });
+import { activityPanelWidth } from '../screens/activity/panelWidth';
+beforeEach(() => { localStorage.removeItem('mt-cover-viewer-w'); localStorage.removeItem('mt-activity-panel-w'); reloadViewerWidth(); activityPanelWidth.reload(); });

@@ -1,4 +1,4 @@
-import type { CustomList, FriendEntry, PublicUser } from '@media-tracker/shared';
+import type { CustomList, FriendEntry, ProfileBanner, PublicUser } from '@media-tracker/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { registerLists } from '../lists/registry';
@@ -13,6 +13,8 @@ export interface PublicProfileData {
   counts: { titles: number; rated: number };
   /** Their custom lists (names, words, columns); absent from older servers. */
   lists?: CustomList[];
+  /** Their banner and, for a title's cover, that cover (Dan, 2026-12-08). */
+  banner?: ProfileBanner; bannerCover?: string | null;
 }
 
 const PUBLIC_KEY = ['public'] as const;

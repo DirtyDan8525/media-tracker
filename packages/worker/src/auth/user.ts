@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from 'hono';
 import {
-  DEFAULT_USER_SETTINGS, isCategoryKey, NOTIFY_KEYS, applyDefaults, parseRecentEmoji, legacyCustomized, parseCustomized, parseQuietUntil, resolveDefaults, validateTierSet,
-  type Category, type CustomList, type Customized, type NewPersonDefaults, type UserSettings,
+  DEFAULT_USER_SETTINGS, isCategoryKey, NOTIFY_KEYS, applyDefaults, parseRecentEmoji, parseBanner, legacyCustomized, parseCustomized, parseQuietUntil, resolveDefaults, validateTierSet,
+  type Category, type ProfileBanner, type CustomList, type Customized, type NewPersonDefaults, type UserSettings,
 } from '@media-tracker/shared';
 import type { Env } from '../env';
 import { customListsSql, parseLists } from '../lists/sql';
@@ -29,6 +29,8 @@ export interface AppUser {
   customLists: CustomList[];
   /** Their 4 most recently used custom reaction emoji, newest first (migration 0021); read with the user row. */
   recentEmoji: string[];
+  /** Profile banner (shared/src/banner.ts). */
+  banner: ProfileBanner;
 }
 
 export type UserStatus = 'pending' | 'active' | 'removed';
@@ -51,6 +53,7 @@ interface UserRow {
   bio: string | null;
   status: UserStatus;
   recent_emoji?: string | null;
+  banner_json?: string | null;
   /** The `defaults` app_settings value (JSON text), when the query selected it; undefined = no overlay. */
   app_defaults?: string | null;
   /** CUSTOM_LISTS_SQL, when the query selected it. */
@@ -58,7 +61,7 @@ interface UserRow {
 }
 
 /** The users columns `toAppUser` reads (prefix each with an alias as needed). */
-export const USER_COLS = 'id, email, username, settings_json, is_admin, avatar_at, created_at, display_name, bio, status, recent_emoji';
+export const USER_COLS = 'id, email, username, settings_json, is_admin, avatar_at, created_at, display_name, bio, status, recent_emoji, banner_json';
 
 /** A select-list item: the admin `defaults` row's JSON, which toAppUser overlays under the person's own changes. */
 export const APP_DEFAULTS_SQL = "(SELECT value_json FROM app_settings WHERE key = 'defaults') AS app_defaults";
@@ -148,6 +151,7 @@ export function toAppUser(row: UserRow, adminEmail: string | undefined, appDefau
     status: row.status,
     customLists: parseLists(row.custom_lists_json),
     recentEmoji: parseRecentEmoji(row.recent_emoji),
+    banner: parseBanner(row.banner_json),
     ...readSettings(row.settings_json, appDefaults ?? row.app_defaults),
   };
 }

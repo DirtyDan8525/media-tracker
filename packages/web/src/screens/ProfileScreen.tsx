@@ -18,6 +18,9 @@ import { computeStats } from '../ratings/stats';
 import { numberOnes } from '../ratings/topFive';
 import { useAddFriend } from '../shell/AddFriendHost';
 import { useCurrentList } from '../shell/currentList';
+import { bannerLook } from '../data/banner';
+import { IconButton } from '../design/components/IconButton';
+import { BannerSheet } from './profile/BannerSheet';
 import { PageHeader } from '../shell/PageHeader';
 import { useSessionMe } from '../shell/SessionGate';
 import { CropSheet, PhotoPreviewSheet, type CropRect } from './profile/AvatarEditor';
@@ -66,6 +69,12 @@ export function ProfileScreen() {
   const all = useMemo(() => computeStats(data, lists).all, [data, lists]);
   const ones = useMemo(() => numberOnes(data, lists), [data, lists]);
   const cover = useMemo(() => bannerCover(data, lists), [data, lists]);
+  // The banner you picked (Dan, 2026-12-08): your #1 by default, a title's cover, or a colour.
+  const allRows = useMemo(() => lists.flatMap((c) => data[c] ?? []), [data, lists]);
+  const chosen = me.banner?.kind === 'entry' ? allRows.find((e) => e.id === me.banner?.entryId)?.coverUrl || null : null;
+  const look = bannerLook(me.banner, cover, chosen);
+  const fill = me.banner?.kind === 'color' || me.banner?.kind === 'theme';
+  const [bannerOpen, setBannerOpen] = useState(false);
   // Until every list has loaded (or failed), the totals would be partial: show a dash instead of a wrong number.
   const waiting = isPending && lists.some((c) => !data[c]);
   const num = (n: number | string) => (waiting ? DASH : n);
@@ -132,8 +141,10 @@ export function ProfileScreen() {
 
   return (
     <div className="screen profile">
-      <PageHeader title="Profile" className="profile__banner" backdrop={cover}
-        backTo={current ? `/list/${current}` : '/more'} backUsesHistory actions={<ShareProfileButton />} />
+      <PageHeader title="Profile" className={fill ? 'profile__banner profile__banner--fill' : 'profile__banner'} backdrop={look.src} style={look.style}
+        backTo={current ? `/list/${current}` : '/more'} backUsesHistory
+        actions={<><IconButton label="Edit banner" icon="image" look="plain" onClick={() => setBannerOpen(true)} /><ShareProfileButton /></>} />
+      {bannerOpen && <BannerSheet open current={me.banner} entries={allRows} onClose={() => setBannerOpen(false)} />}
       <div className="screen__body profile__body">
         {/* 2026-12 look: a rounded-square photo over the banner with the buttons beside it, then the name, left-aligned. */}
         <div className="profile__id">

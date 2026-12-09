@@ -1,4 +1,4 @@
-import type { CustomList, Customized, UserSettings } from '@media-tracker/shared';
+import type { CustomList, Customized, ProfileBanner, UserSettings } from '@media-tracker/shared';
 
 /** GET /api/me */
 export interface Me {
@@ -20,4 +20,6 @@ export interface Me {
   customLists: CustomList[];
   /** Your 4 most recently used custom reaction emoji, newest first (the pickers' "Recent" row). Absent on older copies. */
   recentEmoji?: string[];
+  /** Profile banner (Dan, 2026-12-08). Absent on older copies (= the default). */
+  banner?: ProfileBanner;
 }

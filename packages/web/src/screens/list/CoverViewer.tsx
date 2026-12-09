@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
-import { VIEWER_MAX_W, VIEWER_MIN_W, VIEWER_NUDGE_PX, clampViewerWidth, setViewerWidth, useViewerWidth } from './viewerWidth';
+import { createContext, useContext, useEffect, useState, type CSSProperties } from 'react';
+import { WidthGrip } from '../../design/components/WidthGrip';
+import { viewerWidth } from './viewerWidth';
 import { Link, useNavigate } from 'react-router';
 import { CoverImage } from '../../design/components/CoverImage';
 import { RatingBadge } from '../../design/components/RatingBadge';
@@ -52,7 +53,7 @@ export function CoverViewer({ item }: { item: ViewerItem }) {
   const meta = [item.creator, year].filter(Boolean).join(' · ');
   const genres = item.genres.split(',').map((g) => g.trim()).filter(Boolean);
   const synopsis = shortSynopsis(item.synopsis);
-  const width = useViewerWidth();
+  const width = viewerWidth.use();
   const [settled, setSettled] = useState<string | null>(null);
   useEffect(() => {
     const t = setTimeout(() => setSettled(item.id), ACTIONS_DELAY_MS);
@@ -61,7 +62,7 @@ export function CoverViewer({ item }: { item: ViewerItem }) {
   return (
     // No ✕: the "Hide cover viewer" button next to Columns hides and shows it (Dan, 2026-12-08).
     <aside className="cover-viewer" aria-label={`${item.title}, cover viewer`} style={{ '--viewer-w': `${width}px` } as CSSProperties}>
-      <ViewerGrip width={width} />
+      <WidthGrip store={viewerWidth} width={width} label="Resize cover viewer" />
       <CoverImage src={item.coverUrl} alt={`${item.title} cover`} square={cfg.square} fluid width={320} className="cover--hero cover-viewer__cover" />
       <h2 className="cover-viewer__title">{item.title}</h2>
       <p className="cover-viewer__list">{listLabel(item.category)}</p>
@@ -86,39 +87,3 @@ export function CoverViewer({ item }: { item: ViewerItem }) {
   );
 }
 
-/** The handle on the viewer's inner edge (beside the table): drag to make it wider or narrower, like the side bar (Dan, 2026-12-08). */
-function ViewerGrip({ width }: { width: number }) {
-  const drag = useRef<{ x: number; w: number; sign: number } | null>(null);
-  const [dragging, setDragging] = useState(false);
-  // The viewer docks opposite the nav: on the right its inner edge is its left one, so dragging left widens it.
-  const signOf = (el: Element) => (el.closest('.frame--nav-right') ? 1 : -1);
-  const onDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    drag.current = { x: e.clientX, w: width, sign: signOf(e.currentTarget) };
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    setDragging(true);
-    e.preventDefault();
-  };
-  const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    const d = drag.current;
-    if (d) setViewerWidth(clampViewerWidth(d.w + d.sign * (e.clientX - d.x)));
-  };
-  const onUp = () => { drag.current = null; setDragging(false); };
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const sign = signOf(e.currentTarget);
-    const step = e.key === 'ArrowRight' ? VIEWER_NUDGE_PX * sign : e.key === 'ArrowLeft' ? -VIEWER_NUDGE_PX * sign : 0;
-    if (step !== 0) setViewerWidth(width + step);
-    else if (e.key === 'Home') setViewerWidth(VIEWER_MIN_W);
-    else if (e.key === 'End') setViewerWidth(VIEWER_MAX_W);
-    else return;
-    e.preventDefault();
-  };
-  return (
-    <div role="separator" aria-orientation="vertical" aria-label="Resize cover viewer" tabIndex={0}
-      title="Drag to resize. Arrow keys resize by 16 px. Double-click to reset."
-      aria-valuenow={width} aria-valuemin={VIEWER_MIN_W} aria-valuemax={VIEWER_MAX_W}
-      className={`cover-viewer__grip${dragging ? ' is-dragging' : ''}`}
-      onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-      onKeyDown={onKey} onDoubleClick={() => setViewerWidth(null)} />
-  );
-}

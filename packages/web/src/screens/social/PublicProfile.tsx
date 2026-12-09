@@ -1,6 +1,8 @@
-import { DEFAULT_USER_SETTINGS, formatRating, type Category, type PublicUser } from '@media-tracker/shared';
+import { DEFAULT_USER_SETTINGS, formatRating, type Category, type ProfileBanner, type PublicUser } from '@media-tracker/shared';
 import { useEffect, useMemo } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { bannerLook } from '../../data/banner';
+import { CoverBackdrop } from '../../design/components/CoverBackdrop';
 import { useAuthState } from '../../api/auth';
 import { useAppSettings } from '../../data/appSettings';
 import { publicAvatarSrc, usePublicEntries, usePublicProfile } from '../../data/publicLink';
@@ -82,7 +84,7 @@ export function PublicProfile() {
       </div>
     );
   } else {
-    body = <PublicView token={token} user={profile.data.user} bio={profile.data.bio} memberSince={profile.data.memberSince} meId={me?.id ?? null} meLoading={meLoading} />;
+    body = <PublicView token={token} user={profile.data.user} bio={profile.data.bio} memberSince={profile.data.memberSince} meId={me?.id ?? null} meLoading={meLoading} banner={profile.data.banner} bannerCover={profile.data.bannerCover ?? null} />;
   }
   const page = <div className="screen public-page">{body}</div>;
   return (
@@ -92,8 +94,9 @@ export function PublicProfile() {
   );
 }
 
-function PublicView({ token, user, bio, memberSince, meId, meLoading }: {
+function PublicView({ token, user, bio, memberSince, meId, meLoading, banner, bannerCover }: {
   token: string; user: PublicUser; bio: string | null; memberSince: string | null; meId: string | null; meLoading: boolean;
+  banner?: ProfileBanner; bannerCover: string | null;
 }) {
   const [params, setParams] = useSearchParams();
   const entries = usePublicEntries(token);
@@ -108,6 +111,8 @@ function PublicView({ token, user, bio, memberSince, meId, meLoading }: {
 
   const rated = rows?.filter((e) => e.rating !== null) ?? [];
   const average = rated.length ? rated.reduce((n, e) => n + (e.rating ?? 0), 0) / rated.length : null;
+  const topCover = useMemo(() => [...(rows ?? [])].filter((e) => e.coverUrl && e.rating !== null).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))[0]?.coverUrl ?? null, [rows]);
+  const look = bannerLook(banner, topCover, bannerCover);
   const tiles: [string, string | number][] = [
     ['Titles', rows ? rows.length : DASH],
     ['Rated', rows ? rated.length : DASH],
@@ -117,6 +122,10 @@ function PublicView({ token, user, bio, memberSince, meId, meLoading }: {
 
   return (
     <>
+      {/* Their banner (Dan, 2026-12-08). */}
+      <div className={`friend-top friend-top--banner has-backdrop${look.src ? '' : ' friend-top--fill'}`} style={look.style} aria-hidden="true">
+        <CoverBackdrop src={look.src} />
+      </div>
       <div className="screen__body social-page friend-page">
         <div className="friend-id">
           <PersonAvatar user={user} size={96} src={publicAvatarSrc(token)} viewable name={who(user)} />

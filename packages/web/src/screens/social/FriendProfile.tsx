@@ -1,4 +1,4 @@
-import { formatRating, isBuiltinCategory, type Category, type FriendEntry, type PublicUser } from '@media-tracker/shared';
+import { formatRating, isBuiltinCategory, type Category, type FriendEntry, type ProfileBanner, type PublicUser } from '@media-tracker/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TableFrame, useRowViewer, type ColumnDef, type ViewerItem } from '../list/tableKit';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -19,6 +19,8 @@ import { sortEntries } from '../../lists/sort';
 import { computeStats, ratingDistribution } from '../../ratings/stats';
 import { topFive } from '../../ratings/topFive';
 import { useIsWide } from '../../hooks';
+import { bannerLook } from '../../data/banner';
+import { CoverBackdrop } from '../../design/components/CoverBackdrop';
 import { BackButton, backState } from '../../shell/BackButton';
 import { useSessionMe } from '../../shell/SessionGate';
 import { DistributionCard, GenresCard, ListCard } from '../StatsScreen';
@@ -78,7 +80,7 @@ export function FriendProfile() {
   }
   const { user, relation } = profile.data;
   return relation === 'friend' || relation === 'self'
-    ? <FriendView user={user} bio={profile.data.bio ?? null} />
+    ? <FriendView user={user} bio={profile.data.bio ?? null} banner={profile.data.banner} bannerCover={profile.data.bannerCover ?? null} />
     : <StrangerView user={user} relation={relation} />;
 }
 
@@ -124,7 +126,7 @@ function StrangerView({ user, relation }: { user: PublicUser; relation: 'none' |
   );
 }
 
-function FriendView({ user, bio }: { user: PublicUser; bio: string | null }) {
+function FriendView({ user, bio, banner, bannerCover }: { user: PublicUser; bio: string | null; banner?: ProfileBanner; bannerCover: string | null }) {
   const [params, setParams] = useSearchParams();
   const entries = useFriendEntries(user.username);
   const friends = useFriends();
@@ -141,6 +143,8 @@ function FriendView({ user, bio }: { user: PublicUser; bio: string | null }) {
   const setCategory = (c: Category) => setParams((p) => { const n = new URLSearchParams(p); n.set('c', c); return n; }, { replace: true });
 
   const rated = rows?.filter((e) => e.rating !== null) ?? [];
+  const topCover = useMemo(() => [...(rows ?? [])].filter((e) => e.coverUrl && e.rating !== null).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))[0]?.coverUrl ?? null, [rows]);
+  const look = bannerLook(banner, topCover, bannerCover);
   const average = rated.length ? rated.reduce((n, e) => n + (e.rating ?? 0), 0) / rated.length : null;
   const since = friends.data?.friends.find((f) => f.id === user.id)?.since;
   const tiles: [string, string | number][] = [
@@ -152,7 +156,9 @@ function FriendView({ user, bio }: { user: PublicUser; bio: string | null }) {
 
   return (
     <div className="screen">
-      <div className="friend-top">
+      {/* Their banner (Dan, 2026-12-08): their pick, else their #1 cover. */}
+      <div className={`friend-top friend-top--banner has-backdrop${look.src ? '' : ' friend-top--fill'}`} style={look.style}>
+        <CoverBackdrop src={look.src} />
         <BackButton to="/friends" pc useHistory />
         <MoreMenu user={user} friends={friends.data} />
       </div>

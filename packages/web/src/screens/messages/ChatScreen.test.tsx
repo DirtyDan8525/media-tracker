@@ -319,7 +319,7 @@ describe('Chat', () => {
       try {
         setup({ messages: { c1: [makeMessage({ id: 'o1', senderId: REN_U.id, text: 'pc line', createdAt: new Date(new Date().setHours(15, 2, 0, 0) - 86_400_000 * 3).toISOString() })] } });
         renderApp('/messages/c1');
-        const bubble = (await screen.findByText('pc line')).closest('.bubble') as HTMLElement;
+        const bubble = (await screen.findAllByText('pc line')).map((n) => n.closest('.bubble')).find(Boolean) as HTMLElement;
         fireEvent.contextMenu(bubble);
         const menu = screen.getByRole('dialog', { name: 'Message options' });
         expect(menu).toHaveClass('msg-pop');
@@ -546,6 +546,24 @@ describe('Chat', () => {
     expect(back).toHaveClass('back-link');
     await userEvent.click(back);
     expect(await screen.findByRole('list', { name: 'Chats' })).toBeInTheDocument();
+  });
+
+  it('PC: the chats sit beside the open chat, the open one marked (2026-12 look); phones show only the chat', async () => {
+    setViewportWidth(1280);
+    setup();
+    renderApp('/messages/c1');
+    const col = await screen.findByRole('region', { name: 'Your chats' });
+    const current = await within(col).findByRole('link', { current: 'page' });
+    expect(current).toHaveAttribute('href', '/messages/c1');
+    expect(within(col).getByRole('link', { name: 'New chat' })).toHaveAttribute('href', '/messages/new');
+    expect(within(col).getByRole('link', { name: /Recommended to you/ })).toHaveAttribute('href', '/messages/recommended');
+  });
+
+  it('phone: no chats column beside the chat', async () => {
+    setup();
+    renderApp('/messages/c1');
+    await screen.findByRole('textbox', { name: /Message/ });
+    expect(screen.queryByRole('region', { name: 'Your chats' })).not.toBeInTheDocument();
   });
 
   it('phone: the round Back arrow stays', async () => {

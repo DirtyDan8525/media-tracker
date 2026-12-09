@@ -28,6 +28,7 @@ import { RecCard } from './RecCard';
 import { useBackdropCover } from './useBackdropCover';
 import { quoteText, snippetOfMessage } from './format';
 import { MessageMenu, reactionGroups } from './MessageMenu';
+import { ChatsColumn } from './MessagesScreen';
 import { LONG_PRESS_MS, SWIPE_REPLY_PX, useBubbleGestures } from './useBubbleGestures';
 import { VoicePlayer } from './VoicePlayer';
 import { PictureViewer } from '../../media/photoStaging';
@@ -324,7 +325,14 @@ function Chat({ conversation }: { conversation: Conversation }) {
     </div>
   );
   // PC: the chat is a centred column; its sides show a blurred cover (one pick per visit, from your top titles or theirs).
-  return wide ? <div className="chat-page has-backdrop"><CoverBackdrop src={cover} className="backdrop--side" />{screenEl}</div> : screenEl;
+  // PC: the chats beside the open one (2026-12 look); the pop-out window is only the chat.
+  return wide ? (
+    <div className={popout ? 'chat-page has-backdrop' : 'chat-page chat-page--split has-backdrop'}>
+      <CoverBackdrop src={cover} className="backdrop--side" />
+      {!popout && <ChatsColumn activeId={conversation.id} />}
+      {screenEl}
+    </div>
+  ) : screenEl;
 }
 
 /** One message: its bubble (text, photo, voice memo, recommendation or a note), the quote above a reply, reactions under it. */

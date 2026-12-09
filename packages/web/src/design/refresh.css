@@ -119,3 +119,58 @@
 :root .profile__id { margin-top: -44px; }
 :root .profile__display, :root .profile__name, :root .profile__since { text-align: left; }
 :root .profile__requests { padding: 0 var(--space-7); }
+
+/* ======================= PC (Discord feel) ======================= */
+/* Side nav: no edge line; the current item is a filled pill in bright text with the icon in the theme colour; the profile is a card at the bottom. */
+:root .side-nav { border-right: 0; }
+:root .side-nav__link.active, :root .side-nav__list.active { background: var(--panel); color: var(--bright-text); font-weight: 650; }
+:root .side-nav__link.active svg, :root .side-nav__link--rail.active .side-nav__rail-icon svg { color: var(--highlight); stroke-width: 2.3; }
+:root .side-nav__link:hover, :root .side-nav__list:hover { background: color-mix(in srgb, var(--panel) 60%, transparent); }
+:root .side-nav__list.active .side-nav__count { color: var(--text); }
+:root .side-nav__footer { border-top: 0; }
+:root .side-nav__profile { background: var(--bg); border-radius: var(--radius-lg); margin-top: var(--space-4); }
+:root .side-nav__profile:hover { background: var(--card); }
+:root .side-nav__profile.active { background: var(--panel); }
+:root .side-nav__label { font-size: calc(11px * var(--app-scale, 1)); font-weight: 700; letter-spacing: 0.08em; }
+
+/* List table: a soft panel, rows split by hairlines (no stripes), the header in small capitals. */
+:root .table-wrap { border: 0; background: var(--alt-row); }
+:root .entry-table th { background: transparent; text-transform: uppercase; letter-spacing: 0.06em; font-size: calc(11px * var(--app-scale, 1)); font-weight: 700; border-bottom: 1px solid var(--grid-line); }
+:root .entry-table tbody tr, :root .entry-table tbody tr:nth-child(even) { background: transparent; }
+:root .entry-table tbody tr:hover { background: color-mix(in srgb, var(--panel) 55%, transparent); }
+:root .entry-table tbody tr[aria-selected='true'] { background: var(--panel); }
+:root .entry-table .cover, :root .entry-table img { border-radius: 6px; }
+/* Cover viewer: a floating card. */
+:root .cover-viewer { border: 0; border-radius: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); }
+
+/* Activity on PC: the details panel is a floating card too. */
+:root .frame--wide .post-details, :root .frame--wide .activity-layout__panel { border: 0; border-radius: 16px; }
+
+/* Messages on PC: the chats beside the open chat. */
+@media (min-width: 1024px) {
+  :root .frame--wide .chat-page--split { display: flex; align-items: stretch; }
+  :root .frame--wide .chat-page--split > .chat { flex: 1; min-width: 0; max-width: none; padding-inline: var(--space-12); background: var(--bg); position: relative; }
+  :root .frame--wide .chat-page--split > .backdrop--side { display: none; }
+}
+.chats-col {
+  flex: 0 0 300px; min-height: 100dvh; max-height: 100dvh; position: sticky; top: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-10) var(--space-5);
+  background: var(--alt-row); position: relative; z-index: 1;
+}
+.chats-col__head { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-3) var(--space-4); }
+.chats-col__title { font-size: calc(22px * var(--app-scale, 1)); font-weight: 750; letter-spacing: -0.02em; color: var(--bright-text); text-decoration: none; }
+.chats-col__actions { display: flex; }
+.chats-col__new { color: var(--highlight); }
+.chats-col__rec {
+  display: flex; align-items: center; gap: var(--space-5); min-height: var(--tap); padding: 0 var(--space-6); margin-bottom: var(--space-4);
+  border-radius: var(--radius-md); background: color-mix(in srgb, var(--highlight) 12%, var(--alt-row)); color: var(--bright-text);
+  font-size: var(--fs-sm); font-weight: 600; text-decoration: none;
+}
+.chats-col__rec svg { color: var(--highlight); }
+.chats-col__rec span:first-of-type { flex: 1; }
+.chats-col__rec-n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--highlight); color: var(--on-highlight); font-size: calc(11px * var(--app-scale, 1)); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.chats-col .convo { min-height: 60px; padding: var(--space-4) var(--space-5); gap: var(--space-5); border-radius: var(--radius-md); }
+.chats-col .convo.is-current { background: var(--panel); }
+.chats-col .convo__time { font-size: calc(11px * var(--app-scale, 1)); }
+:root .convo:hover { background: color-mix(in srgb, var(--panel) 60%, transparent); }
+:root .activity-discover__lists .btn--chip.is-active { background: var(--bright-text); color: var(--bg); border-color: transparent; }

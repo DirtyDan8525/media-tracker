@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { useFeature } from '../../data/appSettings';
 import { conversationTitle, useConversations, useRecommended } from '../../data/messages';
+import type { ConversationSummary } from '@media-tracker/shared';
 import { EmptyState } from '../../design/components/EmptyState';
 import { Icon } from '../../design/components/Icon';
 import { Skeleton } from '../../design/components/Skeleton';
@@ -60,30 +61,7 @@ export function MessagesScreen() {
         {list.data.length === 0 ? (
           <EmptyState icon="messages" title="No messages yet" body="Chat with a friend, or start a group." actionLabel="Message a friend" actionHref="/messages/new" />
         ) : (
-          <ul className="plain-list convo-list" aria-label="Chats">
-            {list.data.map((c) => {
-              const title = conversationTitle(c, me.id);
-              const preview = previewOf(c, me.id);
-              const when = c.last ? listTime(c.last.createdAt, now) : '';
-              return (
-                <li key={c.id}>
-                  <Link to={`/messages/${c.id}`} className={`convo${c.unread ? ' is-unread' : ''}`}
-                    aria-label={`${title}${c.unread ? ', unread' : ''}${c.muted ? ', muted' : ''}. ${preview}${when ? `, ${when}` : ''}`}>
-                    <ChatAvatar conversation={c} meId={me.id} />
-                    <span className="convo__meta">
-                      <span className="convo__title">{title}</span>
-                      <span className="convo__preview">{preview}</span>
-                    </span>
-                    <span className="convo__end">
-                      <span className="convo__time">{when}</span>
-                      {c.muted && <span className="convo__muted"><Icon name="bell-off" size={14} /></span>}
-                      {c.unread && <span className="nav-dot nav-dot--inline" aria-hidden="true" />}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <ConvoList conversations={list.data} meId={me.id} now={now} />
         )}
       </div>
   );
@@ -97,4 +75,59 @@ export function MessagesScreen() {
     );
   }
   return <div className="screen">{header}{body}</div>;
+}
+
+/** The chats, newest first: the Messages page, and on PC the column beside an open chat (activeId marks it). */
+export function ConvoList({ conversations, meId, now, activeId }: { conversations: ConversationSummary[]; meId: string; now: Date; activeId?: string }) {
+  return (
+    <ul className="plain-list convo-list" aria-label="Chats">
+      {conversations.map((c) => {
+        const title = conversationTitle(c, meId);
+        const preview = previewOf(c, meId);
+        const when = c.last ? listTime(c.last.createdAt, now) : '';
+        const current = c.id === activeId;
+        return (
+          <li key={c.id}>
+            <Link to={`/messages/${c.id}`} className={`convo${c.unread ? ' is-unread' : ''}${current ? ' is-current' : ''}`} aria-current={current ? 'page' : undefined}
+              aria-label={`${title}${c.unread ? ', unread' : ''}${c.muted ? ', muted' : ''}. ${preview}${when ? `, ${when}` : ''}`}>
+              <ChatAvatar conversation={c} meId={meId} />
+              <span className="convo__meta">
+                <span className="convo__title">{title}</span>
+                <span className="convo__preview">{preview}</span>
+              </span>
+              <span className="convo__end">
+                <span className="convo__time">{when}</span>
+                {c.muted && <span className="convo__muted"><Icon name="bell-off" size={14} /></span>}
+                {c.unread && <span className="nav-dot nav-dot--inline" aria-hidden="true" />}
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** PC, beside an open chat (2026-12 look, Discord-style): the chats, so switching is one click; New chat and Recommended on top. */
+export function ChatsColumn({ activeId }: { activeId: string }) {
+  const me = useSessionMe();
+  const list = useConversations();
+  const recs = useRecommended();
+  const now = useNow();
+  const recCount = recs.data?.filter((i) => i.unread).length ?? 0;
+  return (
+    <section className="chats-col" aria-label="Your chats">
+      <div className="chats-col__head">
+        <Link to="/messages" className="chats-col__title">Messages</Link>
+        <span className="chats-col__actions">
+          <Link to="/messages/new?group=1" className="icon-btn icon-btn--plain" aria-label="New group" title="New group"><Icon name="group" size={20} /></Link>
+          <Link to="/messages/new" className="icon-btn icon-btn--plain chats-col__new" aria-label="New chat" title="New chat"><Icon name="plus" size={22} /></Link>
+        </span>
+      </div>
+      <Link to="/messages/recommended" className="chats-col__rec">
+        <Icon name="share" size={18} /><span>Recommended to you</span>{recCount > 0 && <span className="chats-col__rec-n">{recCount}</span>}
+      </Link>
+      {list.data && <ConvoList conversations={list.data} meId={me.id} now={now} activeId={activeId} />}
+    </section>
+  );
 }

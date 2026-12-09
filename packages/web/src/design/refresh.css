@@ -335,6 +335,6 @@
 /* Search keeps the bar even while typing (Dan, 2026-12-08): it is the way back out. */
 html.kbd-open .frame--phone:has(.search-page) .bottom-tabs {
   display: grid; bottom: auto;
-  /* Sits just above the keyboard: the visible part of the page ends at --vv-top + --vv-h (useKeyboardLayout). */
-  top: calc(var(--vv-top, 0px) + var(--vv-h, 100dvh) - (var(--bottom-tabs-h) - var(--space-6)) - var(--space-4));
+  /* Stays at the bottom of the full page, behind the keyboard (Dan, 2026-12-08): placed from the no-keyboard height. */
+  top: calc(var(--full-h, 100lvh) - (var(--bottom-tabs-h) - var(--space-6)) - var(--space-6) - env(safe-area-inset-bottom));
 }

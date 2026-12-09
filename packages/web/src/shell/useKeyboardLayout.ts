@@ -22,9 +22,14 @@ export function useKeyboardLayout(): void {
   useEffect(() => {
     const root = document.documentElement;
     const coarse = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    // The page's height with no keyboard up (`--full-h`): what stays put behind the keyboard (the Search screen's bottom bar) is
+    // placed with it, so it doesn't ride up when the keyboard shrinks the page (Dan, 2026-12-08).
+    const setFull = () => { if (!root.classList.contains('kbd-open')) root.style.setProperty('--full-h', `${window.innerHeight}px`); };
     const sync = () => {
       const open = coarse() && isTextField(document.activeElement);
+      if (open && !root.classList.contains('kbd-open')) setFull();
       root.classList.toggle('kbd-open', open);
+      if (!open) setFull();
     };
     const onFocusOut = () => { window.setTimeout(sync, 0); }; // focus may move to another field
     document.addEventListener('focusin', sync);
@@ -32,6 +37,7 @@ export function useKeyboardLayout(): void {
 
     const vv = window.visualViewport;
     const setVv = () => {
+      setFull();
       if (!vv) return;
       root.style.setProperty('--vv-h', `${Math.round(vv.height)}px`);
       root.style.setProperty('--vv-top', `${Math.round(vv.offsetTop)}px`);
@@ -48,6 +54,7 @@ export function useKeyboardLayout(): void {
       root.classList.remove('kbd-open');
       root.style.removeProperty('--vv-h');
       root.style.removeProperty('--vv-top');
+      root.style.removeProperty('--full-h');
     };
   }, []);
 }

@@ -168,7 +168,7 @@ function addBody(e: FriendEntry) {
     category: e.category, title: e.title, creator: e.creator, album: e.album, coverUrl: e.coverUrl, genres: e.genres,
     releaseDate: e.releaseDate, synopsis: e.synopsis, lengthLabel: e.lengthLabel, origin: e.origin,
     source: e.source, sourceId: e.sourceId, lookupState: 'ok', detailsState: e.detailsState,
-    ...(listCfg(e.category).hasStatus ? { status: 'Plan to watch' } : {}),
+    ...(listCfg(e.category).hasPlan ? { status: 'Plan to watch' } : {}),
   };
 }
 

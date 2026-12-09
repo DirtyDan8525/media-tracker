@@ -120,8 +120,10 @@ export const WATCHING: Status = 'Watching / In Progress';
  * Phone (2026-12 look, from the approved mockup): All / Watching / Plan to watch as quick chips under the search row, in place of
  * the Plan to watch switch. Watching is the Status filter; Plan to watch is the plan view.
  */
-export function QuickChips({ category, filter, planned, onAll, onWatching, onPlan }: {
+export function QuickChips({ category, filter, planned, watching = true, onAll, onWatching, onPlan }: {
   category: Category; filter: ListFilter; planned: boolean; onAll: () => void; onWatching: () => void; onPlan: () => void;
+  /** false on a list without statuses (Albums, Songs): All and Plan to listen only. */
+  watching?: boolean;
 }) {
   const chip = (label: string, on: boolean, act: () => void) => (
     <button type="button" className={`btn btn--chip quick-chip${on ? ' is-active' : ''}`} aria-pressed={on} onClick={act}>{label}</button>
@@ -129,7 +131,7 @@ export function QuickChips({ category, filter, planned, onAll, onWatching, onPla
   return (
     <div className="quick-chips" role="group" aria-label="Show">
       {chip('All', !planned && filter.status === '', onAll)}
-      {chip(statusText(WATCHING, category).split(' / ')[0]!, !planned && filter.status === WATCHING, onWatching)}
+      {watching && chip(statusText(WATCHING, category).split(' / ')[0]!, !planned && filter.status === WATCHING, onWatching)}
       {chip(planLabel(category), planned, onPlan)}
     </div>
   );

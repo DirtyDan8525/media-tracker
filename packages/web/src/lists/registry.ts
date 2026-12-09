@@ -64,3 +64,10 @@ export function presentLists(present: Iterable<Category>): Category[] {
     .sort((a, b) => (registry.get(a)?.createdAt ?? '￿').localeCompare(registry.get(b)?.createdAt ?? '￿') || a.localeCompare(b));
   return [...builtin, ...custom];
 }
+
+/** Whether a status pill shows for this entry: any status on lists with statuses; "Plan to …" on plan-only lists (Dan, 2026-12-09). */
+export const showsStatus = (c: Category, status: string | null | undefined): boolean => {
+  if (!status) return false;
+  const cfg = listCfg(c);
+  return cfg.hasStatus || (cfg.hasPlan && status === 'Plan to watch');
+};

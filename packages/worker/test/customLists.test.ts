@@ -270,3 +270,30 @@ describe('settings and delete', () => {
     expect(body.tables?.custom_lists ?? body.custom_lists).toHaveLength(1);
   });
 });
+
+describe('"Plan to …" on lists without statuses (Dan, 2026-12-09)', () => {
+  const entry = async (category: string, body: Record<string, unknown>) => as(A, '/api/entries', 'POST', { category, title: 'X', ...body });
+
+  it('Albums and Songs take Plan to watch (shown "Plan to listen") but no other status; a rating takes it off the plan', async () => {
+    let res = await entry('albums', { status: 'Plan to watch' });
+    expect(res.status).toBeLessThan(300);
+    const id = ((await res.json()) as any).entry.id as string;
+    expect((await entry('songs', { status: 'Completed' })).status).toBe(400);
+    res = await as(A, `/api/entries/${id}`, 'PATCH', { rating: 8.5 });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as any).status).toBeNull();
+  });
+
+  it('a custom list without statuses: Plan to … only when switched on, with its own verb', async () => {
+    let res = await as(A, '/api/lists', 'POST', { ...RESTAURANTS, hasStatus: false, hasPlan: true, planVerb: '  Eat ' });
+    expect(res.status).toBeLessThan(300);
+    const made = ((await res.json()) as any).list;
+    expect(made).toMatchObject({ hasStatus: false, hasPlan: true, planVerb: 'eat' });
+    expect((await entry(made.key, { status: 'Plan to watch' })).status).toBeLessThan(300);
+    expect((await entry(made.key, { status: 'Dropped' })).status).toBe(400);
+    expect((await as(A, `/api/lists/${made.id}`, 'PATCH', { hasPlan: false })).status).toBe(200);
+    expect((await entry(made.key, { status: 'Plan to watch' })).status).toBe(400);
+    expect((await as(A, `/api/lists/${made.id}`, 'PATCH', { planVerb: 'x'.repeat(30) })).status).toBe(400);
+    expect((await as(A, `/api/lists/${made.id}`, 'PATCH', { planVerb: 'eat!!' })).status).toBe(400);
+  });
+});

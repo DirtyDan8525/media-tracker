@@ -3,7 +3,7 @@
  * ("+ New list", or a list's Edit) and from the phone's More ("New list"). Columns can be changed later.
  */
 import {
-  CUSTOM_LIST_CREATOR_MAX, CUSTOM_LIST_NAME_MAX, CUSTOM_LIST_NOUN_MAX, NEW_LIST_DEFAULTS, SEARCH_SOURCES, SEARCH_SOURCE_LABEL,
+  CUSTOM_LIST_CREATOR_MAX, CUSTOM_LIST_NAME_MAX, CUSTOM_LIST_NOUN_MAX, NEW_LIST_DEFAULTS, PLAN_VERB_MAX, SEARCH_SOURCES, SEARCH_SOURCE_LABEL,
   isOneEmoji, validateCustomList, type CustomList, type CustomListInput, type SearchSource, type StatusWords,
 } from '@media-tracker/shared';
 import { useId, useState, type FormEvent } from 'react';
@@ -68,7 +68,7 @@ function ListEditor({ list }: { list?: CustomList }) {
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const set = <K extends keyof CustomListInput>(k: K, value: CustomListInput[K]) => { setV((p) => ({ ...p, [k]: value })); setError(null); };
-  const ids = { name: useId(), noun: useId(), nounHint: useId(), icon: useId(), iconHint: useId(), second: useId(), err: useId() };
+  const ids = { name: useId(), noun: useId(), nounHint: useId(), icon: useId(), iconHint: useId(), second: useId(), err: useId(), planVerb: useId(), planHint: useId() };
 
   const body: CustomListInput = { ...v, creatorLabel: second ? (v.creatorLabel ?? '').trim() || null : null };
   const iconOk = isOneEmoji(v.icon.trim());
@@ -82,6 +82,7 @@ function ListEditor({ list }: { list?: CustomList }) {
       setError(checked.error === 'name' ? `Give the list a name (up to ${CUSTOM_LIST_NAME_MAX} characters).`
         : checked.error === 'noun' ? `Say what one item is (up to ${CUSTOM_LIST_NOUN_MAX} characters).`
           : checked.error === 'icon' ? 'The icon must be one emoji, or empty.'
+          : checked.error === 'planVerb' ? `Say what you plan to do, in a word or two (up to ${PLAN_VERB_MAX} letters).`
             : "Something in the form isn't right.");
       return;
     }
@@ -100,7 +101,7 @@ function ListEditor({ list }: { list?: CustomList }) {
     }
   }
 
-  const check = (k: 'showTags' | 'showYear' | 'showGenres' | 'showProgress' | 'showLink' | 'hasStatus', label: string, hint?: string) => (
+  const check = (k: 'showTags' | 'showYear' | 'showGenres' | 'showProgress' | 'showLink' | 'hasStatus' | 'hasPlan', label: string, hint?: string) => (
     <label className="list-editor__check">
       <input type="checkbox" checked={v[k]} onChange={(e) => set(k, e.target.checked)} />
       <span>{label}{hint && <span className="field-label__opt"> {hint}</span>}</span>
@@ -156,6 +157,16 @@ function ListEditor({ list }: { list?: CustomList }) {
                       active={v.statusWords === w.value} onClick={() => set('statusWords', w.value)}>{w.label}</Button>
                   ))}
                 </div>
+              )}
+              {/* Without statuses, a list can still have its "Plan to …" list, in your own words (Dan, 2026-12-09). */}
+              {!v.hasStatus && check('hasPlan', 'Plan to … list', '(things you want to get to)')}
+              {!v.hasStatus && v.hasPlan && (
+                <span className="list-editor__second-name">
+                  <label htmlFor={ids.planVerb}>Plan to</label>
+                  <input id={ids.planVerb} className="input" value={v.planVerb} maxLength={PLAN_VERB_MAX} autoComplete="off"
+                    placeholder="try" aria-describedby={ids.planHint} onChange={(e) => set('planVerb', e.target.value)} />
+                  <span id={ids.planHint} className="field-hint">Like try, eat, drink or visit: “Plan to {v.planVerb.trim() || 'try'}”.</span>
+                </span>
               )}
             </div>
             <div className="list-editor__checks">

@@ -119,7 +119,7 @@ export function useAddEntry(defaultCategory: Category, confirmDuplicate?: Confir
     const link = cfg.showLink ? (input.link ?? '').trim() : '';
     if (link) body.link = link;
     if (input.notes) body.notes = input.notes;
-    if (cfg.hasStatus && input.status) body.status = input.status;
+    if ((cfg.hasStatus || (cfg.hasPlan && input.status === 'Plan to watch')) && input.status) body.status = input.status;
     if (input.rating !== undefined && input.rating !== null && body.status !== PLAN_STATUS) body.rating = input.rating;
 
     // The row appears before anything comes back.

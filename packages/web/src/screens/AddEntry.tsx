@@ -39,14 +39,14 @@ export function AddEntry({ category: initial, onSubmit, onClose }: AddEntryProps
   /** The number box's text. */
   const [typed, setTyped] = useState('');
   const [status, setStatus] = useState<Status | null>(null);
-  const planned = cfg.hasStatus && status === PLAN_STATUS;
+  const planned = (cfg.hasStatus || cfg.hasPlan) && status === PLAN_STATUS;
   const parsed = parseRating(planned ? '' : typed);
   const rating = parsed.ok ? parsed.value : null;
   const canAdd = title.trim() !== '' && parsed.ok && linkOk;
 
   function submit() {
     if (!canAdd) return;
-    const input: AddInput = { title: title.trim(), creator: cfg.creatorLabel ? creator.trim() : '', status: cfg.hasStatus ? status : null, category };
+    const input: AddInput = { title: title.trim(), creator: cfg.creatorLabel ? creator.trim() : '', status: cfg.hasStatus || (cfg.hasPlan && status === PLAN_STATUS) ? status : null, category };
     if (rating !== null) input.rating = rating;
     if (notes.trim()) input.notes = notes.trim();
     if (cfg.showLink && link.trim()) input.link = link.trim();
@@ -128,6 +128,16 @@ export function AddEntry({ category: initial, onSubmit, onClose }: AddEntryProps
               {STATUSES.map((s) => (
                 <Button key={s} variant="chip" active={status === s} onClick={() => setStatus(status === s ? null : s)}>{statusText(s, category)}</Button>
               ))}
+            </div>
+          </fieldset>
+        )}
+
+        {/* A list without statuses still has its "Plan to …" (Albums, Songs; Dan, 2026-12-09). */}
+        {!cfg.hasStatus && cfg.hasPlan && (
+          <fieldset className="field chips">
+            <legend className="field-label">Status</legend>
+            <div className="chips__row">
+              <Button variant="chip" active={status === PLAN_STATUS} onClick={() => setStatus(status === PLAN_STATUS ? null : PLAN_STATUS)}>{statusText(PLAN_STATUS, category)}</Button>
             </div>
           </fieldset>
         )}

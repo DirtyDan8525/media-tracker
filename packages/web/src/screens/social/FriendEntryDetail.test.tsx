@@ -51,12 +51,12 @@ describe('Friend entry detail', () => {
     expect(post.body).not.toHaveProperty('notes');
   });
 
-  it('lists without a Status send none', async () => {
+  it('Albums: added as Plan to listen (Dan, 2026-12-09)', async () => {
     const { calls } = fakeBackend({ me: makeMe(), extra: body(THEIRS({ category: 'albums', status: null, title: 'Kid A', creator: 'Radiohead' })) as never });
     renderApp('/u/ren/entry/f1');
     await userEvent.click(await screen.findByRole('button', { name: 'Add to mine' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(true));
-    expect(calls.find((c) => c.method === 'POST' && c.path === '/api/entries')!.body).not.toHaveProperty('status');
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/api/entries')!.body).toHaveProperty('status', 'Plan to watch');
   });
 
   it('a title already on your list → "Already on your list" with a link, and nothing is added', async () => {

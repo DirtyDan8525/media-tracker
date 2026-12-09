@@ -30,8 +30,16 @@ describe('statusLabel', () => {
     for (const s of ['On Hold', 'Dropped', 'Rewatching'] as const) expect(statusLabel(s, 'youtube')).toBe(s);
     expect(statusLabel('Completed', 'movies')).toBe('Completed');
   });
-  it('keeps stored wording on movies (watch wording, like TV) and lists without a Status column', () => {
-    for (const c of ['movies', 'albums', 'songs'] as Category[]) for (const s of STATUSES) expect(statusLabel(s, c)).toBe(s);
+  it('keeps stored wording on movies (watch wording, like TV)', () => {
+    for (const s of STATUSES) expect(statusLabel(s, 'movies')).toBe(s);
+  });
+
+  it('Albums and Songs have only "Plan to listen" (Dan, 2026-12-09); feed: "wants to listen to X"', () => {
+    for (const c of ['albums', 'songs'] as Category[]) {
+      expect(statusLabel('Plan to watch', c)).toBe('Plan to listen');
+      expect(statusSentence('Plan to watch', c, false)).toEqual({ verb: 'wants to listen to', suffix: '' });
+      expect(statusSentence('Plan to watch', c, true)).toEqual({ verb: 'want to listen to', suffix: '' });
+    }
   });
 });
 

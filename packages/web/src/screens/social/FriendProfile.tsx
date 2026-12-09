@@ -32,7 +32,7 @@ import '../../design/ratings.css';
 import '../../design/social.css';
 import '../../design/plan.css';
 import '../../design/lists.css';
-import { listCfg, listLabel, presentLists, statusText } from '../../lists/registry';
+import { listCfg, listLabel, presentLists, showsStatus, statusText } from '../../lists/registry';
 
 const TABS: TabDef<'lists' | 'top5' | 'stats' | 'compare'>[] = [
   { id: 'lists', label: 'Lists' }, { id: 'top5', label: 'Top 5' }, { id: 'stats', label: 'Stats' }, { id: 'compare', label: 'Compare' },
@@ -217,14 +217,14 @@ export function ListsPanel({ username, rows, linkTo, name }: { username: string;
     <ul className="people plain-list">
       {sorted.map((e) => {
         const cfg = listCfg(e.category);
-        const status = e.status && cfg.hasStatus ? statusText(e.status, e.category) : null;
+        const status = e.status && showsStatus(e.category, e.status) ? statusText(e.status, e.category) : null;
         const label = [e.title, status, e.rating !== null ? `rated ${formatRating(e.rating)}` : 'not rated'].filter(Boolean).join(', ');
         const inner = (
           <>
             {(!cfg.custom || cfg.lookup !== null) && <span aria-hidden="true"><CoverImage src={e.coverUrl} alt="" square={cfg.square} width={40} /></span>}
             <span className="person__meta">
               <span className="person__name">{e.title}</span>
-              {e.status && cfg.hasStatus && <StatusPill status={e.status} category={e.category} />}
+              {e.status && showsStatus(e.category, e.status) && <StatusPill status={e.status} category={e.category} />}
             </span>
             <RatingBadge rating={e.rating} size="sm" />
           </>
@@ -257,7 +257,7 @@ export function FriendTable({ username, rows, linkTo, name }: { username: string
   const columns: ColumnDef[] = [];
   if (cover) columns.push({ id: 'cover', label: 'Cover' });
   columns.push({ id: 'rating', label: 'Rating' }, { id: 'title', label: cfg.custom ? cfg.titleLabel : 'Title' });
-  if (cfg.hasStatus) columns.push({ id: 'status', label: 'Status' });
+  if (cfg.hasStatus || cfg.hasPlan) columns.push({ id: 'status', label: 'Status' });
   if (cfg.showGenres) columns.push({ id: 'genres', label: 'Genres' });
   if (cfg.creatorLabel) columns.push({ id: 'creator', label: cfg.creatorLabel });
   if (year) columns.push({ id: 'year', label: 'Year' });
@@ -272,7 +272,7 @@ export function FriendTable({ username, rows, linkTo, name }: { username: string
             {cover && <td><CoverImage src={e.coverUrl} alt={`${e.title} cover`} square={cfg.square} width={40} className="cover--sm" /></td>}
             <td><RatingBadge rating={e.rating} size="sm" /></td>
             <td><div className="cell-title">{href ? <Link to={href(e.id)} state={back} data-role="title">{e.title}</Link> : <span data-role="title">{e.title}</span>}</div></td>
-            {cfg.hasStatus && <td>{e.status && <StatusPill status={e.status} category={e.category} />}</td>}
+            {(cfg.hasStatus || cfg.hasPlan) && <td>{showsStatus(e.category, e.status) && e.status && <StatusPill status={e.status} category={e.category} />}</td>}
             {cfg.showGenres && <td className="muted col-genres" title={e.genres || undefined}>{e.genres}</td>}
             {cfg.creatorLabel && <td className="col-creator" title={e.creator || undefined}>{e.creator}</td>}
             {year && <td className="muted col-year">{e.releaseDate.slice(0, 4)}</td>}

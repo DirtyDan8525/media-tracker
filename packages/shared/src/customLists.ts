@@ -45,6 +45,9 @@ export interface CustomList {
   creatorLabel: string | null;
   hasStatus: boolean;
   statusWords: StatusWords;
+  /** A list without statuses can still have a "Plan to …" list, with its own verb ("try", "eat", "drink"; Dan, 2026-12-09). */
+  hasPlan: boolean;
+  planVerb: string;
   showTags: boolean;
   showYear: boolean;
   showGenres: boolean;
@@ -80,6 +83,10 @@ export interface ListConfig {
   titleLabel: string;
   creatorLabel: string | null;
   hasStatus: boolean;
+  /** Has a "Plan to …" list (all lists with statuses; Albums, Songs; custom lists that switch it on). */
+  hasPlan: boolean;
+  /** "listen" in "Plan to listen", for a list without statuses. */
+  planVerb: string;
   creatorIsSearchHint: boolean;
   square: boolean;
   hasSeasons: boolean;
@@ -114,6 +121,7 @@ export function customListConfig(l: CustomList): ListConfig {
   return {
     key: l.key, custom: true, label: l.name, noun: l.noun, icon: l.icon,
     titleLabel: 'Name', creatorLabel: l.creatorLabel, hasStatus: l.hasStatus,
+    hasPlan: l.hasStatus || l.hasPlan, planVerb: l.planVerb || 'try',
     // A second line helps a lookup only where the built-in list uses it that way (an author for books, an artist for music).
     creatorIsSearchHint: lookup !== null && CATEGORY_CONFIG[lookup].creatorIsSearchHint,
     square: lookup !== null && CATEGORY_CONFIG[lookup].square,
@@ -127,7 +135,7 @@ export function customListConfig(l: CustomList): ListConfig {
 function unknownConfig(key: Category): ListConfig {
   return {
     key, custom: true, label: 'List', noun: 'item', icon: '', titleLabel: 'Name', creatorLabel: null, hasStatus: false,
-    creatorIsSearchHint: false, square: false, hasSeasons: false, originLabel: 'Details', hasProgress: false, statusWords: null,
+    hasPlan: false, planVerb: 'try', creatorIsSearchHint: false, square: false, hasSeasons: false, originLabel: 'Details', hasProgress: false, statusWords: null,
     showTags: true, showYear: false, showGenres: false, showLink: false, lookup: null,
   };
 }
@@ -187,14 +195,16 @@ export function isLinkUrl(v: unknown): v is string {
   }
 }
 
-export type CustomListError = 'name' | 'noun' | 'icon' | 'creatorLabel' | 'statusWords' | 'searchSource' | 'invalid';
+export type CustomListError = 'name' | 'noun' | 'icon' | 'creatorLabel' | 'statusWords' | 'planVerb' | 'searchSource' | 'invalid';
+/** The verb after "Plan to" on a custom list: a word or two ("try", "eat", "go to"). */
+export const PLAN_VERB_MAX = 20;
 export type CustomListValidation = { ok: true; value: Partial<CustomListInput> } | { ok: false; error: CustomListError };
 
-const BOOL_KEYS = ['hasStatus', 'showTags', 'showYear', 'showGenres', 'showProgress', 'showLink'] as const;
+const BOOL_KEYS = ['hasStatus', 'hasPlan', 'showTags', 'showYear', 'showGenres', 'showProgress', 'showLink'] as const;
 
 /** A new list's defaults for anything the form leaves out. */
 export const NEW_LIST_DEFAULTS: CustomListInput = {
-  name: '', noun: '', icon: '', creatorLabel: null, hasStatus: true, statusWords: 'watch',
+  name: '', noun: '', icon: '', creatorLabel: null, hasStatus: true, statusWords: 'watch', hasPlan: false, planVerb: 'try',
   showTags: true, showYear: false, showGenres: false, showProgress: false, showLink: false, searchSource: null,
 };
 
@@ -237,6 +247,11 @@ export function validateCustomList(input: unknown, mode: 'create' | 'patch'): Cu
     if (!(STATUS_WORDS as readonly unknown[]).includes(input.statusWords)) return { ok: false, error: 'statusWords' };
     out.statusWords = input.statusWords as StatusWords;
   }
+  if ('planVerb' in input) {
+    const v = cleanText(input.planVerb, PLAN_VERB_MAX);
+    if (v === null || !/^[\p{L}' -]+$/u.test(v)) return { ok: false, error: 'planVerb' };
+    out.planVerb = v.toLowerCase();
+  }
   if ('searchSource' in input) {
     const s = input.searchSource;
     if (s !== null && !(SEARCH_SOURCES as readonly unknown[]).includes(s)) return { ok: false, error: 'searchSource' };
@@ -248,7 +263,7 @@ export function validateCustomList(input: unknown, mode: 'create' | 'patch'): Cu
 /** The shape the server stores and sends (DB rows use 0/1 for the switches). */
 export interface CustomListRow {
   id: string; name: string; noun: string; icon: string | null; creator_label: string | null;
-  has_status: number | boolean; status_words: string; show_tags: number | boolean; show_year: number | boolean;
+  has_status: number | boolean; status_words: string; has_plan?: number | boolean | null; plan_verb?: string | null; show_tags: number | boolean; show_year: number | boolean;
   show_genres: number | boolean; show_progress: number | boolean; show_link: number | boolean; search_source: string | null; created_at: string;
 }
 
@@ -257,6 +272,7 @@ export function rowToCustomList(r: CustomListRow): CustomList {
   return {
     id: r.id, key: customKey(r.id), name: r.name, noun: r.noun, icon: r.icon ?? '', creatorLabel: r.creator_label ?? null,
     hasStatus: b(r.has_status), statusWords: (STATUS_WORDS as readonly string[]).includes(r.status_words) ? r.status_words as StatusWords : 'watch',
+    hasPlan: r.has_plan === true || r.has_plan === 1, planVerb: r.plan_verb || 'try',
     showTags: b(r.show_tags), showYear: b(r.show_year), showGenres: b(r.show_genres), showProgress: b(r.show_progress), showLink: b(r.show_link),
     searchSource: (SEARCH_SOURCES as readonly (string | null)[]).includes(r.search_source) ? r.search_source as SearchSource | null : null,
     createdAt: r.created_at,

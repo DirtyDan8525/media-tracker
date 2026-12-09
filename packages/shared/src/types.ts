@@ -184,23 +184,30 @@ export interface CategoryConfig {
   titleLabel: string;
   creatorLabel: string | null;
   hasStatus: boolean;
+  /**
+   * A "Plan to …" list (Dan, 2026-12-09: every list has one). Lists with statuses always do; Albums and Songs have only this:
+   * an entry is either planned or not, and rating it takes it off the plan.
+   */
+  hasPlan: boolean;
+  /** The verb of "Plan to …" on a list without statuses ("listen"); lists with statuses use their status words. */
+  planVerb: string;
   creatorIsSearchHint: boolean;
   square: boolean;
   hasSeasons: boolean;
 }
 
 export const CATEGORY_CONFIG: Record<BuiltinCategory, CategoryConfig> = {
-  anime:  { titleLabel: 'Title', creatorLabel: 'Studio',    hasStatus: true,  creatorIsSearchHint: false, square: false, hasSeasons: true },
-  movies: { titleLabel: 'Title', creatorLabel: 'Director',  hasStatus: true,  creatorIsSearchHint: false, square: false, hasSeasons: false },
-  tv:     { titleLabel: 'Title', creatorLabel: null,        hasStatus: true,  creatorIsSearchHint: false, square: false, hasSeasons: true },
-  albums: { titleLabel: 'Album', creatorLabel: 'Artist',    hasStatus: false, creatorIsSearchHint: true,  square: true,  hasSeasons: false },
-  songs:  { titleLabel: 'Song',  creatorLabel: 'Artist',    hasStatus: false, creatorIsSearchHint: true,  square: true,  hasSeasons: false },
-  games:  { titleLabel: 'Title', creatorLabel: 'Developer', hasStatus: true,  creatorIsSearchHint: false, square: false, hasSeasons: false },
-  books:  { titleLabel: 'Title', creatorLabel: 'Author',    hasStatus: true,  creatorIsSearchHint: true,  square: false, hasSeasons: false },
+  anime:  { titleLabel: 'Title', creatorLabel: 'Studio',    hasStatus: true, hasPlan: true, planVerb: 'watch',  creatorIsSearchHint: false, square: false, hasSeasons: true },
+  movies: { titleLabel: 'Title', creatorLabel: 'Director',  hasStatus: true, hasPlan: true, planVerb: 'watch',  creatorIsSearchHint: false, square: false, hasSeasons: false },
+  tv:     { titleLabel: 'Title', creatorLabel: null,        hasStatus: true, hasPlan: true, planVerb: 'watch',  creatorIsSearchHint: false, square: false, hasSeasons: true },
+  albums: { titleLabel: 'Album', creatorLabel: 'Artist',    hasStatus: false, hasPlan: true, planVerb: 'listen', creatorIsSearchHint: true,  square: true,  hasSeasons: false },
+  songs:  { titleLabel: 'Song',  creatorLabel: 'Artist',    hasStatus: false, hasPlan: true, planVerb: 'listen', creatorIsSearchHint: true,  square: true,  hasSeasons: false },
+  games:  { titleLabel: 'Title', creatorLabel: 'Developer', hasStatus: true, hasPlan: true, planVerb: 'play',   creatorIsSearchHint: false, square: false, hasSeasons: false },
+  books:  { titleLabel: 'Title', creatorLabel: 'Author',    hasStatus: true, hasPlan: true, planVerb: 'read',   creatorIsSearchHint: true,  square: false, hasSeasons: false },
   // Series-level only: no volume entries, no seasons. The author is not a search hint (Kitsu's text search is by title).
-  manga:  { titleLabel: 'Title', creatorLabel: 'Author',    hasStatus: true,  creatorIsSearchHint: false, square: false, hasSeasons: false },
+  manga:  { titleLabel: 'Title', creatorLabel: 'Author',    hasStatus: true, hasPlan: true, planVerb: 'read',   creatorIsSearchHint: false, square: false, hasSeasons: false },
   // One video at a time: found by pasting a link or by title; thumbnails are 16:9, shown in the square frame (no wide cover shape).
-  youtube: { titleLabel: 'Video', creatorLabel: 'Channel', hasStatus: true, creatorIsSearchHint: false, square: true, hasSeasons: false },
+  youtube: { titleLabel: 'Video', creatorLabel: 'Channel', hasStatus: true, hasPlan: true, planVerb: 'watch', creatorIsSearchHint: false, square: true, hasSeasons: false },
 };
 
 export interface UserSettings {

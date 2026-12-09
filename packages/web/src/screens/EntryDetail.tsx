@@ -185,7 +185,7 @@ function DetailBody({ entry }: { entry: Entry }) {
               )}
             </div>
           )}
-          {cfg.hasStatus && (
+          {(cfg.hasStatus || cfg.hasPlan) && (
             <div className="tile">
               <label className="field-label" htmlFor={statusId}>Status</label>
               <select
@@ -193,7 +193,7 @@ function DetailBody({ entry }: { entry: Entry }) {
                 onChange={(e) => save({ status: (e.target.value || null) as Status | null })}
               >
                 <option value="">No status</option>
-                {STATUSES.map((s) => <option key={s} value={s}>{statusText(s, entry.category)}</option>)}
+                {(cfg.hasStatus ? STATUSES : [PLAN_STATUS]).map((s) => <option key={s} value={s}>{statusText(s, entry.category)}</option>)}
               </select>
             </div>
           )}

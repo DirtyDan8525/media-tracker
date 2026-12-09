@@ -1,5 +1,5 @@
 import { customListOf, type CustomList, type StatusWords } from './customLists';
-import { isBuiltinCategory, type BuiltinCategory, type Category, type Status } from './types';
+import { CATEGORY_CONFIG, isBuiltinCategory, type BuiltinCategory, type Category, type Status } from './types';
 
 type Verbs = { active: string; again: string; plan: string; done?: string };
 
@@ -28,6 +28,9 @@ const WORDS: Record<StatusWords, Verbs | undefined> = {
  * column keep the stored wording. A custom list's words come from `lists` (its owner's custom lists).
  */
 export function statusLabel(status: Status, category: Category, lists?: Iterable<CustomList> | ReadonlyMap<string, CustomList>): string {
+  // A list with only a "Plan to …" list (Albums, Songs, a custom list without statuses): its own verb (Dan, 2026-12-09).
+  const only = planOnlyVerb(category, lists);
+  if (only !== null) return status === 'Plan to watch' ? `Plan to ${only}` : status;
   const v = isBuiltinCategory(category) ? VERBS[category] : WORDS[customListOf(category, lists)?.statusWords ?? 'watch'];
   if (!v) return status;
   switch (status) {
@@ -37,6 +40,13 @@ export function statusLabel(status: Status, category: Category, lists?: Iterable
     case 'Completed': return v.done ?? status;
     default: return status;
   }
+}
+
+/** The verb of a list that has a "Plan to …" list but no statuses ("listen"), else null. */
+export function planOnlyVerb(category: Category, lists?: Iterable<CustomList> | ReadonlyMap<string, CustomList>): string | null {
+  if (isBuiltinCategory(category)) return CATEGORY_CONFIG[category].hasStatus ? null : CATEGORY_CONFIG[category].planVerb;
+  const l = customListOf(category, lists);
+  return l && !l.hasStatus && l.hasPlan ? l.planVerb || 'try' : null;
 }
 
 /** The words of a feed line around the title: "<who> <verb> <title><suffix>". */
@@ -59,6 +69,8 @@ export function statusSentence(
   own: boolean,
   lists?: Iterable<CustomList> | ReadonlyMap<string, CustomList>,
 ): StatusSentence {
+  const only = planOnlyVerb(category, lists);
+  if (only !== null && status === 'Plan to watch') return { verb: `${own ? 'want' : 'wants'} to ${only}${only === 'listen' ? ' to' : ''}`, suffix: '' };
   const f = familyOf(category, lists);
   switch (status) {
     case 'Watching / In Progress': return { verb: 'started', suffix: '' };

@@ -129,11 +129,13 @@ describe('entry details', () => {
     expect(patches(calls)).toEqual([]);
   });
 
-  it('has no status control for albums', async () => {
-    fakeBackend({ entries: [frieren({ category: 'albums', status: null })] });
+  it('albums: Status offers only "Plan to listen" (Dan, 2026-12-09)', async () => {
+    const { calls } = fakeBackend({ entries: [frieren({ category: 'albums', status: null })] });
     renderApp('/entry/f1');
-    await screen.findByRole('spinbutton', { name: 'Rating' });
-    expect(screen.queryByRole('combobox', { name: 'Status' })).not.toBeInTheDocument();
+    const status = await screen.findByRole('combobox', { name: 'Status' });
+    expect([...status.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['No status', 'Plan to listen']);
+    await userEvent.selectOptions(status, 'Plan to watch');
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ status: 'Plan to watch' }));
   });
 
   it('rejects a cover link that is not http(s)', async () => {

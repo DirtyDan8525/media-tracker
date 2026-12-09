@@ -403,12 +403,12 @@ describe('PC table', () => {
     expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
   });
 
-  it('has no Status column for albums', async () => {
+  it('albums: a Status column (for Plan to listen), no Season Avg', async () => {
     setViewportWidth(1024);
     fakeBackend({ entries: rows({ category: 'albums', status: null }) });
     renderApp('/list/albums');
     await screen.findByRole('table');
-    expect(screen.queryByRole('columnheader', { name: 'Status' })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Season Avg' })).not.toBeInTheDocument();
   });
 
@@ -797,5 +797,20 @@ describe('phone quick chips (2026-12 look)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'All' }));
     expect(await screen.findByText('Frieren')).toBeInTheDocument();
     expect(screen.getByText('Dungeon Meshi')).toBeInTheDocument();
+  });
+});
+
+describe('Albums: Plan to listen (Dan, 2026-12-09)', () => {
+  it('phone: All and Plan to listen chips (no Watching); Plan to listen shows the planned albums', async () => {
+    fakeBackend({ entries: [
+      makeEntry({ id: 'a', category: 'albums', title: 'Kid A', status: null, rating: 9 }),
+      makeEntry({ id: 'b', category: 'albums', title: 'Blonde', status: 'Plan to watch', planOrder: 1, rating: null }),
+    ] });
+    renderApp('/list/albums');
+    await screen.findByText('Kid A');
+    expect(screen.queryByRole('button', { name: 'Watching' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Plan to listen' }));
+    expect(await screen.findByText('Blonde')).toBeInTheDocument();
+    expect(screen.queryByText('Kid A')).not.toBeInTheDocument();
   });
 });

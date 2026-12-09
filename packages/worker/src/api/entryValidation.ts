@@ -1,4 +1,4 @@
-import { BUILTIN_CATEGORIES, PROGRESS_MAX, REWATCHES_MAX, STATUSES, isLinkUrl, listConfig, type Category, type CustomList, type Entry, type Tier } from '@media-tracker/shared';
+import { BUILTIN_CATEGORIES, PROGRESS_MAX, REWATCHES_MAX, STATUSES, PLAN_STATUS, isLinkUrl, listConfig, type Category, type CustomList, type Entry, type Tier } from '@media-tracker/shared';
 
 const SOURCES = ['anilist', 'kitsu', 'tmdb', 'wiki', 'tvmaze', 'deezer', 'itunes', 'spotify', 'openlibrary', 'steam', 'igdb', 'youtube'];
 const LOOKUP_STATES = ['ok', 'not_found', 'pending'];
@@ -109,9 +109,13 @@ export function validateEntryInput(input: unknown, mode: 'create' | 'patch', cat
   if ('status' in input) {
     const s = input.status;
     if (s !== null && !(typeof s === 'string' && (STATUSES as readonly string[]).includes(s))) return { ok: false };
-    if (s !== null && !listConfig(category, lists).hasStatus) return { ok: false };
+    const cfg = listConfig(category, lists);
+    // A list without statuses takes only "Plan to …" (Albums, Songs, custom lists with it on; Dan, 2026-12-09).
+    if (s !== null && !cfg.hasStatus && !(cfg.hasPlan && s === PLAN_STATUS)) return { ok: false };
     out.status = s;
   }
+  // There, a rating means you've listened to (tried…) it: it comes off the plan.
+  if (typeof out.rating === 'number' && !listConfig(category, lists).hasStatus) out.status = null;
   // Both sent together: the count may not pass the total. (A patch sending one is checked against the stored other.)
   if (typeof out.progress === 'number' && typeof out.progressTotal === 'number' && out.progress > out.progressTotal) return { ok: false };
   return { ok: true, value: out as EntryFields };

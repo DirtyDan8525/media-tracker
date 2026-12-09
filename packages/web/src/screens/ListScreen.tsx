@@ -79,8 +79,10 @@ function ListBody({ category }: { category: Category }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Plan to watch (item 15): only lists with a Status column can have planned titles. Remembered per list on this device.
   const hasStatus = listCfg(category).hasStatus;
-  const [plannedOn, setPlannedOn] = useState(() => hasStatus && readPlanView(category));
-  const planned = hasStatus && plannedOn;
+  // Every list with a "Plan to …" list gets the plan view (Albums and Songs too; Dan, 2026-12-09).
+  const hasPlan = listCfg(category).hasPlan;
+  const [plannedOn, setPlannedOn] = useState(() => hasPlan && readPlanView(category));
+  const planned = hasPlan && plannedOn;
   const setPlanned = (on: boolean) => { setPlannedOn(on); writePlanView(category, on); };
   const savePlan = useSavePlanOrder(category, () => toast.show("Couldn't save the new order"));
   // A rated add: once the entry is saved and its lookup (and picker) is done, ask about close ratings (N6).
@@ -177,7 +179,7 @@ function ListBody({ category }: { category: Category }) {
   }
 
   // The switch is on every list with a Status column; PC has it in the header's actions, the phone in its filter row.
-  const planSwitch = hasStatus ? <PlanSwitch category={category} on={planned} onChange={setPlanned} /> : null;
+  const planSwitch = hasPlan ? <PlanSwitch category={category} on={planned} onChange={setPlanned} /> : null;
   const actions = { onRetry: (e: Entry) => void add.retry(e), onPaste: setPasteFor };
   let body: ReactNode;
   if (isPending && !data) {
@@ -242,8 +244,8 @@ function ListBody({ category }: { category: Category }) {
               category={category} filter={filter} onChange={changeFilter} count={chips.length}
               onOpenFilters={() => setFiltersOpen(true)} planSwitch={null}
             />
-            {hasStatus && (
-              <QuickChips category={category} filter={filter} planned={planned}
+            {hasPlan && (
+              <QuickChips category={category} filter={filter} planned={planned} watching={hasStatus}
                 onAll={() => { setPlanned(false); changeFilter({ status: '' }); }}
                 onWatching={() => { setPlanned(false); changeFilter({ status: WATCHING }); }}
                 onPlan={() => setPlanned(!planned)} />

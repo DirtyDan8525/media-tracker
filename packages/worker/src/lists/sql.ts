@@ -6,7 +6,7 @@
 import { customListOf, isBuiltinCategory, isCustomCategory, parseCustomListsJson, type Category, type CustomList } from '@media-tracker/shared';
 
 const FIELDS = `json_object('id', cl.id, 'name', cl.name, 'noun', cl.noun, 'icon', cl.icon, 'creator_label', cl.creator_label,
-  'has_status', cl.has_status, 'status_words', cl.status_words, 'show_tags', cl.show_tags, 'show_year', cl.show_year,
+  'has_status', cl.has_status, 'status_words', cl.status_words, 'has_plan', cl.has_plan, 'plan_verb', cl.plan_verb, 'show_tags', cl.show_tags, 'show_year', cl.show_year,
   'show_genres', cl.show_genres, 'show_progress', cl.show_progress, 'show_link', cl.show_link, 'search_source', cl.search_source,
   'created_at', cl.created_at)`;
 

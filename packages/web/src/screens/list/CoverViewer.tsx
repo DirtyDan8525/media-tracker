@@ -10,7 +10,7 @@ import { PlayPreview } from '../entry/PlayPreview';
 import { PlayTrailer } from '../entry/PlayTrailer';
 import { WatchOnYouTube } from '../entry/WatchOnYouTube';
 import type { ViewerItem } from './tableKit';
-import { listCfg, listLabel } from '../../lists/registry';
+import { listCfg, listLabel, showsStatus } from '../../lists/registry';
 
 /** Where the viewer's "You can hide this in Settings." note points: the Cover viewer switch. */
 export const COVER_VIEWER_SETTING_PATH = '/settings#cover-viewer';
@@ -68,7 +68,7 @@ export function CoverViewer({ item }: { item: ViewerItem }) {
       <p className="cover-viewer__list">{listLabel(item.category)}</p>
       <div className="cover-viewer__facts">
         <RatingBadge rating={item.rating} size="md" />
-        {item.status && cfg.hasStatus && <StatusPill status={item.status} category={item.category} />}
+        {item.status && showsStatus(item.category, item.status) && <StatusPill status={item.status} category={item.category} />}
       </div>
       {meta && <p className="cover-viewer__meta">{meta}</p>}
       {genres.length > 0 && (

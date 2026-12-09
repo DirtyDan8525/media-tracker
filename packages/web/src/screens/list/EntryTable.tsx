@@ -1,4 +1,4 @@
-import { STATUSES, airingOf, formatRating, showsProgress, type Entry, type Status } from '@media-tracker/shared';
+import { PLAN_STATUS, STATUSES, airingOf, formatRating, showsProgress, type Entry, type Status } from '@media-tracker/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useMemo, useState, type HTMLAttributes, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -76,7 +76,7 @@ export function EntryTable({ rows, label, showSeasonAvg, ...actions }: EntryTabl
   const columns: ColumnDef[] = [];
   if (look.cover) columns.push({ id: 'cover', label: 'Cover' });
   columns.push({ id: 'rating', label: 'Rating' }, { id: 'title', label: cfg.custom ? cfg.titleLabel : 'Title' });
-  if (cfg.hasStatus) columns.push({ id: 'status', label: 'Status' });
+  if (cfg.hasStatus || cfg.hasPlan) columns.push({ id: 'status', label: 'Status' });
   if (hasProgress) columns.push({ id: 'progress', label: 'Progress' });
   if (look.genres) columns.push({ id: 'genres', label: 'Genres' });
   if (cfg.creatorLabel) columns.push({ id: 'creator', label: cfg.creatorLabel });
@@ -136,7 +136,7 @@ function TableRow({ entry: e, index, look, showSeasonAvg, hasProgress, extra, ro
           <LookupNote entry={e} {...actions} />
         </div>
       </td>
-      {cfg.hasStatus && (
+      {(cfg.hasStatus || cfg.hasPlan) && (
         <td>
           {editable ? (
             <EditableCell
@@ -144,7 +144,7 @@ function TableRow({ entry: e, index, look, showSeasonAvg, hasProgress, extra, ro
               viewLabel={`Status for ${e.title}: ${e.status ? statusText(e.status, e.category) : 'not set'}`}
               view={e.status ? <StatusPill status={e.status} category={e.category} /> : <span className="muted">Set status</span>}
               initial={e.status ?? ''}
-              options={[{ value: '', label: 'No status' }, ...STATUSES.map((s) => ({ value: s, label: statusText(s, e.category) }))]}
+              options={[{ value: '', label: 'No status' }, ...(cfg.hasStatus ? STATUSES : [PLAN_STATUS]).map((s) => ({ value: s, label: statusText(s, e.category) }))]}
               validate={(raw) => ({ ok: true, value: (raw || null) as Status | null })}
               onSave={(status) => save({ status })}
             />

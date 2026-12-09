@@ -19,7 +19,7 @@ describe('DEFAULT_USER_SETTINGS', () => {
 describe('manga category', () => {
   it('is series-level: Author, a status, no seasons, a 2:3 cover', () => {
     expect(CATEGORY_CONFIG.manga).toEqual({
-      titleLabel: 'Title', creatorLabel: 'Author', hasStatus: true, creatorIsSearchHint: false, square: false, hasSeasons: false,
+      titleLabel: 'Title', creatorLabel: 'Author', hasStatus: true, hasPlan: true, planVerb: 'read', creatorIsSearchHint: false, square: false, hasSeasons: false,
     });
     expect(ORIGIN_LABEL.manga).toBe('Format');
   });
@@ -28,7 +28,7 @@ describe('manga category', () => {
 describe('youtube category', () => {
   it('is Video by Channel, has a status, no seasons, square thumbnails', () => {
     expect(CATEGORY_CONFIG.youtube).toEqual({
-      titleLabel: 'Video', creatorLabel: 'Channel', hasStatus: true, creatorIsSearchHint: false, square: true, hasSeasons: false,
+      titleLabel: 'Video', creatorLabel: 'Channel', hasStatus: true, hasPlan: true, planVerb: 'watch', creatorIsSearchHint: false, square: true, hasSeasons: false,
     });
     expect(ORIGIN_LABEL.youtube).toBe('Source');
   });

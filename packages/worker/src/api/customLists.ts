@@ -38,7 +38,7 @@ async function readJson(req: Request): Promise<unknown> {
 
 /** camelCase field -> column; booleans stored 0/1, '' icon stored NULL. */
 const COLUMNS: Record<keyof CustomListInput, string> = {
-  name: 'name', noun: 'noun', icon: 'icon', creatorLabel: 'creator_label', hasStatus: 'has_status', statusWords: 'status_words',
+  name: 'name', noun: 'noun', icon: 'icon', creatorLabel: 'creator_label', hasStatus: 'has_status', statusWords: 'status_words', hasPlan: 'has_plan', planVerb: 'plan_verb',
   showTags: 'show_tags', showYear: 'show_year', showGenres: 'show_genres', showProgress: 'show_progress', showLink: 'show_link',
   searchSource: 'search_source',
 };

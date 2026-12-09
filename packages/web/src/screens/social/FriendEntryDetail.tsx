@@ -20,7 +20,7 @@ import '../../design/tags.css';
 import { OpenInSpotify } from '../entry/OpenInSpotify';
 import { PlayPreview } from '../entry/PlayPreview';
 import { PlayTrailer } from '../entry/PlayTrailer';
-import { listCfg, listLabel, listName, statusText } from '../../lists/registry';
+import { listCfg, listLabel, listName, showsStatus, statusText } from '../../lists/registry';
 
 /** A friend's title (route /u/:username/entry/:id, S10): read-only, with their notes unless private, and Add to mine. */
 export function FriendEntryDetail() {
@@ -120,7 +120,7 @@ function Body({ username, entry, seasons }: {
           <div className="person">
             <span className="person__meta">
               <span className="person__sub">Their rating</span>
-              {entry.status && cfg.hasStatus && <StatusPill status={entry.status} category={entry.category} />}
+              {entry.status && showsStatus(entry.category, entry.status) && <StatusPill status={entry.status} category={entry.category} />}
             </span>
             <RatingBadge rating={entry.rating} size="lg" />
           </div>
@@ -173,7 +173,7 @@ function Body({ username, entry, seasons }: {
             )}
             {!dup && (
               <span className="hint">
-                Adds it to your list{cfg.hasStatus ? ` as "${statusText('Plan to watch', entry.category)}"` : ''}, without their rating.
+                Adds it to your list{cfg.hasPlan ? ` as "${statusText('Plan to watch', entry.category)}"` : ''}, without their rating.
               </span>
             )}
           </div>

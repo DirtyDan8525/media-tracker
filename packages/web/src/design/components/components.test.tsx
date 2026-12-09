@@ -69,10 +69,11 @@ describe('design components: accessible names', () => {
     expect(screen.getByLabelText('Rating 7.0')).toHaveTextContent(/^7\.0$/);
   });
 
-  it('StatusPill shows the status', () => {
+  it('StatusPill shows the status with a coloured dot (2026-12 look)', () => {
     render(<StatusPill status="On Hold" category="anime" cf={CF_SETS.Midnight} />);
     const pill = screen.getByText('On Hold');
-    expect(pill.style.background).toBe('rgb(74, 63, 28)'); // #4a3f1c
+    expect(pill.style.getPropertyValue('--dot')).toBe('#d9a730');
+    expect(pill.style.getPropertyValue('--fill')).toBe('#4a3f1c');
   });
 
   it('Skeleton is hidden from assistive tech', () => {

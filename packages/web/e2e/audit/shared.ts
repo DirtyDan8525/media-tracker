@@ -90,7 +90,7 @@ const PHONE = { width: 390, height: 844 };
 const PC = { width: 1440, height: 900 };
 const PC_WIDE = { width: 2300, height: 1200 };
 /** The default theme (shared DEFAULT_USER_SETTINGS) and one light one. */
-export const THEMES_AUDITED = ['Midnight', 'Light'] as const;
+export const THEMES_AUDITED: readonly string[] = process.env.AUDIT_THEMES ? process.env.AUDIT_THEMES.split(',') : ['Midnight', 'Light'];
 
 export const VARIANTS: Variant[] = THEMES_AUDITED.flatMap((theme) => {
   const t = theme.toLowerCase();

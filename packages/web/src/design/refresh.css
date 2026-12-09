@@ -1,0 +1,55 @@
+/*
+ * The 2026-12 look (Dan: "more premium", Instagram feel on phones, Discord feel on PC; layouts and themes unchanged).
+ * Approved mockups: the "Media Tracker redesign" design canvas. Loaded last; every rule starts with :root so it wins over
+ * the older rule for the same element whatever order the route CSS arrives in.
+ */
+
+/* ---------- Everywhere ---------- */
+:root .page-title, :root .detail__title, :root .auth__title { letter-spacing: -0.02em; font-weight: 750; }
+:root .list-menu__h1 .list-menu__trigger { letter-spacing: -0.02em; }
+/* Buttons: no outlines on filled buttons; secondary is a quiet fill. */
+:root .btn--secondary { border-color: transparent; }
+:root .btn--chip { border-color: transparent; }
+:root .btn--chip.is-active { background: var(--bright-text); color: var(--bg); border-color: transparent; }
+/* Rating chips: a little tighter and rounder-cornered. */
+:root .rating { border-radius: var(--radius-sm); letter-spacing: -0.01em; }
+/* Status: a coloured dot and the word, not a filled pill (StatusPill sets --dot). */
+:root .status-pill {
+  display: inline-flex; align-items: center; gap: var(--space-3); padding: 0; background: none !important;
+  font-size: var(--fs-pill); font-weight: 500; color: var(--text);
+}
+:root .status-pill::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--dot, var(--muted-text)); }
+
+/* ---------- Phone bottom bar: no raised circle; outline icons that get bolder when current ---------- */
+:root .bottom-tabs { background: color-mix(in srgb, var(--header-row) 92%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+:root .bottom-tabs__item svg { stroke-width: 1.8; }
+:root .bottom-tabs__item.active svg, :root .bottom-tabs__item[aria-current='page'] svg { stroke-width: 2.5; }
+:root .bottom-tabs__item[aria-current='page'] { color: var(--highlight); font-weight: 700; }
+:root .bottom-tabs__search { justify-content: center; }
+:root .bottom-tabs__search-circle { width: auto; height: auto; margin: 0; background: none; color: inherit; box-shadow: none; border-radius: 0; }
+:root .bottom-tabs__search-circle svg { width: 22px; height: 22px; }
+/* Add: a rounded square with a soft glow in the theme colour. */
+:root .add-fab { border-radius: 18px; box-shadow: 0 8px 24px color-mix(in srgb, var(--highlight) 30%, transparent), 0 2px 6px rgba(0, 0, 0, 0.3); }
+
+/* ---------- Phone list: rows on the background, split by hairlines ---------- */
+:root .entry-card { background: transparent; border-radius: var(--radius-md); gap: var(--space-7); }
+:root .entry-card--ok:hover { background: color-mix(in srgb, var(--card) 60%, transparent); }
+:root .entry-card .cover, :root .entry-card img { border-radius: var(--radius-sm); }
+:root .entry-card__text { gap: 4px; padding: var(--space-3) 0; }
+:root ul.stack-10:has(> .entry-card) { gap: 0; }
+:root ul.stack-10 > .entry-card + .entry-card { position: relative; }
+:root ul.stack-10 > .entry-card + .entry-card::before {
+  content: ''; position: absolute; top: 0; right: var(--space-4); left: calc(56px + var(--space-4) + var(--space-7));
+  height: 1px; background: var(--grid-line);
+}
+
+/* ---------- Fields and filter chips: quiet fills, no orange outlines; an active filter turns the theme colour ---------- */
+:root .search__input { border-color: transparent; background: var(--card); border-radius: var(--radius-lg); }
+:root .search__input:focus { border-color: color-mix(in srgb, var(--highlight) 60%, transparent); }
+:root .select-chip { border-color: transparent; background: var(--card); color: var(--text); font-weight: 500; border-radius: var(--radius-md); }
+:root .select-chip:hover { background: var(--panel); }
+:root .select-chip.is-on { border: 1px solid var(--highlight); border-width: 1px; background: color-mix(in srgb, var(--highlight) 14%, var(--card)); color: var(--bright-text); font-weight: 600; }
+/* The phone list title: a soft filled pill rather than an outlined box (still reads as a dropdown). */
+@media (max-width: 1023px) {
+  :root .list-menu__h1 .list-menu__trigger { border-color: transparent; background: var(--card); }
+}

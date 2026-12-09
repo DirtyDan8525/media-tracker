@@ -374,6 +374,14 @@ describe('entry details: Pick the right match', () => {
     expect(screen.queryByRole('button', { name: 'Pick the right match' })).not.toBeInTheDocument();
   });
 
+  it('Leave it as it is: stops asking (marks it done) and the buttons go away (Dan, 2026-12-09)', async () => {
+    const { calls } = fakeBackend({ entries: [review()] });
+    renderApp('/entry/r1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Leave it as it is' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH' && c.path === '/api/entries/r1')?.body).toEqual({ detailsState: 'filled' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Pick the right match' })).not.toBeInTheDocument());
+  });
+
   it('opens the picker with a fresh lookup; choosing applies the match and the details, and the button goes away', async () => {
     const { calls } = fakeBackend({
       entries: [review()],

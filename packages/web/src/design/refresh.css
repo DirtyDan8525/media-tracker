@@ -271,3 +271,46 @@
 }
 :root .profile__pill svg { color: var(--highlight); }
 :root .profile__pill:hover:not(:disabled) { background: var(--panel); color: var(--bright-text); }
+
+/* ---------- Profile header layout (Dan, 2026-12-08, round 3) ---------- */
+/* Phone: photo | buttons (Edit profile / Add friend, then Photo / Remove / Banner), then the name and bio under them. */
+:root .profile__id {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'photo actions' 'text text';
+  column-gap: var(--space-6); row-gap: var(--space-6); align-items: end; text-align: left;
+}
+:root .profile__photo { grid-area: photo; }
+:root .profile__text { grid-area: text; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+:root .profile__hero-actions { grid-area: actions; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-4); min-width: 0; }
+:root .profile__main-actions { display: flex; gap: var(--space-4); justify-content: flex-end; flex-wrap: wrap; }
+:root .profile__photo-actions { display: flex; gap: var(--space-3); justify-content: flex-end; flex-wrap: wrap; margin: 0; }
+@media (max-width: 1023px) {
+  :root .profile__pill { padding: 0 var(--space-5) 0 var(--space-4); font-size: var(--fs-pill); gap: var(--space-2); }
+}
+/* PC: photo | name, @name, since, bio | buttons, all on the photo's bottom line. The pills sit over the buttons: Remove over
+   Edit profile, Banner over Add friend. */
+@media (min-width: 1024px) {
+  :root .frame--wide .profile__id {
+    display: grid; grid-template-columns: var(--pfp) minmax(0, 1fr) auto; grid-template-rows: auto; grid-template-areas: 'photo text actions';
+    column-gap: var(--space-10); row-gap: 0; align-items: end;
+  }
+  :root .frame--wide .profile__photo { grid-area: photo; grid-row: auto; grid-column: auto; }
+  :root .frame--wide .profile__text > * { grid-column: auto; grid-row: auto; }
+  :root .frame--wide .profile__display { font-size: calc(30px * var(--app-scale, 1)); }
+  :root .frame--wide .profile__hero-actions {
+    grid-area: actions; display: grid; grid-template-columns: repeat(3, auto); grid-template-areas: 'photo remove banner' '. edit add';
+    column-gap: var(--space-4); row-gap: var(--space-4); justify-items: center; align-items: center; padding-bottom: var(--space-1);
+  }
+  :root .frame--wide .profile__main-actions, :root .frame--wide .profile__photo-actions { display: contents; }
+  :root .frame--wide .profile__photo-actions > :nth-child(1) { grid-area: photo; }
+  :root .frame--wide .profile__photo-actions > [aria-label='Remove photo'] { grid-area: remove; }
+  :root .frame--wide .profile__photo-actions > [aria-label='Change banner'] { grid-area: banner; }
+  :root .frame--wide .profile__edit { grid-area: edit; justify-self: center; }
+  :root .frame--wide .profile__add-friend { grid-area: add; justify-self: center; }
+}
+@media (min-width: 1024px) { :root .frame--wide .profile__hero-actions { align-self: end; } }
+@media (max-width: 1023px) {
+  :root .profile__photo .avatar { width: 100px !important; height: 100px !important; border-radius: 30px; }
+  :root .profile__photo-actions { gap: var(--space-2); flex-wrap: nowrap; }
+  :root .profile__pill { padding: 0 var(--space-4) 0 var(--space-3); }
+}
+.edit-profile__pictures { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-8); }

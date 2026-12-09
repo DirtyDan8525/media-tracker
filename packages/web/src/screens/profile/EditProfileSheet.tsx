@@ -4,6 +4,7 @@ import { ApiError } from '../../api/client';
 import type { Me } from '../../api/types';
 import { useSaveBio } from '../../data/bio';
 import { useSaveDisplayName } from '../../data/social';
+import { Icon } from '../../design/components/Icon';
 import { Button } from '../../design/components/Button';
 import { Sheet } from '../../design/components/Sheet';
 import { PublicLinkRow } from '../settings/PublicLinkRow';
@@ -22,7 +23,10 @@ export function bioProblem(text: string): string | null {
 }
 
 /** Edit profile (ProfileBio.wf): Display name and Bio with an "N / 150" counter. */
-export function EditProfileSheet({ me, onClose }: { me: Me; onClose: () => void }) {
+/** Phone only: the photo and banner buttons live in this sheet instead of on the profile (Dan, 2026-12-08). */
+export interface PictureActions { onPhoto: () => void; onRemovePhoto?: () => void; onBanner: () => void }
+
+export function EditProfileSheet({ me, onClose, pictures }: { me: Me; onClose: () => void; pictures?: PictureActions }) {
   const toast = useToast();
   const saveName = useSaveDisplayName();
   const saveBio = useSaveBio();
@@ -66,6 +70,13 @@ export function EditProfileSheet({ me, onClose }: { me: Me; onClose: () => void 
       open title="Edit profile" onClose={onClose}
       footer={<Button type="submit" form="edit-profile-form" variant="primary" className="btn--block" disabled={busy || !!problem}>{busy ? 'Saving…' : 'Save'}</Button>}
     >
+      {pictures && (
+        <div className="edit-profile__pictures" role="group" aria-label="Photo and banner">
+          <Button compact className="profile__pill" onClick={pictures.onPhoto}><Icon name="upload" size={16} />Change photo</Button>
+          {pictures.onRemovePhoto && <Button compact className="profile__pill" onClick={pictures.onRemovePhoto}><Icon name="close" size={16} />Remove photo</Button>}
+          <Button compact className="profile__pill" onClick={pictures.onBanner}><Icon name="image" size={16} />Change banner</Button>
+        </div>
+      )}
       <form id="edit-profile-form" className="stack-10" onSubmit={(e) => void submit(e)} noValidate>
         <div className="stack-4">
           <label htmlFor={nameId} className="field-label">Display name</label>

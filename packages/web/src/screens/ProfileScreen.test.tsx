@@ -6,6 +6,7 @@ import { CURRENT_LIST_KEY } from '../shell/currentList';
 import { fakeBackend, makeEntry } from '../test/fakeBackend';
 import { makeMe } from '../test/mockApi';
 import { renderApp } from '../test/renderApp';
+import { setViewportWidth } from '../test/viewport';
 import { CropSheet } from './profile/AvatarEditor';
 import { AvatarReadError, AvatarTooBigError, cropRect, initialCrop, makeAvatar, readImage, zoomAt } from './profile/avatarImage';
 
@@ -212,7 +213,8 @@ describe('Profile: photo', () => {
     expect(screen.getByRole('dialog', { name: 'Your new photo' })).toBeInTheDocument();
   });
 
-  it('shows "Reading photo…" while a large photo decodes, then opens the crop sheet', async () => {
+  it('PC: shows "Reading photo…" while a large photo decodes, then opens the crop sheet', async () => {
+    setViewportWidth(1280);
     fakeBackend({ me: ME() });
     let done!: (b: ImageBitmap) => void;
     vi.mocked(readImage).mockReturnValue(new Promise<ImageBitmap>((r) => { done = r; }));
@@ -264,7 +266,13 @@ describe('Profile: photo', () => {
       extra: { 'GET /api/me': () => ({ body: me }), 'DELETE /api/me/avatar': () => { me = { ...me, avatarAt: null }; return { body: me }; } },
     });
     const { container } = renderApp('/profile');
-    await userEvent.click(await screen.findByRole('button', { name: 'Remove photo' }));
+    // Phone: the photo and banner buttons are in Edit profile (Dan, 2026-12-08), not on the screen.
+    expect(screen.queryByRole('button', { name: 'Remove photo' })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit profile' }));
+    const edit = await screen.findByRole('dialog', { name: 'Edit profile' });
+    expect(within(edit).getByRole('button', { name: 'Change photo' })).toBeInTheDocument();
+    expect(within(edit).getByRole('button', { name: 'Change banner' })).toBeInTheDocument();
+    await userEvent.click(within(edit).getByRole('button', { name: 'Remove photo' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === '/api/me/avatar')).toBe(true));
     expect(await screen.findByText('Photo removed')).toBeInTheDocument();
     await waitFor(() => expect(container.querySelector('.profile__photo img')).toBeNull());
@@ -416,7 +424,8 @@ describe('profile banner (Dan, 2026-12-08)', () => {
     const { container } = renderApp('/profile');
     // Default: your #1's cover (Frieren 9.0), softly blurred.
     await waitFor(() => expect(container.querySelector('.profile__banner .backdrop img')).toHaveAttribute('src', expect.stringContaining('frieren')));
-    await userEvent.click(screen.getByRole('button', { name: 'Change banner' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Edit profile' })).getByRole('button', { name: 'Change banner' }));
     const sheet = await screen.findByRole('dialog', { name: 'Banner' });
     await userEvent.click(within(sheet).getByRole('radio', { name: "A title's cover" }));
     await userEvent.click(within(sheet).getByRole('radio', { name: 'Heat (Movies)' }));
@@ -428,7 +437,8 @@ describe('profile banner (Dan, 2026-12-08)', () => {
     expect((container.querySelector('.profile__banner') as HTMLElement).style.getPropertyValue('--backdrop-blur')).toBe('12px');
     expect((container.querySelector('.profile__banner') as HTMLElement).style.getPropertyValue('--banner-y')).toBe('15%');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Change banner' }));
+    setViewportWidth(1280); // PC: the Banner button is on the profile
+    await userEvent.click(await screen.findByRole('button', { name: 'Change banner' }));
     const again = await screen.findByRole('dialog', { name: 'Banner' });
     await userEvent.click(within(again).getByRole('radio', { name: 'A colour' }));
     await userEvent.click(within(again).getByRole('radio', { name: '#c2417a' }));

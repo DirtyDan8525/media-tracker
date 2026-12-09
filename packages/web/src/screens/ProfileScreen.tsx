@@ -20,6 +20,7 @@ import { useAddFriend } from '../shell/AddFriendHost';
 import { useCurrentList } from '../shell/currentList';
 import { bannerLook } from '../data/banner';
 import { BannerSheet } from './profile/BannerSheet';
+import { useIsWide } from '../hooks';
 import { PageHeader } from '../shell/PageHeader';
 import { useSessionMe } from '../shell/SessionGate';
 import { CropSheet, PhotoPreviewSheet, type CropRect } from './profile/AvatarEditor';
@@ -54,6 +55,7 @@ function bannerCover(byCategory: Partial<Record<Category, Entry[]>>, lists: Cate
 /** Profile (route /profile, B12): banner, photo, who you are, numbers, My #1s, then Top 5 / Stats / Settings and Log out. */
 export function ProfileScreen() {
   const me = useSessionMe();
+  const wide = useIsWide();
   const qc = useQueryClient();
   const toast = useToast();
   const addFriend = useAddFriend();
@@ -147,25 +149,29 @@ export function ProfileScreen() {
       <div className="screen__body profile__body">
         {/* 2026-12 look: a rounded-square photo over the banner with the buttons beside it, then the name, left-aligned. */}
         <div className="profile__id">
-          <div className="profile__hero">
-            <div className="profile__photo"><Avatar me={me} size={96} viewable /></div>
-            <div className="profile__hero-actions">
+          <div className="profile__photo"><Avatar me={me} size={96} viewable /></div>
+          <input ref={fileInput} type="file" accept="image/*" hidden aria-label="Choose a photo" onChange={(e) => void onFile(e)} />
+          <div className="profile__text">
+            {me.displayName && <h2 className="profile__display">{me.displayName}</h2>}
+            <p className="profile__name">@{me.username}</p>
+            {since && <p className="profile__since">Member since {since}</p>}
+            {me.bio && <p className="profile__bio">{me.bio}</p>}
+          </div>
+          {/* Phone: Edit profile / Add friend, then the photo and banner pills under them. PC: the pills on top, each over the
+              button below it, everything sitting on the photo's bottom line (Dan, 2026-12-08). */}
+          <div className="profile__hero-actions">
+            <div className="profile__main-actions">
               <Button variant="secondary" compact className="profile__edit" onClick={() => setEditing(true)}>Edit profile</Button>
               {features.friends && <Button variant="primary" compact className="profile__add-friend" onClick={addFriend}>Add friend</Button>}
             </div>
-          </div>
-          <input ref={fileInput} type="file" accept="image/*" hidden aria-label="Choose a photo" onChange={(e) => void onFile(e)} />
-          {me.displayName && <h2 className="profile__display">{me.displayName}</h2>}
-          <p className="profile__name">@{me.username}</p>
-          {since && <p className="profile__since">Member since {since}</p>}
-          {me.bio && <p className="profile__bio">{me.bio}</p>}
-          {/* Photo and banner buttons together, as small pills (Dan, 2026-12-08). */}
-          <div className="profile__photo-actions">
-            <Button compact className="profile__pill" disabled={reading} aria-busy={reading} aria-label={reading ? 'Reading photo…' : 'Change photo'} onClick={() => fileInput.current?.click()}>
-              <Icon name="upload" size={16} />{reading ? 'Reading…' : 'Photo'}
-            </Button>
-            {me.avatarAt && <Button compact className="profile__pill" disabled={remove.isPending} aria-label="Remove photo" onClick={() => void removePhoto()}><Icon name="close" size={16} />Remove</Button>}
-            <Button compact className="profile__pill" aria-label="Change banner" onClick={() => setBannerOpen(true)}><Icon name="image" size={16} />Banner</Button>
+            {wide && <div className="profile__photo-actions">
+              <Button compact className="profile__pill" disabled={reading} aria-busy={reading} aria-label={reading ? 'Reading photo…' : 'Change photo'} onClick={() => fileInput.current?.click()}>
+                <Icon name="upload" size={16} />{reading ? 'Reading…' : 'Photo'}
+              </Button>
+              {me.avatarAt && <Button compact className="profile__pill" disabled={remove.isPending} aria-label="Remove photo" onClick={() => void removePhoto()}><Icon name="close" size={16} />Remove</Button>}
+              <Button compact className="profile__pill" aria-label="Change banner" onClick={() => setBannerOpen(true)}><Icon name="image" size={16} />Banner</Button>
+            </div>}
+            {!wide && reading && <p className="profile__reading" role="status">Reading photo…</p>}
           </div>
         </div>
 
@@ -225,7 +231,11 @@ export function ProfileScreen() {
         </div>
       </div>
 
-      {editing && <EditProfileSheet me={me} onClose={() => setEditing(false)} />}
+      {editing && <EditProfileSheet me={me} onClose={() => setEditing(false)} pictures={wide ? undefined : {
+        onPhoto: () => { setEditing(false); fileInput.current?.click(); },
+        onRemovePhoto: me.avatarAt ? () => { setEditing(false); void removePhoto(); } : undefined,
+        onBanner: () => { setEditing(false); setBannerOpen(true); },
+      }} />}
       {image && <CropSheet image={image} onUse={(r) => void usePhoto(r)} onCancel={closeImage} />}
       {draft && <PhotoPreviewSheet photo={draft} saving={save.isPending} onSave={() => void savePhoto()} onCancel={() => setDraft(null)} />}
     </div>

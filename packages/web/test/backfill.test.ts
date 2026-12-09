@@ -85,17 +85,18 @@ describe('backfillOne', () => {
     expect(dp.patch).not.toHaveBeenCalled();
   });
 
-  it('skips with no PATCH when nothing is found', async () => {
+  // Dan, 2026-12-09: these stayed "still need details" forever, as every run found the same nothing. Now you pick or leave them.
+  it('nothing found: flagged for you to pick the match (not retried forever)', async () => {
     const dp = deps(null);
-    expect(await backfillOne(entry(), dp)).toBe('skipped');
-    expect(dp.patch).not.toHaveBeenCalled();
+    expect(await backfillOne(entry(), dp)).toBe('needs_review');
+    expect(dp.patch).toHaveBeenCalledWith(expect.any(String), { detailsState: 'needs_review' });
   });
 
-  it('skips when the match has no sourceId', async () => {
+  it('a match with no sourceId: flagged for you to pick, no details call', async () => {
     const dp = deps(info({ sourceId: undefined }));
-    expect(await backfillOne(entry(), dp)).toBe('skipped');
+    expect(await backfillOne(entry(), dp)).toBe('needs_review');
     expect(dp.details).not.toHaveBeenCalled();
-    expect(dp.patch).not.toHaveBeenCalled();
+    expect(dp.patch).toHaveBeenCalledWith(expect.any(String), { detailsState: 'needs_review' });
   });
 
   it('skips with no PATCH when details throws or the patch is rejected', async () => {

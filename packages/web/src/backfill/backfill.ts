@@ -25,12 +25,17 @@ const CREATOR_MIN = 0.8;
  * Tries to fill the empty detail fields of one imported entry.
  *  - 'filled': the match was confirmed; any new detail fields were applied (possibly none) and detailsState is 'filled'.
  *  - 'needs_review': the best lookup result is not clearly the same title/creator; flagged for the picker.
- *  - 'skipped': nothing was written (error, nothing found, no sourceId, a source failure, or a thrown/rejected call). detailsState stays 'none' so a later run retries.
+ *  - 'skipped': nothing was written (a source failure or a thrown/rejected call). detailsState stays 'none' so a later run retries.
+ * Nothing found, or a match without an id to fetch details from, is 'needs_review' too: running again would find the same nothing,
+ * so you pick the match yourself or leave the title as it is (Dan, 2026-12-09: titles stayed "still need details" forever).
  */
 export async function backfillOne(entry: Entry, deps: BackfillDeps): Promise<BackfillResult> {
   try {
     const { info } = await deps.lookup(buildLookupQuery(entry.category, entry.title, entry.creator));
-    if (!info) return 'skipped';
+    if (!info) {
+      await deps.patch(entry.id, { detailsState: 'needs_review' });
+      return 'needs_review';
+    }
 
     const titleOk = similarity(normTitle(entry.title), normTitle(info.title)) >= TITLE_MIN;
     const creatorOk =
@@ -40,7 +45,10 @@ export async function backfillOne(entry: Entry, deps: BackfillDeps): Promise<Bac
       return 'needs_review';
     }
 
-    if (!info.sourceId) return 'skipped';
+    if (!info.sourceId) {
+      await deps.patch(entry.id, { detailsState: 'needs_review' });
+      return 'needs_review';
+    }
     const { details, failed } = await deps.details({ source: info.source, sourceId: info.sourceId });
     // The source could not answer: write nothing, leave detailsState 'none' so a later run retries.
     if (failed) return 'skipped';

@@ -42,6 +42,7 @@ import { WatchOnYouTube } from './entry/WatchOnYouTube';
 import { PlayPreview } from './entry/PlayPreview';
 import { PlayTrailer } from './entry/PlayTrailer';
 import { listCfg, listLabel, statusText } from '../lists/registry';
+import { writeEntry } from '../data/entryCache';
 
 const DATE_RE = /^(\d{4}|\d{4}-\d{2}-\d{2})$/;
 
@@ -329,6 +330,19 @@ function PickMatch({ entry }: { entry: Entry }) {
     setChoices(found);
   }
 
+  async function leave() {
+    setBusy(true);
+    try {
+      const saved = await api.patch<Entry>(`/api/entries/${entry.id}`, { detailsState: 'filled' });
+      writeEntry(qc, saved);
+      qc.setQueriesData<Entry[]>({ queryKey: ['backfill-entries'] }, (rows) => rows?.map((r) => (r.id === saved.id ? saved : r)));
+    } catch {
+      toast.show("Couldn't save. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function choose(info: LookupInfo) {
     setChoices(null);
     setBusy(true);
@@ -340,7 +354,11 @@ function PickMatch({ entry }: { entry: Entry }) {
   return (
     <section className="detail__section" aria-label="Check the match">
       <p className="field-hint">We weren't sure the details we found belong to this title.</p>
-      <Button variant="primary" disabled={busy} onClick={() => void open()}>Pick the right match</Button>
+      <div className="pick-match__actions">
+        <Button variant="primary" disabled={busy} onClick={() => void open()}>Pick the right match</Button>
+        {/* No match fits: stop asking (Dan, 2026-12-09). */}
+        <Button disabled={busy} onClick={() => void leave()}>Leave it as it is</Button>
+      </div>
       {choices && (
         <PickerSheet
           category={entry.category} typed={entry.title} choices={choices}

@@ -33,6 +33,8 @@ export interface BackfillState {
   total: number;
   /** Entries whose best match wasn't clearly the right one (detailsState 'needs_review'). */
   needsReview: number;
+  /** Those entries, to open one by one and pick the match (Dan, 2026-12-09). */
+  review: Entry[];
   /** Entries still waiting (detailsState 'none'); null until known. */
   pending: number | null;
   start(): void;
@@ -111,6 +113,7 @@ export function useBackfill(): BackfillState {
     done: ctx.done,
     total: ctx.total,
     needsReview: rows ? rows.filter((e) => e.detailsState === 'needs_review').length : 0,
+    review: rows ? rows.filter((e) => e.detailsState === 'needs_review') : [],
     pending: rows ? rows.filter((e) => e.detailsState === 'none').length : null,
     start: ctx.start,
     stop: ctx.stop,

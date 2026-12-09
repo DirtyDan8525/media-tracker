@@ -580,18 +580,6 @@ describe('ActivityScreen: everyone and deleting posts', () => {
       item({ type: 'rated', title: 'Bleach', payload: { from: null, to: 7 } }),
     ]);
 
-    it('PC: the same person\'s next post sits under the first without the photo and name (still read out); phones show every post in full', async () => {
-      setViewportWidth(1280);
-      fakeBackend({ extra: { 'GET /api/activity': { body: feed() } } });
-      renderApp('/activity');
-      await screen.findByRole('link', { name: 'Bleach' });
-      const posts = [...document.querySelectorAll('li.feed-post')];
-      expect(posts).toHaveLength(2);
-      expect(posts[0]).not.toHaveClass('feed-post--cont');
-      expect(posts[1]).toHaveClass('feed-post--cont');
-      expect(posts[1]!.querySelector('.activity-line__who')).toBeInTheDocument(); // the name is still there for screen readers
-    });
-
     it('PC: the panel is resizable by its inner edge (320-640 px), saved on this device (Dan, 2026-12-08)', async () => {
       setViewportWidth(1280);
       fakeBackend({ extra: { 'GET /api/activity': { body: feed() } } });

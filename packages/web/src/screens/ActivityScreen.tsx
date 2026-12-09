@@ -231,12 +231,11 @@ export function ActivityScreen() {
           <section key={d.label} aria-labelledby={`activity-day-${i}`} className="activity__day">
             <h2 id={`activity-day-${i}`} className="activity__day-title">{d.label}</h2>
             <ul className="stack-10 plain-list">
-              {d.lines.map((line, i) => (<Fragment key={line.key}>
+              {d.lines.map((line) => (<Fragment key={line.key}>
                 {dividerAt === line.key && (
                   <li className="activity__seen" role="separator" aria-label="Earlier: seen on your last visit"><span>Seen before</span></li>
                 )}
                 <FeedPost line={line} now={now} social={social[line.key] ?? NO_SOCIAL}
-                  cont={wide && i > 0 && d.lines[i - 1]!.userId === line.userId && dividerAt !== line.key}
                   who={line.userId === me.id ? null : users[line.userId] ?? { id: line.userId, username: 'friend', displayName: 'A friend', avatarAt: null }}
                   friend={friends.has(line.userId)} features={features} admin={me.isAdmin} onComments={() => setCommenting({ activityId: line.key, entryId: line.entryId })}
                   onOpen={!wide && !selecting ? () => setOpened(line.key) : null}
@@ -349,10 +348,8 @@ export function ActivityScreen() {
 }
 
 /** One post (FeedV2.wf): avatar, the line with name and time, rating badge + reaction chips, the cover; React and Comment under it. `who` is null for your own. */
-function FeedPost({ line, now, social, who, friend, features, admin, select, panel, onOpen, onComments, onDelete, cont = false }: {
+function FeedPost({ line, now, social, who, friend, features, admin, select, panel, onOpen, onComments, onDelete }: {
   line: ActivityLine; now: Date; social: PostSocial; who: PublicUser | null; friend: boolean;
-  /** PC: the same person's post right after another of theirs, shown under it Discord-style, without the photo and name again. */
-  cont?: boolean;
   features: Features;
   /** The admin may delete anyone's post (AD7). */
   admin: boolean;
@@ -369,7 +366,7 @@ function FeedPost({ line, now, social, who, friend, features, admin, select, pan
   const n = social.comments;
   const toggle = (emoji: Reaction) => react.mutate({ target, emoji });
   return (
-    <li className={['feed-post', panel?.active && 'feed-post--active', cont && 'feed-post--cont'].filter(Boolean).join(' ')}
+    <li className={panel?.active ? 'feed-post feed-post--active' : 'feed-post'}
       {...(panel ? {
         onPointerEnter: (e: PointerEvent<HTMLLIElement>) => { if (e.pointerType === 'mouse') panel.hover(true); },
         onPointerLeave: () => panel.hover(false),

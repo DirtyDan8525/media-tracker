@@ -361,15 +361,8 @@ html.kbd-open .frame--phone:has(.search-page) .bottom-tabs {
 :root .quick-chip { flex: none; border-radius: 18px; padding: 0 var(--space-7); background: var(--card); color: var(--text); font-weight: 500; }
 :root .quick-chip.is-active { background: var(--bright-text); color: var(--bg); font-weight: 700; }
 
-/* ---------- PC Activity: posts grouped by person; React / Comment on hover (2026-12 mockup) ---------- */
+/* ---------- PC Activity: React / Comment on hover (2026-12 mockup); one post per person line (grouping undone, Dan 2026-12-09) ---------- */
 @media (min-width: 1024px) {
-  /* The same person again: no photo or name (screen readers still hear the name), tucked under the post above. */
-  :root .frame--wide .feed-post--cont { padding-top: var(--space-2); }
-  :root .frame--wide ul.stack-10:has(> .feed-post) > .feed-post--cont { border-top-color: transparent; }
-  :root .frame--wide .feed-post--cont .activity-line__avatar { visibility: hidden; height: 0; }
-  :root .frame--wide .feed-post--cont .activity-line__who {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-  }
   /* React / Comment / ⋯ float at the top right while the post is hovered, focused or open in the panel. */
   :root .frame--wide .feed-post { position: relative; }
   :root .frame--wide .feed-post__actions {
@@ -386,3 +379,23 @@ html.kbd-open .frame--phone:has(.search-page) .bottom-tabs {
   :root .bottom-tabs__item[aria-current='page'], :root .bottom-tabs__item.active { color: var(--bright-text); }
   :root .bottom-tabs__item[aria-current='page'] svg, :root .bottom-tabs__item.active svg { color: var(--highlight); }
 }
+
+/* PC Activity: roomier posts with bigger text, photo and cover (Dan, 2026-12-09: "a bit too crowded"). */
+@media (min-width: 1024px) {
+  :root .frame--wide .activity-screen { --fs-sm: calc(16px * var(--app-scale, 1)); --fs-meta: calc(13.5px * var(--app-scale, 1)); }
+  :root .frame--wide .feed-post { padding: var(--space-8) var(--space-6); }
+  :root .frame--wide ul.stack-10:has(> .feed-post) { gap: var(--space-2); }
+  :root .frame--wide .feed-post .activity-line { gap: var(--space-7); }
+  :root .frame--wide .activity-line__avatar { width: 48px !important; height: 48px !important; }
+  :root .frame--wide .activity-line__text { gap: var(--space-2); }
+  :root .frame--wide .activity-line__cover img, :root .frame--wide .activity-line__cover .cover { width: 64px !important; height: auto; border-radius: var(--radius-sm); }
+  :root .frame--wide .activity-line__cover .cover--square { height: 64px !important; }
+  :root .frame--wide .feed-post__chips { margin-top: var(--space-3); }
+}
+.pick-match__actions { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.fill-row__review { align-self: flex-start; margin-top: var(--space-3); }
+.fill-review { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-5); }
+.fill-review__row { display: flex; align-items: center; gap: var(--space-6); min-height: var(--tap); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); color: var(--text); text-decoration: none; }
+.fill-review__row:hover { background: var(--card); }
+.fill-review__text { display: flex; flex-direction: column; min-width: 0; }
+.fill-review__title { color: var(--bright-text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

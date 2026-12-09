@@ -19,7 +19,6 @@ import { numberOnes } from '../ratings/topFive';
 import { useAddFriend } from '../shell/AddFriendHost';
 import { useCurrentList } from '../shell/currentList';
 import { bannerLook } from '../data/banner';
-import { IconButton } from '../design/components/IconButton';
 import { BannerSheet } from './profile/BannerSheet';
 import { PageHeader } from '../shell/PageHeader';
 import { useSessionMe } from '../shell/SessionGate';
@@ -143,8 +142,8 @@ export function ProfileScreen() {
     <div className="screen profile">
       <PageHeader title="Profile" className={fill ? 'profile__banner profile__banner--fill' : 'profile__banner'} backdrop={look.src} style={look.style}
         backTo={current ? `/list/${current}` : '/more'} backUsesHistory
-        actions={<><IconButton label="Edit banner" icon="image" look="plain" onClick={() => setBannerOpen(true)} /><ShareProfileButton /></>} />
-      {bannerOpen && <BannerSheet open current={me.banner} entries={allRows} onClose={() => setBannerOpen(false)} />}
+        actions={<ShareProfileButton />} />
+      {bannerOpen && <BannerSheet open current={me.banner} entries={allRows} topCover={cover} onClose={() => setBannerOpen(false)} />}
       <div className="screen__body profile__body">
         {/* 2026-12 look: a rounded-square photo over the banner with the buttons beside it, then the name, left-aligned. */}
         <div className="profile__id">
@@ -160,11 +159,13 @@ export function ProfileScreen() {
           <p className="profile__name">@{me.username}</p>
           {since && <p className="profile__since">Member since {since}</p>}
           {me.bio && <p className="profile__bio">{me.bio}</p>}
+          {/* Photo and banner buttons together, as small pills (Dan, 2026-12-08). */}
           <div className="profile__photo-actions">
-            <Button variant="ghost" compact disabled={reading} aria-busy={reading} onClick={() => fileInput.current?.click()}>
-              {reading ? 'Reading photo…' : 'Change photo'}
+            <Button compact className="profile__pill" disabled={reading} aria-busy={reading} aria-label={reading ? 'Reading photo…' : 'Change photo'} onClick={() => fileInput.current?.click()}>
+              <Icon name="upload" size={16} />{reading ? 'Reading…' : 'Photo'}
             </Button>
-            {me.avatarAt && <Button variant="ghost" compact disabled={remove.isPending} onClick={() => void removePhoto()}>Remove photo</Button>}
+            {me.avatarAt && <Button compact className="profile__pill" disabled={remove.isPending} aria-label="Remove photo" onClick={() => void removePhoto()}><Icon name="close" size={16} />Remove</Button>}
+            <Button compact className="profile__pill" aria-label="Change banner" onClick={() => setBannerOpen(true)}><Icon name="image" size={16} />Banner</Button>
           </div>
         </div>
 

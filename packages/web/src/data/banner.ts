@@ -25,7 +25,7 @@ export function useSaveBanner() {
  */
 export function bannerLook(banner: ProfileBanner | undefined, top: string | null, entryCover: string | null): { src: string | null; style: CSSProperties } {
   const b = banner ?? DEFAULT_BANNER;
-  const blur = { '--backdrop-blur': `${bannerBlurPx(b.blur)}px` } as CSSProperties;
+  const blur = { '--backdrop-blur': `${bannerBlurPx(b.blur)}px`, '--banner-y': `${b.pos ?? 50}%` } as CSSProperties;
   switch (b.kind) {
     case 'color': return { src: null, style: { '--banner-fill': b.color } as CSSProperties };
     case 'theme': return { src: null, style: { '--banner-fill': 'var(--highlight)' } as CSSProperties };

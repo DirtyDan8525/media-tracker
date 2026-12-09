@@ -256,3 +256,18 @@
 .banner-sheet__blur input[type='range'] { width: 100%; accent-color: var(--highlight); min-height: var(--tap); }
 .banner-sheet__ends { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-meta); font-weight: 400; }
 .banner-sheet__foot { display: flex; gap: var(--space-4); justify-content: flex-end; }
+
+/* Banner position (Dan, 2026-12-08): which part of the cover shows, top to bottom. */
+:root .profile__banner .backdrop img, :root .friend-top--banner .backdrop img { object-position: 50% var(--banner-y, 50%); }
+.banner-sheet__preview { position: relative; height: 110px; border-radius: var(--radius-lg); overflow: hidden; background: var(--card); }
+.banner-sheet__preview img { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; opacity: 0.8; }
+.banner-sheet__preview::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 40%, color-mix(in srgb, var(--bg) 70%, transparent)); }
+
+/* Photo and banner buttons: small, quiet pills with an icon. */
+:root .profile__photo-actions { margin-left: 0; gap: var(--space-3); margin-top: var(--space-5); }
+:root .profile__pill {
+  min-height: var(--tap); padding: 0 var(--space-7) 0 var(--space-6); gap: var(--space-3); border-radius: 22px;
+  background: var(--card); border-color: transparent; color: var(--text); font-size: var(--fs-meta); font-weight: 600;
+}
+:root .profile__pill svg { color: var(--highlight); }
+:root .profile__pill:hover:not(:disabled) { background: var(--panel); color: var(--bright-text); }

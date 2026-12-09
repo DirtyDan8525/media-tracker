@@ -37,6 +37,10 @@ describe('profile banner (Dan, 2026-12-08)', () => {
     expect((await json(await put(A, { kind: 'theme', blur: 500 }))).banner).toEqual({ kind: 'theme', blur: 100 });
     const id = await addTitle(A, 'Frieren');
     expect((await json(await put(A, { kind: 'entry', entryId: id, blur: 0 }))).banner).toEqual({ kind: 'entry', entryId: id, blur: 0 });
+    // Position: which part of the cover shows (0 top, 100 bottom; the middle is the default and isn't stored).
+    expect((await json(await put(A, { kind: 'entry', entryId: id, blur: 0, pos: 12 }))).banner).toEqual({ kind: 'entry', entryId: id, blur: 0, pos: 12 });
+    expect((await json(await put(A, { kind: 'top', blur: 40, pos: 150 }))).banner).toEqual({ kind: 'top', blur: 40, pos: 100 });
+    expect((await json(await put(A, { kind: 'top', blur: 40, pos: 50 }))).banner).toEqual({ kind: 'top', blur: 40 });
   });
 
   it("refuses bad shapes and someone else's title", async () => {

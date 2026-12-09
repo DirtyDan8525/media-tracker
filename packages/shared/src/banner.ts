@@ -12,6 +12,8 @@ export interface ProfileBanner {
   color?: string;
   /** 0 (sharp) to 100 (very soft). Covers only. */
   blur: number;
+  /** Which part of a cover shows: 0 = its top, 100 = its bottom (default 50, the middle). Covers only. */
+  pos?: number;
 }
 
 export const BANNER_BLUR_DEFAULT = 60;
@@ -27,9 +29,12 @@ export function validateBanner(raw: unknown): ProfileBanner | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const blur = typeof r.blur === 'number' && Number.isFinite(r.blur) ? Math.round(Math.min(100, Math.max(0, r.blur))) : BANNER_BLUR_DEFAULT;
+  const pos = typeof r.pos === 'number' && Number.isFinite(r.pos) ? Math.round(Math.min(100, Math.max(0, r.pos))) : undefined;
+  const at = pos === undefined || pos === 50 ? {} : { pos };
   switch (r.kind) {
-    case 'top': case 'theme': return { kind: r.kind, blur };
-    case 'entry': return typeof r.entryId === 'string' && ID.test(r.entryId) ? { kind: 'entry', entryId: r.entryId, blur } : null;
+    case 'top': return { kind: 'top', blur, ...at };
+    case 'theme': return { kind: 'theme', blur };
+    case 'entry': return typeof r.entryId === 'string' && ID.test(r.entryId) ? { kind: 'entry', entryId: r.entryId, blur, ...at } : null;
     case 'color': return typeof r.color === 'string' && HEX.test(r.color) ? { kind: 'color', color: r.color.toLowerCase(), blur } : null;
     default: return null;
   }

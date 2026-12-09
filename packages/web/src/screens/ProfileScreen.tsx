@@ -135,31 +135,33 @@ export function ProfileScreen() {
       <PageHeader title="Profile" className="profile__banner" backdrop={cover}
         backTo={current ? `/list/${current}` : '/more'} backUsesHistory actions={<ShareProfileButton />} />
       <div className="screen__body profile__body">
+        {/* 2026-12 look: a rounded-square photo over the banner with the buttons beside it, then the name, left-aligned. */}
         <div className="profile__id">
-          <div className="profile__photo"><Avatar me={me} size={96} viewable /></div>
+          <div className="profile__hero">
+            <div className="profile__photo"><Avatar me={me} size={96} viewable /></div>
+            <div className="profile__hero-actions">
+              <Button variant="secondary" compact className="profile__edit" onClick={() => setEditing(true)}>Edit profile</Button>
+              {features.friends && <Button variant="primary" compact className="profile__add-friend" onClick={addFriend}>Add friend</Button>}
+            </div>
+          </div>
+          <input ref={fileInput} type="file" accept="image/*" hidden aria-label="Choose a photo" onChange={(e) => void onFile(e)} />
+          {me.displayName && <h2 className="profile__display">{me.displayName}</h2>}
+          <p className="profile__name">@{me.username}</p>
+          {since && <p className="profile__since">Member since {since}</p>}
+          {me.bio && <p className="profile__bio">{me.bio}</p>}
           <div className="profile__photo-actions">
             <Button variant="ghost" compact disabled={reading} aria-busy={reading} onClick={() => fileInput.current?.click()}>
               {reading ? 'Reading photo…' : 'Change photo'}
             </Button>
             {me.avatarAt && <Button variant="ghost" compact disabled={remove.isPending} onClick={() => void removePhoto()}>Remove photo</Button>}
           </div>
-          <input ref={fileInput} type="file" accept="image/*" hidden aria-label="Choose a photo" onChange={(e) => void onFile(e)} />
-          {me.displayName && <h2 className="profile__display">{me.displayName}</h2>}
-          <p className="profile__name">@{me.username}</p>
-          {me.bio && <p className="profile__bio">{me.bio}</p>}
-          <Button variant="ghost" compact className="profile__edit" onClick={() => setEditing(true)}>Edit profile</Button>
-          {since && <p className="profile__since">Member since {since}</p>}
         </div>
 
         <div className="profile__tiles">
           <Tile value={num(all.entries)} label="Titles" />
           <Tile value={num(all.rated)} label="Rated" />
           <Tile value={waiting ? DASH : all.average === null ? DASH : formatRating(Math.round(all.average * 10) / 10)} label="Avg" />
-          {features.friends && (
-            <Tile value={friends.data ? friends.data.friends.length : DASH} label="Friends" wide to="/friends">
-              <Button variant="primary" compact className="profile__add-friend" onClick={addFriend}>Add friend</Button>
-            </Tile>
-          )}
+          {features.friends && <Tile value={friends.data ? friends.data.friends.length : DASH} label="Friends" to="/friends" />}
         </div>
         {features.friends && requests > 0 && (
           <Link to="/friends" className="profile__requests">
@@ -177,7 +179,8 @@ export function ProfileScreen() {
               {ones.map((e) => (
                 <li key={e.id}>
                   <Link to={`/entry/${e.id}`} className="profile__strip-link" aria-label={`${listLabel(e.category)} #1: ${e.title}`}>
-                    <CoverImage src={e.coverUrl} alt={`${e.title} cover`} width={64} square={listCfg(e.category).square} />
+                    <CoverImage src={e.coverUrl} alt={`${e.title} cover`} width={80} square={listCfg(e.category).square} />
+                    <span className="profile__strip-title" aria-hidden="true">{e.title}</span>
                     <span className="profile__strip-label">{listLabel(e.category)}</span>
                   </Link>
                 </li>

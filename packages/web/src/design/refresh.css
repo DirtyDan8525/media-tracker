@@ -53,3 +53,69 @@
 @media (max-width: 1023px) {
   :root .list-menu__h1 .list-menu__trigger { border-color: transparent; background: var(--card); }
 }
+
+/* ---------- Activity (phone and PC): Everyone / Friends / You as tabs; posts flat on the background ---------- */
+:root .activity-filter { gap: 0; flex-wrap: nowrap; }
+:root .activity-filter__opt {
+  border: 0; border-radius: 0; background: none; color: var(--muted-text); padding: 0 var(--space-8);
+  font-size: var(--fs-sm); box-shadow: inset 0 -1px 0 var(--grid-line);
+}
+:root .activity-filter__opt--on { color: var(--bright-text); font-weight: 700; box-shadow: inset 0 -2px 0 var(--bright-text); background: none; }
+:root .activity-filters-btn { border-color: transparent; font-size: var(--fs-meta); }
+:root .activity-filters-btn.is-on { border-color: var(--highlight); background: color-mix(in srgb, var(--highlight) 14%, var(--card)); }
+:root .feed-post { background: transparent; border-radius: 0; padding: var(--space-6) 0 var(--space-2); box-shadow: inset 0 -1px 0 var(--grid-line); }
+:root .feed-post:hover { background: color-mix(in srgb, var(--card) 45%, transparent); }
+:root .feed-post--active { background: color-mix(in srgb, var(--highlight) 8%, transparent); box-shadow: inset 3px 0 0 var(--highlight), inset 0 -1px 0 var(--grid-line); }
+:root ul.stack-10:has(> .feed-post) { gap: 0; }
+/* React / Comment: quiet text buttons on the left, like a social app, not two big boxes. */
+:root .feed-post__actions { justify-content: flex-start; gap: var(--space-2); margin-left: calc(-1 * var(--space-5)); }
+:root .feed-post__actions > * { flex: none; }
+:root .feed-post__actions > .feed-post__menu { margin-left: auto; }
+:root .feed-post__actions .btn, :root .entry-social__actions .btn {
+  width: auto; background: none; border-color: transparent; color: var(--muted-text); font-weight: 500; font-size: var(--fs-meta); padding: 0 var(--space-5);
+}
+:root .feed-post__actions .btn:hover, :root .entry-social__actions .btn:hover { color: var(--bright-text); background: color-mix(in srgb, var(--card) 70%, transparent); }
+:root .entry-social__actions { justify-content: flex-start; }
+:root .entry-social__actions > * { flex: none; }
+
+/* ---------- Fields: filled, no outline until focused ---------- */
+:root .input { border-color: transparent; }
+:root .input:focus-visible { border-color: var(--highlight); }
+
+/* ---------- Profile: banner from the #1 cover, a rounded-square photo with the buttons beside it, one stats card, a cover shelf ---------- */
+:root .profile__banner { min-height: 150px; }
+:root .profile__id { align-items: stretch; text-align: left; margin-top: -56px; gap: var(--space-2); }
+:root .profile__hero { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-6); margin-bottom: var(--space-5); }
+:root .profile__hero-actions { display: flex; gap: var(--space-4); flex-wrap: wrap; justify-content: flex-end; }
+:root .profile__photo .avatar, :root .profile__photo .avatar img { border-radius: 28px; }
+:root .profile__photo .avatar { border: 4px solid var(--bg); }
+:root .profile__display { font-size: var(--fs-title); font-weight: 750; letter-spacing: -0.02em; color: var(--bright-text); overflow-wrap: anywhere; }
+:root .profile__name { font-size: var(--fs-body); font-weight: 500; color: var(--muted-text); }
+:root .profile__display + .profile__name { margin-top: 0; }
+:root .profile__bio { margin-top: var(--space-3); font-size: var(--fs-sm); line-height: 1.45; text-align: left; }
+:root .profile__photo-actions { justify-content: flex-start; margin-left: calc(-1 * var(--space-7)); }
+:root .profile__add-friend { width: auto; padding: 0 var(--space-7); }
+:root .profile__tiles { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0; border-radius: var(--radius-xl); background: var(--card); overflow: hidden; }
+:root .profile-tile { background: none; border-radius: 0; padding: var(--space-5) var(--space-2); min-height: 0; }
+:root .profile-tile + .profile-tile { box-shadow: inset 1px 0 0 var(--grid-line); }
+:root .profile-stat dd { font-size: calc(20px * var(--app-scale, 1)); font-weight: 800; }
+:root .profile__requests { background: color-mix(in srgb, var(--highlight) 13%, var(--bg)); border: 0; justify-content: flex-start; }
+:root .profile__strip { gap: var(--space-5); }
+:root .profile__strip-link { align-items: flex-start; width: 80px; gap: 2px; }
+:root .profile__strip-link img, :root .profile__strip-link .cover { border-radius: var(--radius-md); }
+:root .profile__strip-title { margin-top: var(--space-3); max-width: 80px; font-size: var(--fs-pill); font-weight: 600; color: var(--bright-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root .profile__strip-label { text-align: left; max-width: 80px; }
+:root .group__title { text-transform: none; letter-spacing: -0.01em; font-size: var(--fs-lg); color: var(--bright-text); font-weight: 700; }
+
+/* ---------- Chat: rounder bubbles, a pill-shaped message field, round + and Send ---------- */
+:root .bubble { border-radius: 20px; }
+:root .bubble--mine { border-bottom-right-radius: 6px; }
+:root .bubble-row:not(.bubble-row--mine) .bubble { border-bottom-left-radius: 6px; }
+:root .composer { background: var(--bg); }
+:root .composer__field.input { border-radius: 22px; padding-left: var(--space-8); background: var(--card); }
+:root .composer__plus, :root .composer__send { border-radius: 50%; border-color: transparent; background: var(--card); }
+:root .composer__send:not(:disabled) { background: var(--highlight); color: var(--on-highlight); }
+:root .profile__banner { min-height: 176px; }
+:root .profile__id { margin-top: -44px; }
+:root .profile__display, :root .profile__name, :root .profile__since { text-align: left; }
+:root .profile__requests { padding: 0 var(--space-7); }

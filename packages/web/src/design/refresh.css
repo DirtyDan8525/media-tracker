@@ -174,3 +174,46 @@
 .chats-col .convo__time { font-size: calc(11px * var(--app-scale, 1)); }
 :root .convo:hover { background: color-mix(in srgb, var(--panel) 60%, transparent); }
 :root .activity-discover__lists .btn--chip.is-active { background: var(--bright-text); color: var(--bg); border-color: transparent; }
+
+/* PC profile: the photo and its buttons join the PC grid (photo | name, @name, bio, since | buttons). */
+@media (min-width: 1024px) {
+  :root .frame--wide .profile__id { margin-top: calc(var(--pfp) / -2); align-items: start; }
+  :root .frame--wide .profile__hero { display: contents; }
+  :root .frame--wide .profile__hero-actions { grid-column: 3; grid-row: 3; justify-self: end; align-self: start; flex-wrap: nowrap; }
+  :root .frame--wide .profile__photo-actions { grid-column: 3; grid-row: 2; margin-left: 0; justify-content: flex-end; }
+  :root .frame--wide .profile__photo .avatar, :root .frame--wide .profile__photo .avatar img { border-radius: 40px; }
+}
+
+/* PC list: Hide/Show cover viewer and Columns at the end of the sort and filter row (Dan, 2026-12-08). */
+.chip-row__end { margin-left: auto; display: flex; }
+.chip-row__end:empty { display: none; }
+:root .chip-row__end .table-tools { margin: 0; }
+
+/* Activity: the hovered/selected post is a soft rounded tint with room inside, no accent bar at the edge (Dan, 2026-12-08). */
+:root .feed-post { padding-inline: var(--space-5); border-radius: var(--radius-lg); box-shadow: none; }
+:root ul.stack-10:has(> .feed-post) > .feed-post + .feed-post { border-top: 1px solid var(--grid-line); }
+:root ul.stack-10:has(> .feed-post) > .feed-post:hover + .feed-post, :root ul.stack-10:has(> .feed-post) > .feed-post--active + .feed-post { border-top-color: transparent; }
+:root .feed-post--active { box-shadow: none; background: color-mix(in srgb, var(--panel) 70%, transparent); }
+:root .feed-post__actions { margin-left: calc(-1 * var(--space-4)); }
+
+/* PC cover viewer: drag its inner edge to make it wider or narrower (viewerWidth.ts). */
+:root .cover-viewer { width: var(--viewer-w, 340px); }
+.cover-viewer__grip { position: absolute; top: 0; bottom: 0; left: 0; width: 12px; cursor: col-resize; touch-action: none; z-index: 2; }
+.frame--nav-right .cover-viewer__grip { left: auto; right: 0; }
+.cover-viewer__grip::before { content: ''; position: absolute; top: var(--space-8); bottom: var(--space-8); left: 4px; width: 3px; border-radius: 2px; background: transparent; transition: background var(--dur-fast) var(--ease); }
+.cover-viewer__grip:hover::before, .cover-viewer__grip:focus-visible::before, .cover-viewer__grip.is-dragging::before { background: var(--highlight); }
+.cover-viewer__grip:focus-visible { outline: none; }
+
+/* PC list title: bigger, so the header bar doesn't look empty (Dan, 2026-12-08). */
+@media (min-width: 1024px) {
+  :root .frame--wide .list-menu__h1.page-title { font-size: calc(40px * var(--app-scale, 1)); font-weight: 800; letter-spacing: -0.03em; }
+  :root .frame--wide .list-menu__h1 .list-menu__trigger svg { width: 26px; height: 26px; }
+}
+
+/* Phone profile: Back, "Profile" and Share on one line (Dan, 2026-12-08). */
+@media (max-width: 1023px) {
+  :root .profile__banner { flex-direction: row; align-items: center; flex-wrap: wrap; gap: var(--space-2); align-content: flex-start; }
+  :root .profile__banner > .back-btn { margin: 0 0 0 calc(-1 * var(--space-4)); flex: none; }
+  :root .profile__banner > .page-header__row { flex: 1; min-width: 0; }
+  :root .profile__banner > .backdrop { position: absolute; }
+}

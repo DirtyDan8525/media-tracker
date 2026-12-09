@@ -34,3 +34,5 @@ afterEach(() => {
 // Tests start with it hidden; cover viewer tests switch it on (setViewerDismissed(false)).
 import { setViewerDismissed } from '../screens/list/tableKit';
 beforeEach(() => setViewerDismissed(true));
+import { reloadViewerWidth } from '../screens/list/viewerWidth';
+beforeEach(() => { localStorage.removeItem('mt-cover-viewer-w'); reloadViewerWidth(); });

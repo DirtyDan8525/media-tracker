@@ -67,6 +67,9 @@ export function SearchBox({ category, filter, onChange, compact }: Pick<ListFilt
 }
 
 /** The chip row: Sort, then Status (lists with a Status column) and Genre (lists with genres). */
+/** Where the PC table's tools go (the end of the sort and filter row). */
+export const TABLE_TOOLS_SLOT = 'list-table-tools';
+
 export function FilterChips({ category, filter, onChange, genres, tags = [], sort, planned }: ListFiltersProps) {
   const showStatus = listCfg(category).hasStatus && !planned;
   const showGenre = genres.length > 0 || filter.genre !== '';
@@ -74,7 +77,9 @@ export function FilterChips({ category, filter, onChange, genres, tags = [], sor
     ? [{ genre: filter.genre, count: 0 }, ...genres] : genres;
   const showTag = tags.length > 0 || filter.tag !== '';
   const tagList = filter.tag && !tags.some((t) => t.tag.toLowerCase() === filter.tag.toLowerCase()) ? [{ tag: filter.tag, count: 0 }, ...tags] : tags;
-  if (!sort && !showStatus && !showGenre && !showTag) return null;
+  // The table's Hide/Show cover viewer and Columns buttons sit at the end of this row (Dan, 2026-12-08): EntryTable portals them into the slot.
+  const slot = <div id={TABLE_TOOLS_SLOT} className="chip-row__end" />;
+  if (!sort && !showStatus && !showGenre && !showTag) return <div className="chip-row">{slot}</div>;
   return (
     <div className="chip-row">
       {sort}
@@ -99,6 +104,7 @@ export function FilterChips({ category, filter, onChange, genres, tags = [], sor
           {tagList.map((t) => <option key={t.tag} value={t.tag}>{t.count ? `${t.tag} (${t.count})` : t.tag}</option>)}
         </select>
       )}
+      {slot}
     </div>
   );
 }

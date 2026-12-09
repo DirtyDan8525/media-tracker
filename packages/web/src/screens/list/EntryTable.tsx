@@ -1,7 +1,9 @@
 import { STATUSES, airingOf, formatRating, showsProgress, type Entry, type Status } from '@media-tracker/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useMemo, type HTMLAttributes, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useMemo, useState, type HTMLAttributes, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
+import { TABLE_TOOLS_SLOT } from './ListFilters';
 import { effectiveLookupState } from '../../data/entryCache';
 import { SAVE_FAILED, saveEntryChange } from '../../data/entryMutations';
 import { CoverImage } from '../../design/components/CoverImage';
@@ -51,6 +53,9 @@ export interface EntryTableProps extends RowActions {
 
 /** PC list: a table whose rating, status and notes edit in place. Columns resize; a click on a row opens the cover viewer. */
 export function EntryTable({ rows, label, showSeasonAvg, ...actions }: EntryTableProps) {
+  // On the sort and filter row when there is one (FilterChips' slot), else above the table.
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => { setSlot(document.getElementById(TABLE_TOOLS_SLOT)); }, []);
   const first = rows[0];
   const items = useMemo<ViewerItem[]>(() => rows.map((e) => ({
     id: e.id, title: e.title, category: e.category, coverUrl: e.coverUrl, rating: e.rating, status: e.status, creator: e.creator,
@@ -88,9 +93,11 @@ export function EntryTable({ rows, label, showSeasonAvg, ...actions }: EntryTabl
   if (look.link) columns.push({ id: 'link', label: 'Link' });
   columns.push(...extra.filter((c) => c.id !== 'tags'));
   columns.push({ id: 'notes', label: 'Notes' });
+  const toolsEl = <div className="table-tools table-tools--columns"><ShowCoverViewerButton /><ColumnsMenu choices={choices} on={optional.on} onToggle={optional.toggle} /></div>;
+  const tools = slot ? createPortal(toolsEl, slot) : toolsEl;
   return (
     <>
-      <div className="table-tools table-tools--columns"><ShowCoverViewerButton /><ColumnsMenu choices={choices} on={optional.on} onToggle={optional.toggle} /></div>
+      {tools}
       <TableFrame list={first.category} label={label} columns={columns} viewer={viewer}>
         <tbody onKeyDown={onGridKeyDown}>
           {rows.map((e, i) => <TableRow key={e.id} entry={e} index={i} look={look} showSeasonAvg={withAvg} hasProgress={hasProgress} extra={shown} rowProps={viewer.rowProps(e.id)} {...actions} />)}

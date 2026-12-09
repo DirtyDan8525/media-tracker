@@ -146,3 +146,27 @@ describe('cover viewer: Hide / Show button next to Columns (Dan, 2026-12-08)', (
     expect(screen.queryByRole('button', { name: /cover viewer/ })).not.toBeInTheDocument();
   });
 });
+
+describe('cover viewer: resizable (Dan, 2026-12-08)', () => {
+  it('its inner edge drags or nudges it wider and narrower within 320–520 px, saved on this device; double-click resets', async () => {
+    setViewportWidth(1280);
+    setViewerDismissed(false);
+    fakeBackend({ entries: anime() });
+    renderApp('/list/anime');
+    const panel = await screen.findByRole('complementary', { name: 'Frieren, cover viewer' });
+    const grip = within(panel).getByRole('separator', { name: 'Resize cover viewer' });
+    expect(grip).toHaveAttribute('aria-valuenow', '340');
+    grip.focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(grip).toHaveAttribute('aria-valuenow', '356');
+    expect(panel.style.getPropertyValue('--viewer-w')).toBe('356px');
+    expect(localStorage.getItem('mt-cover-viewer-w')).toBe('356');
+    await userEvent.keyboard('{End}');
+    expect(grip).toHaveAttribute('aria-valuenow', '520');
+    await userEvent.keyboard('{Home}');
+    expect(grip).toHaveAttribute('aria-valuenow', '320');
+    await userEvent.dblClick(grip);
+    expect(grip).toHaveAttribute('aria-valuenow', '340');
+    expect(localStorage.getItem('mt-cover-viewer-w')).toBeNull();
+  });
+});

@@ -301,7 +301,7 @@ describe('app shell', () => {
       expect(rows).toEqual([
         'About Media Tracker', 'Home', 'Search', 'Activity', 'Friends', 'Top 5', 'Stats', 'Sharpen my ratings',
         'Anime', 'Movies', 'TV Shows', 'Albums', 'Games', 'Books', 'Manga', 'YouTube',
-        'Reorder lists', 'Settings', 'More / About', 'Collapse side bar', 'Profile, @dan',
+        'Reorder lists', 'Settings', 'More', 'Collapse side bar', 'Profile, @dan',
       ]);
       expect(nav.querySelector('.side-nav__label')).toHaveTextContent('Lists');
       expect(nav.querySelectorAll('.side-nav__divider')).toHaveLength(1);
@@ -356,7 +356,7 @@ describe('app shell', () => {
       renderApp('/list/anime');
       const nav = await sideNav();
       expect(screen.queryByRole('navigation', { name: 'Lists' })).not.toBeInTheDocument();
-      for (const [n, href] of [['Top 5', '/top5'], ['Stats', '/stats'], ['Sharpen my ratings', '/sharpen'], ['Settings', '/settings'], ['More / About', '/more']] as const) {
+      for (const [n, href] of [['Top 5', '/top5'], ['Stats', '/stats'], ['Sharpen my ratings', '/sharpen'], ['Settings', '/settings'], ['More', '/more']] as const) {
         expect(within(nav).getByRole('link', { name: n })).toHaveAttribute('href', href);
       }
     });

@@ -17,6 +17,7 @@ import { useEnabledLists } from '../shell/useLists';
 import { useCurrentList } from '../shell/currentList';
 import { backState } from '../shell/BackButton';
 import { PageHeader } from '../shell/PageHeader';
+import { useIsWide } from '../hooks';
 import { useSessionMe } from '../shell/SessionGate';
 import '../design/search.css';
 import { searchable, useUserSearch } from '../data/social';
@@ -29,6 +30,7 @@ const GROUP_LIMIT = 50;
 
 /** Global search (route /search): people (Add / view profile) plus titles, creators, albums and genres across the lists, or just the current one. */
 export function SearchScreen() {
+  const wide = useIsWide();
   const me = useSessionMe();
   const qc = useQueryClient();
   const save = useSaveSettings({ errorToast: SETTINGS_SAVE_ERROR });
@@ -117,7 +119,8 @@ export function SearchScreen() {
 
   return (
     <div className="screen">
-      <PageHeader title="Search" profile>
+      {/* Phones: the field opens the keyboard, which hides the bottom bar, so Search has its own way out (Dan, 2026-12-08). */}
+      <PageHeader title="Search" profile backTo={wide ? undefined : '/'} backUsesHistory>
         <div className="search-screen__controls">
           <div className="search">
             <label htmlFor="search-q" className="sr-only">Search people and your lists</label>

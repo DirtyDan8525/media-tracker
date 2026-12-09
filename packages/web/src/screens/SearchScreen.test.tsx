@@ -21,6 +21,13 @@ describe('SearchScreen', () => {
     expect(screen.getByRole('searchbox', { name: 'Search people and your lists' })).toHaveFocus();
   });
 
+  it('phone: a Back button leaves Search, since the keyboard hides the bottom bar (Dan, 2026-12-08)', async () => {
+    fakeBackend({ entries: sample() });
+    const { router } = renderApp('/search');
+    await userEvent.click(await screen.findByRole('button', { name: /^Back/ }));
+    await waitFor(() => expect(router.state.location.pathname).not.toBe('/search'));
+  });
+
   it('typing a username shows People with Add and a link to their profile', async () => {
     const { calls } = fakeBackend({
       entries: sample(),

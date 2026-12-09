@@ -38,7 +38,7 @@ function Row({ to, icon, children, count = 0, countLabel, collapsed = false, onC
 /**
  * PC side nav (PCNav board, 2026-11-17), `nav "Main"`: the logo + app name, Home, Search, Activity, Friends (one row like the
  * phone's tab; its badge is unread messages + requests, and Messages opens from the Friends page), Top 5, Stats, Sharpen my ratings; a divider; the Lists group (every enabled list in the admin's order with
- * its cached count); a divider; Settings, More / About and your profile at the bottom. Rows of features the admin switched off
+ * its cached count); a divider; Settings, More and your profile at the bottom. Rows of features the admin switched off
  * (AD2) are left out. A "Collapse" row at the bottom folds it to a 72 px icon rail (`collapsed`; Dan, 2026-11-18); the brand keeps the whole header. A drag handle on the inner edge resizes it (200 to 360 px), and "Reorder lists" above Settings opens your own list order.
  */
 export function SideNav({ lists, counts, activityCount = 0, messagesCount = 0, friendsCount = 0, showActivity = true, showMessages = true, showFriends = true, showSharpen = true, me, collapsed = false, onToggleCollapsed, side = 'left', width = null, onWidthChange, onWidthReset }: {
@@ -152,7 +152,7 @@ export function SideNav({ lists, counts, activityCount = 0, messagesCount = 0, f
           </button>
         )}
         <Row to="/settings" icon="settings" {...rowProps}>Settings</Row>
-        <Row to="/more" icon="more" {...rowProps}>More / About</Row>
+        <Row to="/more" icon="more" {...rowProps}>More</Row>
         {onToggleCollapsed && (
           <button type="button" className={`side-nav__link side-nav__button side-nav__collapse${collapsed ? ' side-nav__link--rail' : ''}`}
             aria-label={toggleLabel} title={toggleLabel} aria-expanded={!collapsed} onClick={onToggleCollapsed}>

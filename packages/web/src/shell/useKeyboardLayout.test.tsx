@@ -30,4 +30,24 @@ describe('useKeyboardLayout (phone keyboard, 2026-11-20)', () => {
     expect(isTextField(getByLabelText('c'))).toBe(false);
     expect(isTextField(getByLabelText('t'))).toBe(true);
   });
+
+  it('a field that keeps focus after the keyboard closes (Android back) brings the bar and Add bubble back (Dan, 2026-12-08)', () => {
+    coarse(true);
+    const listeners: Record<string, () => void> = {};
+    const vv = { height: 800, offsetTop: 0, addEventListener: (t: string, f: () => void) => { listeners[t] = f; }, removeEventListener: vi.fn() };
+    Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
+    const root = document.documentElement;
+    const { getByLabelText, unmount } = render(<Probe />);
+    expect(root.style.getPropertyValue('--full-h')).toBe('800px');
+    getByLabelText('t').focus();
+    expect(root.classList.contains('kbd-open')).toBe(false); // focused, keyboard not up yet
+    vv.height = 450; listeners.resize!();
+    expect(root.classList.contains('kbd-open')).toBe(true);
+    expect(root.style.getPropertyValue('--full-h')).toBe('800px'); // the full height doesn't shrink with the keyboard
+    vv.height = 800; listeners.resize!(); // keyboard closed, the field still focused
+    expect(root.classList.contains('kbd-open')).toBe(false);
+    unmount();
+    Object.defineProperty(window, 'visualViewport', { value: undefined, configurable: true });
+  });
 });

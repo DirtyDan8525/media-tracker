@@ -339,3 +339,18 @@ html.kbd-open .frame--phone:has(.search-page) .bottom-tabs {
   /* Stays at the bottom of the full page, behind the keyboard (Dan, 2026-12-08): placed from the no-keyboard height. */
   top: calc(var(--full-h, 100lvh) - (var(--bottom-tabs-h) - var(--space-6)) - var(--space-6) - env(safe-area-inset-bottom));
 }
+
+/* Phone Search: Back sits beside the title on the same line, so the title and profile stay where they are on other screens (Dan, 2026-12-08). */
+@media (max-width: 1023px) {
+  :root .search-header { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: var(--space-2); }
+  :root .search-header > .back-btn { margin: 0 0 0 calc(-1 * var(--space-6)); flex: none; }
+  :root .search-header > .page-header__row { flex: 1; min-width: 0; }
+  :root .search-header > :not(.back-btn):not(.page-header__row):not(.backdrop) { flex-basis: 100%; }
+}
+/* Phone profile photo: bigger, filling the room up to the buttons (Dan, 2026-12-08). */
+@media (max-width: 1023px) {
+  :root .profile__id { column-gap: var(--space-5); }
+  :root .profile__photo .avatar { width: 128px !important; height: 128px !important; border-radius: 36px; }
+  :root .profile__photo .avatar img { border-radius: 32px; }
+  :root .profile__id { margin-top: -64px; }
+}

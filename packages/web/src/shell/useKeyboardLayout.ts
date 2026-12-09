@@ -22,26 +22,37 @@ export function useKeyboardLayout(): void {
   useEffect(() => {
     const root = document.documentElement;
     const coarse = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    const vv = window.visualViewport;
     // The page's height with no keyboard up (`--full-h`): what stays put behind the keyboard (the Search screen's bottom bar) is
     // placed with it, so it doesn't ride up when the keyboard shrinks the page (Dan, 2026-12-08).
-    const setFull = () => { if (!root.classList.contains('kbd-open')) root.style.setProperty('--full-h', `${window.innerHeight}px`); };
+    let full = window.innerHeight;
+    const setFull = (h: number) => { full = h; root.style.setProperty('--full-h', `${h}px`); };
+    // Is the keyboard actually up? A field can keep focus after the keyboard is closed (Android's back gesture), and then the bar
+    // and the Add bubble must come back (Dan, 2026-12-08). Without visualViewport, focus is all we have.
+    const keyboardUp = () => (vv ? vv.height < full * 0.8 : true);
     const sync = () => {
-      const open = coarse() && isTextField(document.activeElement);
-      if (open && !root.classList.contains('kbd-open')) setFull();
+      const focused = coarse() && isTextField(document.activeElement);
+      const open = focused && keyboardUp();
+      // With no field focused, the visible height is the full height (it changes on rotation and browser bars). While a field
+      // has focus the keyboard may be sliding in, so the full height only ever grows then.
+      if (vv) {
+        const h = Math.max(window.innerHeight, Math.round(vv.height));
+        if (!focused) setFull(h);
+        else if (h > full) setFull(h);
+      }
       root.classList.toggle('kbd-open', open);
-      if (!open) setFull();
     };
     const onFocusOut = () => { window.setTimeout(sync, 0); }; // focus may move to another field
     document.addEventListener('focusin', sync);
     document.addEventListener('focusout', onFocusOut);
 
-    const vv = window.visualViewport;
     const setVv = () => {
-      setFull();
       if (!vv) return;
       root.style.setProperty('--vv-h', `${Math.round(vv.height)}px`);
       root.style.setProperty('--vv-top', `${Math.round(vv.offsetTop)}px`);
+      sync(); // the keyboard opening or closing resizes the visual viewport
     };
+    setFull(full);
     setVv();
     vv?.addEventListener('resize', setVv);
     vv?.addEventListener('scroll', setVv);

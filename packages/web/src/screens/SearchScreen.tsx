@@ -120,7 +120,7 @@ export function SearchScreen() {
   return (
     <div className="screen">
       {/* Phones: the field opens the keyboard, which hides the bottom bar, so Search has its own way out (Dan, 2026-12-08). */}
-      <PageHeader title="Search" profile backTo={wide ? undefined : '/'} backUsesHistory>
+      <PageHeader title="Search" profile className="search-header" backTo={wide ? undefined : '/'} backUsesHistory>
         <div className="search-screen__controls">
           <div className="search">
             <label htmlFor="search-q" className="sr-only">Search people and your lists</label>

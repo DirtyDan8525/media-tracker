@@ -68,6 +68,14 @@ function ListEditor({ list }: { list?: CustomList }) {
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const set = <K extends keyof CustomListInput>(k: K, value: CustomListInput[K]) => { setV((p) => ({ ...p, [k]: value })); setError(null); };
+  // With statuses, the plan word follows the status words until you type your own (that turns hasPlan on).
+  const familyWord = v.statusWords;
+  const planWord = v.hasStatus && !v.hasPlan ? familyWord : v.planVerb;
+  const setPlanWord = (w: string) => {
+    if (v.hasStatus) setV((p) => ({ ...p, hasPlan: w.trim().toLowerCase() !== familyWord, planVerb: w }));
+    else set('planVerb', w);
+    setError(null);
+  };
   const ids = { name: useId(), noun: useId(), nounHint: useId(), icon: useId(), iconHint: useId(), second: useId(), err: useId(), planVerb: useId(), planHint: useId() };
 
   const body: CustomListInput = { ...v, creatorLabel: second ? (v.creatorLabel ?? '').trim() || null : null };
@@ -158,14 +166,15 @@ function ListEditor({ list }: { list?: CustomList }) {
                   ))}
                 </div>
               )}
-              {/* Without statuses, a list can still have its "Plan to …" list, in your own words (Dan, 2026-12-09). */}
+              {/* Every list can have a "Plan to …" list, in your own words (Dan, 2026-12-09). With statuses it always has one
+                  (its words follow the status words unless you type your own); without, you switch it on. */}
               {!v.hasStatus && check('hasPlan', 'Plan to … list', '(things you want to get to)')}
-              {!v.hasStatus && v.hasPlan && (
+              {(v.hasStatus || v.hasPlan) && (
                 <span className="list-editor__second-name">
                   <label htmlFor={ids.planVerb}>Plan to</label>
-                  <input id={ids.planVerb} className="input" value={v.planVerb} maxLength={PLAN_VERB_MAX} autoComplete="off"
-                    placeholder="try" aria-describedby={ids.planHint} onChange={(e) => set('planVerb', e.target.value)} />
-                  <span id={ids.planHint} className="field-hint">Like try, eat, drink or visit: “Plan to {v.planVerb.trim() || 'try'}”.</span>
+                  <input id={ids.planVerb} className="input" value={planWord} maxLength={PLAN_VERB_MAX} autoComplete="off"
+                    placeholder="try" aria-describedby={ids.planHint} onChange={(e) => setPlanWord(e.target.value)} />
+                  <span id={ids.planHint} className="field-hint">Like watch, try, eat, drink or visit: “Plan to {planWord.trim() || 'try'}”.</span>
                 </span>
               )}
             </div>

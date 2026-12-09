@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STATUSES, statusLabel, statusSentence, type Category } from '../src';
+import { STATUSES, statusLabel, statusSentence, type Category, type CustomList } from '../src';
 
 describe('statusLabel', () => {
   it('leaves anime and tv wording as stored', () => {
@@ -64,5 +64,23 @@ describe('statusSentence', () => {
     expect(line('Rewatching', 'games')).toBe('is replaying X');
     expect(line('Rewatching', 'games', true)).toBe('are replaying X');
     expect(line('On Hold', 'anime')).toBe('put X on hold');
+  });
+});
+
+describe('custom lists: Plan to … in their own words (Dan, 2026-12-09)', () => {
+  const list = (over: Partial<CustomList>): CustomList => ({
+    id: 'abc12345', key: 'c_abc12345', name: 'Restaurants', noun: 'restaurant', icon: '', creatorLabel: null, hasStatus: true, statusWords: 'try',
+    hasPlan: false, planVerb: 'try', showTags: true, showYear: false, showGenres: false, showProgress: false, showLink: false,
+    searchSource: null, createdAt: '', ...over,
+  });
+  it('with statuses: the status words until the list names its own ("Plan to eat"), other statuses unchanged', () => {
+    expect(statusLabel('Plan to watch', 'c_abc12345', [list({})])).toBe('Want to try');
+    const own = [list({ hasPlan: true, planVerb: 'eat' })];
+    expect(statusLabel('Plan to watch', 'c_abc12345', own)).toBe('Plan to eat');
+    expect(statusLabel('Watching / In Progress', 'c_abc12345', own)).toBe('Trying');
+    expect(statusSentence('Plan to watch', 'c_abc12345', false, own)).toEqual({ verb: 'wants to eat', suffix: '' });
+  });
+  it('without statuses: only Plan to …, when switched on', () => {
+    expect(statusLabel('Plan to watch', 'c_abc12345', [list({ hasStatus: false, hasPlan: true, planVerb: 'drink' })])).toBe('Plan to drink');
   });
 });

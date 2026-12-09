@@ -31,6 +31,9 @@ export function statusLabel(status: Status, category: Category, lists?: Iterable
   // A list with only a "Plan to …" list (Albums, Songs, a custom list without statuses): its own verb (Dan, 2026-12-09).
   const only = planOnlyVerb(category, lists);
   if (only !== null) return status === 'Plan to watch' ? `Plan to ${only}` : status;
+  // A custom list with statuses and its own plan words ("Plan to eat"; Dan, 2026-12-09).
+  const own = ownPlanVerb(category, lists);
+  if (own !== null && status === 'Plan to watch') return `Plan to ${own}`;
   const v = isBuiltinCategory(category) ? VERBS[category] : WORDS[customListOf(category, lists)?.statusWords ?? 'watch'];
   if (!v) return status;
   switch (status) {
@@ -48,6 +51,16 @@ export function planOnlyVerb(category: Category, lists?: Iterable<CustomList> | 
   const l = customListOf(category, lists);
   return l && !l.hasStatus && l.hasPlan ? l.planVerb || 'try' : null;
 }
+
+/** A custom list with statuses whose "Plan to …" has its own verb (hasPlan on a list with statuses), else null. */
+export function ownPlanVerb(category: Category, lists?: Iterable<CustomList> | ReadonlyMap<string, CustomList>): string | null {
+  if (isBuiltinCategory(category)) return null;
+  const l = customListOf(category, lists);
+  return l && l.hasStatus && l.hasPlan && l.planVerb ? l.planVerb : null;
+}
+
+/** The verb a custom list's status words give "Plan to …" ("Want to try" → "try"). */
+export const familyPlanVerb = (w: StatusWords): string => w;
 
 /** The words of a feed line around the title: "<who> <verb> <title><suffix>". */
 export interface StatusSentence { verb: string; suffix: string }
@@ -69,7 +82,7 @@ export function statusSentence(
   own: boolean,
   lists?: Iterable<CustomList> | ReadonlyMap<string, CustomList>,
 ): StatusSentence {
-  const only = planOnlyVerb(category, lists);
+  const only = planOnlyVerb(category, lists) ?? ownPlanVerb(category, lists);
   if (only !== null && status === 'Plan to watch') return { verb: `${own ? 'want' : 'wants'} to ${only}${only === 'listen' ? ' to' : ''}`, suffix: '' };
   const f = familyOf(category, lists);
   switch (status) {

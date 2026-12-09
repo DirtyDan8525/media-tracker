@@ -36,14 +36,14 @@ describe('ActivityScreen', () => {
     expect(screen.getByRole('link', { name: 'Steins;Gate' })).toHaveAttribute('href', '/entry/e-Steins;Gate');
   });
 
-  it('shows a merged rating and status as "You rated Frieren 9.5 · marked Completed"', async () => {
+  it('shows a merged rating and status as "You rated Frieren 9.5 · finished" (was "· marked Completed")', async () => {
     fakeBackend({ extra: { 'GET /api/activity': { body: page([
       item({ type: 'status', title: 'Frieren', payload: { from: 'Watching / In Progress', to: 'Completed' }, createdAt: ago(1), postId: 'p-frieren' }),
       item({ type: 'rated', title: 'Frieren', payload: { from: null, to: 9.5 }, createdAt: ago(3), id: 'p-frieren', postId: 'p-frieren' }),
     ]) } } });
     renderApp('/activity');
     const row = (await screen.findByRole('link', { name: 'Frieren' })).closest('li')!;
-    expect(row).toHaveTextContent('You rated Frieren 9.5 · marked Completed');
+    expect(row).toHaveTextContent('You rated Frieren 9.5 · finished');
     expect(screen.getAllByRole('listitem').filter((li) => li.textContent?.includes('Frieren'))).toHaveLength(1);
   });
 
@@ -579,6 +579,18 @@ describe('ActivityScreen: everyone and deleting posts', () => {
       item({ type: 'rated', title: 'Frieren', creator: 'Madhouse', note: 'Gorgeous soundtrack, full text here', payload: { from: null, to: 9 }, status: undefined } as never),
       item({ type: 'rated', title: 'Bleach', payload: { from: null, to: 7 } }),
     ]);
+
+    it('PC: the same person\'s next post sits under the first without the photo and name (still read out); phones show every post in full', async () => {
+      setViewportWidth(1280);
+      fakeBackend({ extra: { 'GET /api/activity': { body: feed() } } });
+      renderApp('/activity');
+      await screen.findByRole('link', { name: 'Bleach' });
+      const posts = [...document.querySelectorAll('li.feed-post')];
+      expect(posts).toHaveLength(2);
+      expect(posts[0]).not.toHaveClass('feed-post--cont');
+      expect(posts[1]).toHaveClass('feed-post--cont');
+      expect(posts[1]!.querySelector('.activity-line__who')).toBeInTheDocument(); // the name is still there for screen readers
+    });
 
     it('PC: the panel is resizable by its inner edge (320-640 px), saved on this device (Dan, 2026-12-08)', async () => {
       setViewportWidth(1280);

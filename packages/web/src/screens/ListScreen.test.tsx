@@ -602,7 +602,9 @@ describe('search and filters', () => {
     expect(titles()).toEqual(['Bleach']);
     expect(screen.getByRole('searchbox', { name: 'Search Anime' })).toHaveValue('bleach');
     expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: 'Plan to watch' })).toHaveAttribute('aria-checked', 'false');
+    // 2026-12 look: All / Watching / Plan to watch quick chips instead of the switch.
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Plan to watch' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByText('1 of 3 titles')).toBeInTheDocument();
   });
 
@@ -773,5 +775,27 @@ describe('search and filters', () => {
     await userEvent.keyboard('/');
     expect(box).not.toHaveFocus();
     setViewportWidth(390);
+  });
+});
+
+describe('phone quick chips (2026-12 look)', () => {
+  it('Watching filters to Watching (no extra chip), Plan to watch opens the plan view, All clears both', async () => {
+    fakeBackend({ entries: [
+      makeEntry({ id: 'a', title: 'Frieren', status: 'Completed', rating: 9 }),
+      makeEntry({ id: 'b', title: 'Dungeon Meshi', status: 'Watching / In Progress' }),
+      makeEntry({ id: 'c', title: 'Oshi no Ko', status: 'Plan to watch', planOrder: 1 }),
+    ] });
+    renderApp('/list/anime');
+    await screen.findByText('Frieren');
+    await userEvent.click(screen.getByRole('button', { name: 'Watching' }));
+    expect(titles()).toEqual(['Dungeon Meshi']);
+    expect(screen.getByRole('button', { name: 'Watching' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: /Remove filter/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Plan to watch' }));
+    expect(await screen.findByText('Oshi no Ko')).toBeInTheDocument();
+    expect(screen.queryByText('Dungeon Meshi')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(await screen.findByText('Frieren')).toBeInTheDocument();
+    expect(screen.getByText('Dungeon Meshi')).toBeInTheDocument();
   });
 });

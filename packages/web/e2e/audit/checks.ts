@@ -173,8 +173,12 @@ export function layoutChecks(opts: CheckOptions): Finding[] {
   /** A link inside running text (WCAG 2.5.8's inline exception). */
   const inlineInText = (el: Element) => {
     if (getComputedStyle(el).display !== 'inline') return false;
-    const p = el.parentElement;
-    return !!p && [...p.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() !== '');
+    // Through inline wrappers that hold only the link (the Activity name's span): the running text may be a level up.
+    for (let p = el.parentElement, i = 0; p && i < 3; p = p.parentElement, i++) {
+      if ([...p.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() !== '')) return true;
+      if (getComputedStyle(p).display !== 'inline') return false;
+    }
+    return false;
   };
 
   // 3. Phone: interactive elements under the bottom bar, the floating bubbles or a fixed/sticky header at the scroll's end

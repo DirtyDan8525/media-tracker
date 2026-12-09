@@ -30,7 +30,7 @@ import { InstallBanner } from './onboarding/InstallBanner';
 import { EntryCards } from './list/EntryCards';
 import { EntryTable } from './list/EntryTable';
 import { PlanList } from './list/PlanList';
-import { ActiveChips, activeFilters, FilterBar, FilterChips, FilterSheet, PlanSwitch, planLabel, SearchBox } from './list/ListFilters';
+import { ActiveChips, activeFilters, FilterBar, FilterChips, FilterSheet, PlanSwitch, planLabel, QuickChips, SearchBox, WATCHING } from './list/ListFilters';
 import { useDuplicateConfirm } from './list/DuplicateConfirm';
 import { addNoun, listCfg, listLabel, listName, useListRegistry } from '../lists/registry';
 
@@ -147,7 +147,8 @@ function ListBody({ category }: { category: Category }) {
   );
   const rated = rows.filter((e) => e.rating !== null);
   const average = rated.length ? rated.reduce((s, e) => s + (e.rating as number), 0) / rated.length : null;
-  const chips = activeFilters(category, filter, planned);
+  // On phones the Watching quick chip already shows that filter, so it isn't repeated as a removable chip.
+  const chips = activeFilters(category, filter, planned).filter((c) => wide || !(c.key === 'status' && filter.status === WATCHING));
   const removeChip = (key: 'status' | 'genre' | 'tag') => changeFilter(key === 'status' ? { status: '' } : key === 'tag' ? { tag: '' } : { genre: '' });
   const sub = !data
     ? undefined
@@ -239,8 +240,14 @@ function ListBody({ category }: { category: Category }) {
           <>
             <FilterBar
               category={category} filter={filter} onChange={changeFilter} count={chips.length}
-              onOpenFilters={() => setFiltersOpen(true)} planSwitch={planSwitch}
+              onOpenFilters={() => setFiltersOpen(true)} planSwitch={null}
             />
+            {hasStatus && (
+              <QuickChips category={category} filter={filter} planned={planned}
+                onAll={() => { setPlanned(false); changeFilter({ status: '' }); }}
+                onWatching={() => { setPlanned(false); changeFilter({ status: WATCHING }); }}
+                onPlan={() => setPlanned(!planned)} />
+            )}
             <ActiveChips chips={chips} onRemove={removeChip} />
           </>
         )}

@@ -30,7 +30,7 @@ import { dayLabel, matchesSearch, timeAgo, type ActivityFilter } from './activit
 import '../design/activity.css';
 import '../design/feed.css';
 import '../design/list-menu.css';
-import { listCfg, listLabel, listName, statusPhrase, statusText } from '../lists/registry';
+import { listCfg, listLabel, listName, statusPhrase } from '../lists/registry';
 import { LIST_ORDER } from '../nav';
 
 const ALL_FILTERS: readonly { value: ActivityFilter; label: string }[] = [
@@ -231,11 +231,12 @@ export function ActivityScreen() {
           <section key={d.label} aria-labelledby={`activity-day-${i}`} className="activity__day">
             <h2 id={`activity-day-${i}`} className="activity__day-title">{d.label}</h2>
             <ul className="stack-10 plain-list">
-              {d.lines.map((line) => (<Fragment key={line.key}>
+              {d.lines.map((line, i) => (<Fragment key={line.key}>
                 {dividerAt === line.key && (
                   <li className="activity__seen" role="separator" aria-label="Earlier: seen on your last visit"><span>Seen before</span></li>
                 )}
                 <FeedPost line={line} now={now} social={social[line.key] ?? NO_SOCIAL}
+                  cont={wide && i > 0 && d.lines[i - 1]!.userId === line.userId && dividerAt !== line.key}
                   who={line.userId === me.id ? null : users[line.userId] ?? { id: line.userId, username: 'friend', displayName: 'A friend', avatarAt: null }}
                   friend={friends.has(line.userId)} features={features} admin={me.isAdmin} onComments={() => setCommenting({ activityId: line.key, entryId: line.entryId })}
                   onOpen={!wide && !selecting ? () => setOpened(line.key) : null}
@@ -348,8 +349,10 @@ export function ActivityScreen() {
 }
 
 /** One post (FeedV2.wf): avatar, the line with name and time, rating badge + reaction chips, the cover; React and Comment under it. `who` is null for your own. */
-function FeedPost({ line, now, social, who, friend, features, admin, select, panel, onOpen, onComments, onDelete }: {
+function FeedPost({ line, now, social, who, friend, features, admin, select, panel, onOpen, onComments, onDelete, cont = false }: {
   line: ActivityLine; now: Date; social: PostSocial; who: PublicUser | null; friend: boolean;
+  /** PC: the same person's post right after another of theirs, shown under it Discord-style, without the photo and name again. */
+  cont?: boolean;
   features: Features;
   /** The admin may delete anyone's post (AD7). */
   admin: boolean;
@@ -366,7 +369,7 @@ function FeedPost({ line, now, social, who, friend, features, admin, select, pan
   const n = social.comments;
   const toggle = (emoji: Reaction) => react.mutate({ target, emoji });
   return (
-    <li className={panel?.active ? 'feed-post feed-post--active' : 'feed-post'}
+    <li className={['feed-post', panel?.active && 'feed-post--active', cont && 'feed-post--cont'].filter(Boolean).join(' ')}
       {...(panel ? {
         onPointerEnter: (e: PointerEvent<HTMLLIElement>) => { if (e.pointerType === 'mouse') panel.hover(true); },
         onPointerLeave: () => panel.hover(false),
@@ -428,18 +431,21 @@ function ActivityRow({ line, now, who, friend, children }: { line: ActivityLine;
   ) : (
     <strong className="activity-line__title">{line.title}</strong>
   );
-  const name = own ? <strong>You</strong> : <Link className="activity-line__name" to={`/u/${who.username}`}>{nameOf(who)}</Link>;
+  const name = <span className="activity-line__who">{own ? <strong>You</strong> : <Link className="activity-line__name" to={`/u/${who.username}`}>{nameOf(who)}</Link>}</span>;
   // Songs and albums: the artist follows the title ("Blinding Lights · The Weeknd"); other lists get a muted line of their own.
   const music = line.category === 'songs' || line.category === 'albums';
   const by = music && line.creator ? <span className="activity-line__by"> · {line.creator}</span> : null;
-  const status = line.status ? statusText(line.status.to as Status, line.category) : null;
+  // A status merged into an add or a rating, in the same words as a status post: "· finished", "· started", "· wants to watch"
+  // (Dan, 2026-12-09; was "· marked Completed").
+  const sw = line.status ? statusPhrase(line.status.to as Status, line.category, own) : null;
+  const status = sw ? `${sw.verb}${sw.suffix}` : null;
   let sentence: ReactNode;
   if (line.added) {
     sentence = (
       <>
         {name} added {title}{by} to {listLabel(line.category)}
         {line.rating && ` · rated ${formatRating(line.rating.to)}`}
-        {status && ` · marked ${status}`}
+        {status && ` · ${status}`}
       </>
     );
   } else if (line.rating) {
@@ -448,7 +454,7 @@ function ActivityRow({ line, now, who, friend, children }: { line: ActivityLine;
       <>
         {name} {from === null ? 'rated' : 're-rated'} {title}{by}{' '}
         {from === null ? formatRating(to) : `${formatRating(from)} → ${formatRating(to)}`}
-        {status && ` · marked ${status}`}
+        {status && ` · ${status}`}
       </>
     );
   } else {

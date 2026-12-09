@@ -86,7 +86,7 @@ describe('compact filters (phone)', () => {
     fakeBackend({ entries: [makeEntry({ category: 'games', title: 'Celeste', status: 'Plan to watch', planOrder: 1 })] });
     renderApp('/list/games');
     await screen.findByText('Celeste');
-    expect(screen.getByRole('switch', { name: 'Plan to play' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Plan to play' })).toBeInTheDocument();
   });
 });
 
@@ -100,8 +100,8 @@ describe('Plan to watch view', () => {
     rows();
     renderApp('/list/anime');
     await screen.findByText('Frieren');
-    await userEvent.click(screen.getByRole('switch', { name: 'Plan to watch' }));
-    expect(screen.getByRole('switch', { name: 'Plan to watch' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Plan to watch' }));
+    expect(screen.getByRole('button', { name: 'Plan to watch' })).toHaveAttribute('aria-pressed', 'true');
     expect(titles()).toEqual(['Dungeon Meshi', 'Vinland Saga S2', 'Kaiju No. 8', 'Placed Later']);
     expect(screen.getByText('4 planned · your watch order')).toBeInTheDocument();
     const items = within(screen.getByRole('list', { name: 'Anime list' })).getAllByRole('listitem');
@@ -112,7 +112,7 @@ describe('Plan to watch view', () => {
     expect(screen.queryByText(/^\d+\.\d$/)).not.toBeInTheDocument(); // no rating badges
     expect(screen.getByRole('button', { name: 'Reorder Dungeon Meshi' })).toBeInTheDocument();
     // off again: everything, sorted as before
-    await userEvent.click(screen.getByRole('switch', { name: 'Plan to watch' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Plan to watch' }));
     expect(titles()).toHaveLength(5);
     expect(titles()[0]).toBe('Frieren');
   });
@@ -121,12 +121,12 @@ describe('Plan to watch view', () => {
     rows();
     const first = renderApp('/list/anime');
     await screen.findByText('Frieren');
-    await userEvent.click(screen.getByRole('switch', { name: 'Plan to watch' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Plan to watch' }));
     expect(localStorage.getItem('mt:plan-view:anime')).toBe('1');
     first.unmount();
     renderApp('/list/anime');
     await screen.findByText('Dungeon Meshi');
-    expect(screen.getByRole('switch', { name: 'Plan to watch' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('button', { name: 'Plan to watch' })).toHaveAttribute('aria-pressed', 'true');
     expect(titles()).not.toContain('Frieren');
   });
 
@@ -137,7 +137,7 @@ describe('Plan to watch view', () => {
     try {
       renderApp('/list/anime');
       await screen.findByText('Frieren');
-      await userEvent.click(screen.getByRole('switch', { name: 'Plan to watch' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Plan to watch' }));
       expect(titles()).toHaveLength(4);
     } finally {
       Storage.prototype.setItem = orig;
@@ -148,7 +148,7 @@ describe('Plan to watch view', () => {
     fakeBackend({ entries: [done('Frieren', 9)] });
     renderApp('/list/anime');
     await screen.findByText('Frieren');
-    await userEvent.click(screen.getByRole('switch', { name: 'Plan to watch' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Plan to watch' }));
     expect(screen.getByText('Nothing planned yet')).toBeInTheDocument();
   });
 
@@ -156,7 +156,7 @@ describe('Plan to watch view', () => {
     rows();
     renderApp('/list/anime');
     await screen.findByText('Frieren');
-    await userEvent.click(screen.getByRole('switch', { name: 'Plan to watch' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Plan to watch' }));
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
     const sheet = await screen.findByRole('dialog', { name: 'Filters' });
     expect(within(sheet).getByText('Genres')).toBeInTheDocument();
@@ -170,7 +170,7 @@ describe('Plan to watch view', () => {
       const backend = rows();
       renderApp('/list/anime');
       await screen.findByText('Frieren');
-      await userEvent.click(screen.getByRole('switch', { name: 'Plan to watch' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Plan to watch' }));
       return backend;
     };
 
@@ -244,7 +244,7 @@ describe('Plan to watch view', () => {
       void backend;
       renderApp('/list/anime');
       await screen.findByText('One');
-      await userEvent.click(screen.getByRole('switch', { name: 'Plan to watch' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Plan to watch' }));
       await userEvent.click(screen.getByRole('button', { name: 'More actions for One' }));
       await userEvent.click(screen.getByRole('menuitem', { name: 'Move down' }));
       expect(await screen.findByText("Couldn't save the new order")).toBeInTheDocument();

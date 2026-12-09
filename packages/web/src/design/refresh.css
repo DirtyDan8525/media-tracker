@@ -354,3 +354,35 @@ html.kbd-open .frame--phone:has(.search-page) .bottom-tabs {
   :root .profile__photo .avatar img { border-radius: 32px; }
   :root .profile__id { margin-top: -64px; }
 }
+
+/* Phone list: All / Watching / Plan to watch quick chips (2026-12 mockup). */
+.quick-chips { display: flex; gap: var(--space-4); overflow-x: auto; scrollbar-width: none; padding: var(--space-2) 0; }
+.quick-chips::-webkit-scrollbar { display: none; }
+:root .quick-chip { flex: none; border-radius: 18px; padding: 0 var(--space-7); background: var(--card); color: var(--text); font-weight: 500; }
+:root .quick-chip.is-active { background: var(--bright-text); color: var(--bg); font-weight: 700; }
+
+/* ---------- PC Activity: posts grouped by person; React / Comment on hover (2026-12 mockup) ---------- */
+@media (min-width: 1024px) {
+  /* The same person again: no photo or name (screen readers still hear the name), tucked under the post above. */
+  :root .frame--wide .feed-post--cont { padding-top: var(--space-2); }
+  :root .frame--wide ul.stack-10:has(> .feed-post) > .feed-post--cont { border-top-color: transparent; }
+  :root .frame--wide .feed-post--cont .activity-line__avatar { visibility: hidden; height: 0; }
+  :root .frame--wide .feed-post--cont .activity-line__who {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  /* React / Comment / ⋯ float at the top right while the post is hovered, focused or open in the panel. */
+  :root .frame--wide .feed-post { position: relative; }
+  :root .frame--wide .feed-post__actions {
+    position: absolute; top: var(--space-3); right: var(--space-5); margin: 0; gap: 0; padding: 2px;
+    background: var(--panel); border-radius: var(--radius-md); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease);
+  }
+  :root .frame--wide .feed-post:hover .feed-post__actions, :root .frame--wide .feed-post:focus-within .feed-post__actions,
+  :root .frame--wide .feed-post--active .feed-post__actions { opacity: 1; pointer-events: auto; }
+  :root .frame--wide .feed-post__actions .btn { min-height: 36px; padding: 0 var(--space-5); }
+}
+/* The current tab's word in bright text (the theme colour on its tinted pill was too faint on light themes); the icon keeps the colour. */
+@media (max-width: 1023px) {
+  :root .bottom-tabs__item[aria-current='page'], :root .bottom-tabs__item.active { color: var(--bright-text); }
+  :root .bottom-tabs__item[aria-current='page'] svg, :root .bottom-tabs__item.active svg { color: var(--highlight); }
+}

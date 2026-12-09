@@ -61,7 +61,7 @@ describe('status wording on the phone Filters sheet', () => {
     fakeBackend({ entries: [makeEntry({ category, title: 'Alpha', status: 'Plan to watch' })] });
     renderApp(`/list/${category}`);
     await screen.findByText('Alpha');
-    expect(screen.getByRole('switch', { name: plan })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: plan })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
     const sheet = await screen.findByRole('dialog', { name: 'Filters' });
     expect(within(sheet).getByRole('button', { name: active })).toBeInTheDocument();

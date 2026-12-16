@@ -41,6 +41,14 @@ export function MoreScreen() {
               <span className="group__row-start"><span className="tile-icon"><Icon name="stats" size={18} /></span>Stats</span>
               <span className="group__chev"><Icon name="chevron" size={18} /></span>
             </Link>
+            <Link to="/calendar" className="group__row">
+              <span className="group__row-start"><span className="tile-icon"><Icon name="calendar" size={18} /></span>Release calendar</span>
+              <span className="group__chev"><Icon name="chevron" size={18} /></span>
+            </Link>
+            <Link to="/pick" className="group__row">
+              <span className="group__row-start"><span className="tile-icon"><Icon name="dice" size={18} /></span>Pick for us</span>
+              <span className="group__chev"><Icon name="chevron" size={18} /></span>
+            </Link>
           </div>
         </section>
         {features.customLists && (

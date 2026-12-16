@@ -116,8 +116,9 @@ describe('Settings > Notifications', () => {
     for (const name of ['Messages', 'Friend requests', 'Comments on your posts', 'Reactions to your posts']) {
       expect(await s.findByRole('switch', { name })).toBeChecked();
     }
+    expect(s.getByRole('switch', { name: 'New episodes of anime you’re watching' })).not.toBeChecked();
     expect(s.queryByRole('switch', { name: 'New sign-ups waiting' })).not.toBeInTheDocument();
-    expect(s.getAllByRole('switch')).toHaveLength(5); // the device switch + 4 kinds
+    expect(s.getAllByRole('switch')).toHaveLength(6); // the device switch + 5 kinds (episodes since 2026-12-16)
     await userEvent.click(s.getByRole('switch', { name: 'Reactions to your posts' }));
     expect(s.getByRole('switch', { name: 'Reactions to your posts' })).not.toBeChecked();
     await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ settings: { notify: { reactions: false } } }));

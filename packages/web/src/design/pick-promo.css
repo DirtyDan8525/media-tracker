@@ -1,0 +1,32 @@
+/* Pick for us way in (Dan, 2026-12-16): theme-tinted, with a dice tile. */
+.pick-promo {
+  display: flex; align-items: center; gap: var(--space-5); padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-lg); text-decoration: none; color: var(--bright-text);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--highlight) 22%, var(--card)), var(--card) 75%);
+  border: 1px solid color-mix(in srgb, var(--highlight) 28%, transparent);
+  transition: transform var(--dur-fast, 0.15s) var(--ease, ease), border-color var(--dur-fast, 0.15s);
+}
+.pick-promo:hover { border-color: color-mix(in srgb, var(--highlight) 55%, transparent); }
+.pick-promo:active { transform: scale(0.99); }
+.pick-promo:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
+.pick-promo__icon {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px;
+  background: var(--highlight); color: var(--bg);
+}
+.pick-promo__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.pick-promo__title { font-weight: 700; font-size: var(--fs-body); }
+.pick-promo__sub { font-size: var(--fs-meta); color: var(--muted-text); }
+.pick-promo__chev { color: var(--muted-text); display: flex; }
+.pick-promo--compact { width: fit-content; max-width: 100%; margin-bottom: var(--space-4); padding: var(--space-3) var(--space-5) var(--space-3) var(--space-3); border-radius: 22px; gap: var(--space-4); }
+.pick-promo--compact .pick-promo__icon { width: 32px; height: 32px; border-radius: 50%; }
+.pick-promo--compact .pick-promo__title { font-size: var(--fs-sm); font-weight: 650; }
+@media (min-width: 1024px) { .pick-promo:not(.pick-promo--compact) { max-width: 560px; } }
+
+/* Friends header on PC (Dan, 2026-12-16): Messages and Add friend as matching pills. */
+:root .friends-header-btn {
+  display: inline-flex; align-items: center; gap: var(--space-3); min-height: 40px; padding: 0 var(--space-6);
+  border-radius: 20px; font-weight: 600; font-size: var(--fs-sm); text-decoration: none; border: 0;
+}
+:root .friends-header-btn.btn--secondary { background: var(--card); color: var(--bright-text); }
+:root .friends-header-btn.btn--secondary:hover { background: var(--panel); }
+:root .friends-header-btn .count-pill { margin-left: 2px; }

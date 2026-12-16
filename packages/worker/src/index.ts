@@ -16,6 +16,7 @@ import { social } from './api/social';
 import { messages } from './api/messages';
 import { RatingConflict } from './ratings/store';
 import { lookup, spotify } from './lookup/routes';
+import { airing, sendAired } from './airing/airing';
 import { discover } from './lookup/discover';
 import { preview, trailer } from './lookup/mediaRoutes';
 import { admin } from './api/admin';
@@ -82,6 +83,7 @@ app.route('/api/public', publicApi);
 // their routers here: api.route('/entries', entries), etc.
 export const api = new Hono<AppEnv>();
 api.use('*', requireUser);
+api.route('/me/airing', airing);
 api.route('/me', me);
 api.route('/friends', friends);
 api.route('/users', users);
@@ -116,8 +118,16 @@ app.onError((err, c) => {
   return c.json({ error: 'internal_error' }, 500);
 });
 
-/** The daily media cleanup (wrangler.toml [triggers] crons): files past the admin's months, and over each person's cap. */
-export async function scheduled(event: Pick<ScheduledController, 'scheduledTime'>, env: Env): Promise<void> {
+/** Episode cron (every 15 minutes): new-episode pushes. Anything else (the daily "17 4 * * *") is the media cleanup. */
+export const EPISODE_CRON = '*/15 * * * *';
+
+/** wrangler.toml [triggers] crons: the daily media cleanup (files past the admin's months, and over each person's cap), and the episode pushes. */
+export async function scheduled(event: Pick<ScheduledController, 'scheduledTime'> & { cron?: string }, env: Env): Promise<void> {
+  if (event.cron === EPISODE_CRON) {
+    const sent = await sendAired(env, new Date(event.scheduledTime));
+    if (sent) console.log('episode pushes', sent);
+    return;
+  }
   const report = await runRetention(env, new Date(event.scheduledTime));
   console.log('media retention', JSON.stringify(report));
 }

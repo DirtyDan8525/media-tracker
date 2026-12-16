@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 export type FieldCheck = (raw: string) => string | null;
 
@@ -25,6 +25,15 @@ export function DetailField({ label, value, onSave, check, multiline, type = 'te
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState('');
   const focused = useRef(false);
+  const area = useRef<HTMLTextAreaElement>(null);
+
+  // A note grows with its text (Dan, 2026-12-16): no inner scrollbar, never shorter than its 3 rows.
+  useLayoutEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + (el.offsetHeight - el.clientHeight)}px`;
+  }, [draft, multiline]);
 
   // Follow outside changes (a Re-fetch, a rollback) unless the person is typing.
   useEffect(() => { if (!focused.current) setDraft(value); }, [value]);
@@ -52,7 +61,7 @@ export function DetailField({ label, value, onSave, check, multiline, type = 'te
     <div className={['field', className].filter(Boolean).join(' ')}>
       <label className={hideLabel ? 'sr-only' : 'field-label'} htmlFor={id}>{label}</label>
       {multiline
-        ? <textarea {...shared} rows={3} />
+        ? <textarea {...shared} ref={area} rows={3} className={`${shared.className} input--grow`} />
         : (
           <input
             {...shared} type={type}

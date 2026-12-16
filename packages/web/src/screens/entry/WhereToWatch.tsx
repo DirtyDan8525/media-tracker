@@ -22,20 +22,37 @@ function Logos({ label, list, link }: { label: string; list: Provider[]; link: s
   );
 }
 
+export const WATCH_SECTION_ID = 'where-to-watch';
+
+/** Next to Play trailer (Dan, 2026-12-16): the section sits low on the page, so this jumps to it. Only when there's something to show. */
+export function WatchJump({ media }: { media: TitleMedia }) {
+  const { tmdb, anime } = useWhereToWatch(media);
+  if (!tmdb && anime.length === 0) return null;
+  return (
+    <button type="button" className="btn btn--secondary detail__watch"
+      onClick={() => document.getElementById(WATCH_SECTION_ID)?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}>
+      Where to watch
+    </button>
+  );
+}
+
 export function WhereToWatch({ media }: { media: TitleMedia }) {
   const { tmdb, anime } = useWhereToWatch(media);
   if (!tmdb && anime.length === 0) return null;
   return (
-    <section className="detail__section watch" aria-labelledby="where-to-watch">
-      <h2 id="where-to-watch" className="detail__h">Where to watch</h2>
+    <section id={WATCH_SECTION_ID} className="detail__section watch" aria-labelledby="where-to-watch-h">
+      <h2 id="where-to-watch-h" className="detail__h">Where to watch</h2>
       {tmdb && (
         <>
-          <Logos label="Stream" list={tmdb.stream} link={tmdb.link} />
-          <Logos label="Free" list={tmdb.free} link={tmdb.link} />
-          <Logos label="Rent" list={tmdb.rent} link={tmdb.link} />
-          {tmdb.stream.length + tmdb.free.length + tmdb.rent.length === 0 && <Logos label="Buy" list={tmdb.buy} link={tmdb.link} />}
+          <div className="watch__row">
+            {/* Dan, 2026-12-16: quieter. Streaming first; rent only when nothing streams; buy only when there's nothing else. */}
+            <Logos label="Stream" list={tmdb.stream} link={tmdb.link} />
+            <Logos label="Free" list={tmdb.free} link={tmdb.link} />
+            {tmdb.stream.length + tmdb.free.length === 0 && <Logos label="Rent" list={tmdb.rent} link={tmdb.link} />}
+            {tmdb.stream.length + tmdb.free.length + tmdb.rent.length === 0 && <Logos label="Buy" list={tmdb.buy} link={tmdb.link} />}
+          </div>
           <p className="watch__credit">
-            In the US. Streaming data from <a href="https://www.justwatch.com/" target="_blank" rel="noopener noreferrer">JustWatch</a>
+            US · Data from <a href="https://www.justwatch.com/" target="_blank" rel="noopener noreferrer">JustWatch</a>
             {tmdb.link && <> · <a href={tmdb.link} target="_blank" rel="noopener noreferrer">All options</a></>}
           </p>
         </>

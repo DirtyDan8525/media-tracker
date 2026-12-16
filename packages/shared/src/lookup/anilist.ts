@@ -277,3 +277,19 @@ export async function extras(sourceId: string, d: FetchDeps): Promise<AnimeExtra
     .map((r) => ({ ...toInfo(r), sub: describe(r) }));
   return { streaming, similar };
 }
+
+// ---- Next episodes (Dan, 2026-12-16) --------------------------------------------------
+
+export interface NextEpisode { id: string; episode: number; airingAt: number }
+
+/** The next airing episode of up to 50 AniList anime (Unix seconds); titles that aren't airing are left out. */
+export async function nextEpisodes(ids: string[], d: FetchDeps): Promise<NextEpisode[]> {
+  const nums = [...new Set(ids.filter((i) => /^\d{1,9}$/.test(i)).map(Number))].slice(0, 50);
+  if (nums.length === 0) return [];
+  const query = 'query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id nextAiringEpisode { episode airingAt } } } }';
+  const { data, answered } = await post<{ Page?: { media?: { id: number; nextAiringEpisode?: { episode?: number; airingAt?: number } | null }[] } }>(query, { ids: nums }, d);
+  if (!answered) throw new SourceFailure('anilist: request failed');
+  return (data?.Page?.media || [])
+    .filter((m) => m && m.nextAiringEpisode && Number.isInteger(m.nextAiringEpisode.episode) && Number.isInteger(m.nextAiringEpisode.airingAt))
+    .map((m) => ({ id: String(m.id), episode: m.nextAiringEpisode!.episode!, airingAt: m.nextAiringEpisode!.airingAt! }));
+}

@@ -28,7 +28,7 @@ bucket_name = "media-tracker-media"
 # Daily media cleanup at 04:17 UTC (a quiet hour): photos and voice memos older than the admin's months, and each person's
 # oldest files past their storage cap (src/media/store.ts). Without the MEDIA bucket it finds nothing to do.
 [triggers]
-crons = ["17 4 * * *"]
+crons = ["17 4 * * *", "*/15 * * * *"]
 
 [vars]
 ENVIRONMENT = "dev"
@@ -59,7 +59,7 @@ database_id = "a0e8ea97-58e8-4669-bbb8-fc3616d53da8" # from `wrangler d1 create 
 migrations_dir = "migrations"
 
 [env.production.triggers]
-crons = ["17 4 * * *"]
+crons = ["17 4 * * *", "*/15 * * * *"]
 
 # Photos and voice memos in chats. Uncomment the three lines below ONLY after creating the bucket
 # (docs/SETUP.md "Turn on photos and voice memos"); with them in place, a deploy fails until the bucket exists.

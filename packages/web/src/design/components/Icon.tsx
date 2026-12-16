@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import type { BuiltinCategory } from '@media-tracker/shared';
 
 export type IconName = BuiltinCategory | 'more' | 'search' | 'close' | 'back' | 'image' | 'plus' | 'upload' | 'settings' | 'info' | 'compare' | 'top5' | 'stats' | 'chevron'
-  | 'activity' | 'palette' | 'check' | 'warning' | 'download' | 'user' | 'logout' | 'lists' | 'share' | 'tiers' | 'lock' | 'eye' | 'eye-off' | 'home' | 'chevron-down' | 'messages' | 'send' | 'group' | 'popout'
+  | 'activity' | 'calendar' | 'dice' | 'gift' | 'palette' | 'check' | 'warning' | 'download' | 'user' | 'logout' | 'lists' | 'share' | 'tiers' | 'lock' | 'eye' | 'eye-off' | 'home' | 'chevron-down' | 'messages' | 'send' | 'group' | 'popout'
   | 'mic' | 'play' | 'pause' | 'reply' | 'bell-off';
 
 /** Stroke paths, 24×24 viewBox. The list icons match the mockups' bottom bar. */
@@ -32,6 +32,9 @@ const PATHS: Record<IconName, ReactElement> = {
   top5: <><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 20h8" /></>,
   chevron: <path d="M9 5l7 7-7 7" />,
   stats: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  dice: <><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01" strokeWidth="3" /></>,
+  gift: <><rect x="3" y="9" width="18" height="12" rx="1.5" /><path d="M12 9v12M3 13h18M12 9c-2-4-6-4-6-1.5S9 9 12 9zM12 9c2-4 6-4 6-1.5S15 9 12 9z" /></>,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5h.01" /></>,
   activity: <path d="M3 12h4l3-8 4 16 3-8h4" />,
   lists: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,

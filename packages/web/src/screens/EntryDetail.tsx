@@ -1,3 +1,5 @@
+import { useNextEpisodes, watchingAniList } from '../data/airing';
+import { NextEpisode } from './list/NextEpisode';
 import { PLAN_STATUS, PROGRESS_MAX, clampProgress, showsProgress, STATUSES, formatRating, sourceUrl, type Entry, type LookupInfo, type Status } from '@media-tracker/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
@@ -37,7 +39,7 @@ import { MoreStats } from './entry/MoreStats';
 import { useCloseCall } from './sharpen/CloseCallSheet';
 import { EntrySocial } from './social/EntrySocial';
 import { FriendsOnTitle } from './social/FriendsOnTitle';
-import { MoreLikeThis, WhereToWatch } from './entry/WhereToWatch';
+import { MoreLikeThis, WatchJump, WhereToWatch } from './entry/WhereToWatch';
 import '../design/feed.css';
 import { OpenInSpotify } from './entry/OpenInSpotify';
 import { WatchOnYouTube } from './entry/WatchOnYouTube';
@@ -123,6 +125,7 @@ function DetailBody({ entry }: { entry: Entry }) {
   }
   const year = entry.releaseDate.slice(0, 4);
   const meta = [year, entry.lengthLabel].filter(Boolean).join(' · ');
+  const next = useNextEpisodes(entry.category === 'anime' && watchingAniList(entry)).get(entry.id);
   const trimmed = entry.synopsis.endsWith('…');
   const moreUrl = sourceUrl(entry.source, entry.sourceId);
   const ratingCheck = (v: string) => { const p = parseRating(v); return p.ok ? null : p.error; };
@@ -140,6 +143,7 @@ function DetailBody({ entry }: { entry: Entry }) {
             <h1 className="detail__title">{entry.title}</h1>
             {entry.creator && <span className="detail__fact detail__fact--main">{entry.creator}</span>}
             {meta && <span className="detail__fact">{meta}</span>}
+            {next && <span className="detail__fact"><NextEpisode next={next} /></span>}
             {entry.origin && <span className="detail__fact">{`${listCfg(entry.category).originLabel}: ${entry.origin}`}</span>}
             {genres.length > 0 && (
               <span className="detail__genres">
@@ -159,9 +163,8 @@ function DetailBody({ entry }: { entry: Entry }) {
           <OpenInSpotify entry={entry} />
           <PlayPreview entry={entry} />
           <PlayTrailer entry={entry} />
+          <WatchJump media={entry} />
         </div>
-        <FriendsOnTitle title={entry} backLabel={entry.title} />
-        <WhereToWatch media={entry} />
 
         <div className="tiles">
           {/* A Plan to watch title has no rating field (N8). */}
@@ -210,12 +213,21 @@ function DetailBody({ entry }: { entry: Entry }) {
           </div>
         )}
 
+        {/* Dan, 2026-12-16: rating and status, notes, tags, synopsis, where to watch, more like this. */}
+        {cfg.hasSeasons && seasonsEnabled(me.settings, entry.category) && <SeasonsEditor entry={entry} />}
+
+        <section className="detail__section detail__section--notes">
+          <DetailField label="Notes" multiline value={entry.notes} maxLength={5000} placeholder="Anything you want to remember"
+            onSave={(notes) => save({ notes })} />
+        </section>
+
         {cfg.showTags && <TagsRow entry={entry} />}
 
         {entry.detailsState === 'needs_review' && <PickMatch entry={entry} />}
 
         {entry.synopsis && (
-          <section className="detail__section" aria-label="Synopsis">
+          <section className="detail__section detail__section--synopsis" aria-label="Synopsis">
+            <h2 className="detail__h" aria-hidden="true">Synopsis</h2>
             <p className={`synopsis${trimmed && !moreUrl && !expanded ? ' is-clamped' : ''}`}>{entry.synopsis}</p>
             {trimmed && moreUrl && (
               // The synopsis was cut at the source's own limit: the full text lives on its page.
@@ -229,14 +241,9 @@ function DetailBody({ entry }: { entry: Entry }) {
           </section>
         )}
 
-        {cfg.hasSeasons && seasonsEnabled(me.settings, entry.category) && <SeasonsEditor entry={entry} />}
-
-        <section className="detail__section">
-          <DetailField label="Notes" multiline value={entry.notes} maxLength={5000} placeholder="Anything you want to remember"
-            onSave={(notes) => save({ notes })} />
-        </section>
-
+        <WhereToWatch media={entry} />
         <MoreLikeThis media={entry} />
+        <FriendsOnTitle title={entry} backLabel={entry.title} />
         {!entry.isPrivate && <EntrySocial entryId={entry.id} ownerId={me.id} title={entry.title} />}
 
         <section className="detail__section" aria-label="Privacy">

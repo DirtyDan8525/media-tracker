@@ -14,6 +14,7 @@ import { listLabel } from '../../lists/registry';
 const BUILT_IN = APP_SETTING_DEFAULTS.defaults;
 const NOTIFY_LABELS: Record<NotifyKey, string> = {
   messages: 'Messages', friendRequests: 'Friend requests', comments: 'Comments on your posts', reactions: 'Reactions to your posts',
+  episodes: 'New episodes of anime you’re watching',
 };
 
 /** /admin/defaults (Dan, 2026-11-19): a default for every per-person setting. Everyone follows it until they change that setting themselves. */

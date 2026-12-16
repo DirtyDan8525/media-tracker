@@ -7,7 +7,7 @@ import { buildPushHTTPRequest } from '@pushforge/builder';
 import { readSettings } from '../auth/user';
 import type { Env } from '../env';
 
-export type NotifyType = 'messages' | 'friendRequests' | 'comments' | 'reactions';
+export type NotifyType = 'messages' | 'friendRequests' | 'comments' | 'reactions' | 'episodes';
 
 export interface PushPayload {
   title: string;
@@ -53,6 +53,12 @@ async function deliver(env: Env, userId: string, type: NotifyType, payload: Push
       // A bad key, a network error or a throttled push service: skip this device.
     }
   }));
+}
+
+/** Sends now (the cron job awaits it); never throws. */
+export async function notifyNow(env: Env, userId: string, type: NotifyType, payload: PushPayload): Promise<void> {
+  if (!pushConfigured(env)) return;
+  await deliver(env, userId, type, payload).catch((err) => console.error('push failed', err));
 }
 
 /** Sends after the response (ctx.waitUntil); never throws, never blocks the request. */

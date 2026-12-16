@@ -20,7 +20,7 @@ import '../../design/tags.css';
 import { OpenInSpotify } from '../entry/OpenInSpotify';
 import { PlayPreview } from '../entry/PlayPreview';
 import { PlayTrailer } from '../entry/PlayTrailer';
-import { WhereToWatch } from '../entry/WhereToWatch';
+import { WatchJump, WhereToWatch } from '../entry/WhereToWatch';
 import { listCfg, listLabel, listName, showsStatus, statusText } from '../../lists/registry';
 
 /** A friend's title (route /u/:username/entry/:id, S10): read-only, with their notes unless private, and Add to mine. */
@@ -115,8 +115,8 @@ function Body({ username, entry, seasons }: {
           <OpenInSpotify entry={entry} />
           <PlayPreview entry={entry} />
           <PlayTrailer entry={entry} />
+          <WatchJump media={entry} />
         </div>
-        <WhereToWatch media={entry} />
 
         <div className="friend-panel">
           <div className="person">
@@ -126,17 +126,6 @@ function Body({ username, entry, seasons }: {
             </span>
             <RatingBadge rating={entry.rating} size="lg" />
           </div>
-
-          {(entry.tags?.length ?? 0) > 0 && (
-            <section className="detail__section" aria-label="Tags">
-              <h2 className="detail__h">Tags</h2>
-              <ul className="tag-list">{entry.tags!.map((t) => <li key={t} className="tag-chip tag-chip--read">{t}</li>)}</ul>
-            </section>
-          )}
-
-          {entry.synopsis && (
-            <section className="detail__section" aria-label="Synopsis"><p className="synopsis">{entry.synopsis}</p></section>
-          )}
 
           {seasons.length > 0 && (
             <section className="detail__section" aria-labelledby="fe-seasons">
@@ -159,6 +148,18 @@ function Body({ username, entry, seasons }: {
             </section>
           )}
 
+          {(entry.tags?.length ?? 0) > 0 && (
+            <section className="detail__section" aria-label="Tags">
+              <h2 className="detail__h">Tags</h2>
+              <ul className="tag-list">{entry.tags!.map((t) => <li key={t} className="tag-chip tag-chip--read">{t}</li>)}</ul>
+            </section>
+          )}
+
+          {entry.synopsis && (
+            <section className="detail__section detail__section--synopsis" aria-label="Synopsis"><h2 className="detail__h" aria-hidden="true">Synopsis</h2><p className="synopsis">{entry.synopsis}</p></section>
+          )}
+
+          <WhereToWatch media={entry} />
           <EntrySocial entryId={entry.id} ownerId={entry.userId} title={entry.title} />
 
           {cfg.custom ? (

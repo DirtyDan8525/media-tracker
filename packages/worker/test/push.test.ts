@@ -172,7 +172,7 @@ describe('notify (P1, P3, P4)', () => {
   });
 
   it('respects the per-type switch in settings (default all on) and ignores unknown or bad notify values', async () => {
-    expect(DEFAULT_USER_SETTINGS.notify).toEqual({ messages: true, friendRequests: true, comments: true, reactions: true });
+    expect(DEFAULT_USER_SETTINGS.notify).toEqual({ messages: true, friendRequests: true, comments: true, reactions: true, episodes: false });
     const me0 = await json(await as(A, '/api/me'));
     expect(me0.settings.notify).toEqual(DEFAULT_USER_SETTINGS.notify);
     await subscribe(A);

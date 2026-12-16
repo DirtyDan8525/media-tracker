@@ -21,7 +21,7 @@ import { PlayPreview } from '../entry/PlayPreview';
 import { PlayTrailer } from '../entry/PlayTrailer';
 import { ShareButton } from '../messages/ShareButton';
 import { FriendsOnTitle } from '../social/FriendsOnTitle';
-import { MoreLikeThis, WhereToWatch } from '../entry/WhereToWatch';
+import { MoreLikeThis, WatchJump, WhereToWatch } from '../entry/WhereToWatch';
 import '../../design/social.css';
 import '../../design/discover.css';
 
@@ -153,13 +153,13 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
           <OpenInSpotify entry={media} />
           <PlayPreview entry={media} />
           <PlayTrailer entry={media} />
+          <WatchJump media={media} />
           {site && (
             <a className="btn btn--secondary btn--compact" href={site} target="_blank" rel="noopener noreferrer"
               aria-label={`Open ${info.title} on ${SITE[info.source] ?? 'its site'} (opens in a new tab)`}>{SITE[info.source] ?? 'Source'} ↗</a>
           )}
         </div>
 
-        <WhereToWatch media={media} />
         <FriendsOnTitle title={{ category, title: info.title, creator: info.creator, source: info.source, sourceId }} backLabel={info.title} />
 
         <div className="friend-detail__actions discover-detail__actions">
@@ -185,10 +185,11 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
         {isPending ? (
           <div aria-busy="true" className="stack-10"><Skeleton height={18} /><Skeleton height={18} width="80%" /><Skeleton height={18} width="60%" /></div>
         ) : details?.synopsis ? (
-          <section className="detail__section" aria-label="Synopsis"><p className="synopsis">{details.synopsis}</p></section>
+          <section className="detail__section detail__section--synopsis" aria-label="Synopsis"><h2 className="detail__h" aria-hidden="true">Synopsis</h2><p className="synopsis">{details.synopsis}</p></section>
         ) : (
           <p className="discover-detail__note">{data?.failed ? "Couldn't load the details right now." : 'No synopsis for this one.'}</p>
         )}
+        <WhereToWatch media={media} />
         <MoreLikeThis media={media} />
       </div>
     </div>

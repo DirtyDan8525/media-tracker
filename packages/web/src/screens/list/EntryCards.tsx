@@ -1,3 +1,5 @@
+import { useNextEpisodes, type NextEp } from '../../data/airing';
+import { NextEpisode } from './NextEpisode';
 import type { Entry } from '@media-tracker/shared';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
@@ -17,9 +19,10 @@ export interface RowActions {
 
 /** Phone list: one card per entry. */
 export function EntryCards({ rows, label, ...actions }: { rows: Entry[]; label: string } & RowActions) {
+  const next = useNextEpisodes(rows[0]?.category === 'anime');
   return (
     <ul className="stack-10 plain-list" aria-label={label}>
-      {rows.map((e, i) => <EntryCard key={e.id} entry={e} index={i} {...actions} />)}
+      {rows.map((e, i) => <EntryCard key={e.id} entry={e} index={i} next={next.get(e.id)} {...actions} />)}
     </ul>
   );
 }
@@ -27,7 +30,7 @@ export function EntryCards({ rows, label, ...actions }: { rows: Entry[]; label: 
 /** Stagger index for the rise-in: only the first screenful staggers, the rest come in together. */
 export const stagger = (i: number) => ({ '--i': Math.min(i, 10) }) as CSSProperties;
 
-function EntryCard({ entry: e, index, ...actions }: { entry: Entry; index: number } & RowActions) {
+function EntryCard({ entry: e, index, next, ...actions }: { entry: Entry; index: number; next?: NextEp } & RowActions) {
   const cfg = listCfg(e.category);
   const square = cfg.square;
   const state = effectiveLookupState(e);
@@ -68,6 +71,7 @@ function EntryCard({ entry: e, index, ...actions }: { entry: Entry; index: numbe
           <span className="entry-card__title" data-role="title">{e.title}{e.isPrivate && <PrivateLock />}</span>
           {meta && <span className="entry-card__meta">{meta}</span>}
           {showsStatus(e.category, e.status) && e.status && <StatusPill status={e.status} category={e.category} />}
+          {next && <NextEpisode next={next} />}
         </div>
         <RatingBadge rating={e.rating} className="settle" />
       </Link>

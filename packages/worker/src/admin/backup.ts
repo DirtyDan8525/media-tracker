@@ -11,7 +11,8 @@
  * Every other table is included whole. test/admin.test.ts fails when a table exists that is in neither list, so a
  * new table has to be decided here.
  */
-export const BACKUP_SKIPPED_TABLES: readonly string[] = ['sessions', 'password_resets'];
+// airing (0029): next-episode times the devices re-upload; nothing to restore.
+export const BACKUP_SKIPPED_TABLES: readonly string[] = ['sessions', 'password_resets', 'airing'];
 
 /** Included tables, with the columns left out of each. */
 export const BACKUP_TABLES: Readonly<Record<string, readonly string[]>> = {

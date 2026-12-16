@@ -39,8 +39,8 @@ describe('wrangler.toml production vars', () => {
   });
 
   it('runs the daily media cleanup (cron) in dev and production', () => {
-    expect(toml).toMatch(/\[triggers\]\s*crons = \["17 4 \* \* \*"\]/);
-    expect(toml).toMatch(/\[env\.production\.triggers\]\s*crons = \["17 4 \* \* \*"\]/);
+    expect(toml).toMatch(/\[triggers\]\s*crons = \["17 4 \* \* \*", "\*\/15 \* \* \* \*"\]/);
+    expect(toml).toMatch(/\[env\.production\.triggers\]\s*crons = \["17 4 \* \* \*", "\*\/15 \* \* \* \*"\]/);
   });
 
   it('binds the MEDIA R2 bucket in dev and production (Phase 6 pictures)', () => {

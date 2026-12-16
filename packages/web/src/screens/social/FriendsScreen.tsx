@@ -1,3 +1,4 @@
+import { PickPromo } from '../pick/PickPromo';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useFeature } from '../../data/appSettings';
@@ -47,8 +48,7 @@ export function FriendsScreen() {
     <PageHeader title="Friends" profile actions={
       <>
         {wide && <MessagesLink />}
-        <Link className="btn btn--secondary btn--compact" to="/pick">Pick for us</Link>
-        <Button variant="primary" compact onClick={addFriend}><Icon name="plus" size={18} />Add friend</Button>
+        <Button variant="primary" compact className="friends-header-btn" onClick={addFriend}><Icon name="plus" size={18} />Add friend</Button>
       </>
     } />
   );
@@ -90,6 +90,7 @@ export function FriendsScreen() {
     <div className="screen">
       {header}
       <div className={`screen__body social-page${wide ? ' friends-page' : ''}`}>
+        {friends.length > 0 && <PickPromo />}
         {hasRequests && (
           <section aria-labelledby="friends-requests" className="group">
             <h2 id="friends-requests" className="group__title">Requests{incoming.length > 0 ? ` · ${incoming.length}` : ''}</h2>
@@ -154,7 +155,7 @@ function MessagesLink() {
   const unread = useUnread().data?.messages ?? 0;
   if (!on) return null;
   return (
-    <Link to="/messages" className="btn btn--secondary btn--compact" aria-label={unread > 0 ? `Messages, ${countText(unread)} unread` : 'Messages'}>
+    <Link to="/messages" className="btn btn--secondary btn--compact friends-header-btn" aria-label={unread > 0 ? `Messages, ${countText(unread)} unread` : 'Messages'}>
       <Icon name="messages" size={18} />Messages
       {unread > 0 && <span className="count-pill" aria-hidden="true">{countText(unread)}</span>}
     </Link>

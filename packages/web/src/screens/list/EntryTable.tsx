@@ -1,3 +1,5 @@
+import { useNextEpisodes, type NextEp } from '../../data/airing';
+import { NextEpisode } from './NextEpisode';
 import { PLAN_STATUS, STATUSES, airingOf, formatRating, showsProgress, type Entry, type Status } from '@media-tracker/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useMemo, useState, type HTMLAttributes, type KeyboardEvent } from 'react';
@@ -57,6 +59,7 @@ export function EntryTable({ rows, label, showSeasonAvg, ...actions }: EntryTabl
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => { setSlot(document.getElementById(TABLE_TOOLS_SLOT)); }, []);
   const first = rows[0];
+  const next = useNextEpisodes(rows[0]?.category === 'anime');
   const items = useMemo<ViewerItem[]>(() => rows.map((e) => ({
     id: e.id, title: e.title, category: e.category, coverUrl: e.coverUrl, rating: e.rating, status: e.status, creator: e.creator,
     releaseDate: e.releaseDate, genres: e.genres, synopsis: e.synopsis, source: e.source, sourceId: e.sourceId, to: `/entry/${e.id}`, state: backState(listLabel(e.category)),
@@ -100,14 +103,14 @@ export function EntryTable({ rows, label, showSeasonAvg, ...actions }: EntryTabl
       {tools}
       <TableFrame list={first.category} label={label} columns={columns} viewer={viewer}>
         <tbody onKeyDown={onGridKeyDown}>
-          {rows.map((e, i) => <TableRow key={e.id} entry={e} index={i} look={look} showSeasonAvg={withAvg} hasProgress={hasProgress} extra={shown} rowProps={viewer.rowProps(e.id)} {...actions} />)}
+          {rows.map((e, i) => <TableRow key={e.id} entry={e} index={i} next={next.get(e.id)} look={look} showSeasonAvg={withAvg} hasProgress={hasProgress} extra={shown} rowProps={viewer.rowProps(e.id)} {...actions} />)}
         </tbody>
       </TableFrame>
     </>
   );
 }
 
-function TableRow({ entry: e, index, look, showSeasonAvg, hasProgress, extra, rowProps, ...actions }: { entry: Entry; index: number; look: Look; showSeasonAvg: boolean; hasProgress: boolean; extra: Set<ColId>; rowProps: HTMLAttributes<HTMLTableRowElement> } & RowActions) {
+function TableRow({ entry: e, index, next, look, showSeasonAvg, hasProgress, extra, rowProps, ...actions }: { entry: Entry; index: number; next?: NextEp; look: Look; showSeasonAvg: boolean; hasProgress: boolean; extra: Set<ColId>; rowProps: HTMLAttributes<HTMLTableRowElement> } & RowActions) {
   const qc = useQueryClient();
   const toast = useToast();
   const cfg = listCfg(e.category);
@@ -149,6 +152,7 @@ function TableRow({ entry: e, index, look, showSeasonAvg, hasProgress, extra, ro
               onSave={(status) => save({ status })}
             />
           ) : (e.status && <StatusPill status={e.status} category={e.category} />)}
+          {next && <NextEpisode next={next} />}
         </td>
       )}
       {hasProgress && (

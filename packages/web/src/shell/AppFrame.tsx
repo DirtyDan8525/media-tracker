@@ -15,6 +15,7 @@ import { CoverViewerContext } from '../screens/list/tableKit';
 import { CoverViewerNoteContext } from '../screens/list/CoverViewer';
 import { setNavWidth, useNavWidth } from './navWidth';
 import { OnboardingHost } from '../screens/onboarding/OnboardingHost';
+import { AiringUploader } from '../data/airing';
 import { AddFriendProvider } from './AddFriendHost';
 import { AddBubble } from './AddBubble';
 import { AddProvider } from './AddHost';
@@ -46,6 +47,7 @@ export function AppFrame() {
           <FrameLayout />
         </AddProvider>
         <OnboardingHost />
+        <AiringUploader />
       </AddFriendProvider>
     </BackfillProvider>
   );

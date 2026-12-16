@@ -53,3 +53,12 @@ export async function animeExtrasOnDevice(sourceId: string): Promise<anilist.Ani
     return null;
   }
 }
+
+/** Next episodes from AniList on this device; null when AniList can't be reached. */
+export async function nextEpisodesOnDevice(ids: string[]): Promise<anilist.NextEpisode[] | null> {
+  try {
+    return await anilist.nextEpisodes(ids, deps());
+  } catch {
+    return null;
+  }
+}

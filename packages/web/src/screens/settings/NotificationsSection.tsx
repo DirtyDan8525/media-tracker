@@ -12,6 +12,7 @@ const LABELS: Record<NotifyKey, string> = {
   friendRequests: 'Friend requests',
   comments: 'Comments on your posts',
   reactions: 'Reactions to your posts',
+  episodes: 'New episodes of anime you’re watching',
 };
 
 /**

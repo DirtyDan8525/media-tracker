@@ -118,6 +118,7 @@ export function SideNav({ lists, counts, activityCount = 0, messagesCount = 0, f
         : showMessages && <Row to="/messages" icon="messages" count={messagesCount} countLabel="unread" {...rowProps}>Messages</Row>}
       <Row to="/top5" icon="top5" {...rowProps}>Top 5</Row>
       <Row to="/stats" icon="stats" {...rowProps}>Stats</Row>
+      <Row to="/calendar" icon="calendar" {...rowProps}>Calendar</Row>
       {showSharpen && <Row to="/sharpen" icon="compare" {...rowProps}>Sharpen my ratings</Row>}
       </div>
       {lists.length > 0 && (

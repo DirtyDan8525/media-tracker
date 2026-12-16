@@ -162,13 +162,17 @@ export function useFriendsEntries(category?: Category) {
   });
 }
 
-/** What the server accepts when copying a friend's title to your list (S11): no rating, no notes. */
-function addBody(e: FriendEntry) {
+/** The fields Add to mine copies (a friend's title, or a Discover result). */
+export type AddSource = Pick<FriendEntry, 'category' | 'title' | 'creator' | 'album' | 'coverUrl' | 'genres' | 'releaseDate' | 'synopsis'
+  | 'lengthLabel' | 'origin' | 'source' | 'sourceId' | 'detailsState'>;
+
+/** What the server accepts when copying a friend's title to your list (S11): no rating, no notes. `plan` false adds it with no status. */
+function addBody(e: AddSource, plan = true) {
   return {
     category: e.category, title: e.title, creator: e.creator, album: e.album, coverUrl: e.coverUrl, genres: e.genres,
     releaseDate: e.releaseDate, synopsis: e.synopsis, lengthLabel: e.lengthLabel, origin: e.origin,
     source: e.source, sourceId: e.sourceId, lookupState: 'ok', detailsState: e.detailsState,
-    ...(listCfg(e.category).hasPlan ? { status: 'Plan to watch' } : {}),
+    ...(plan && listCfg(e.category).hasPlan ? { status: 'Plan to watch' } : {}),
   };
 }
 
@@ -179,9 +183,9 @@ export type AddToMineResult = { entryId: string; duplicate: boolean };
  * adds nothing: checked against your list first, and again from the server's `duplicateOf` (then the
  * row it just made is removed).
  */
-export function useAddToMine(): (e: FriendEntry) => Promise<AddToMineResult> {
+export function useAddToMine(): (e: AddSource, opts?: { plan?: boolean }) => Promise<AddToMineResult> {
   const qc = useQueryClient();
-  return async (e) => {
+  return async (e, opts) => {
     try {
       const mine = await qc.fetchQuery({ ...entriesQueryOptions(qc, e.category), staleTime: STALE });
       const dup = findDuplicate(mine, { title: e.title, creator: e.creator }, e.category);
@@ -191,7 +195,7 @@ export function useAddToMine(): (e: FriendEntry) => Promise<AddToMineResult> {
     }
     let res: { entry: Entry; duplicateOf: string | null };
     try {
-      res = await api.post<{ entry: Entry; duplicateOf: string | null }>('/api/entries', addBody(e));
+      res = await api.post<{ entry: Entry; duplicateOf: string | null }>('/api/entries', addBody(e, opts?.plan ?? true));
     } catch (err) {
       // The server refuses a duplicate (409) and writes nothing.
       const dupOf = err instanceof ApiError && err.status === 409 ? (err.body as { duplicateOf?: string } | undefined)?.duplicateOf : undefined;

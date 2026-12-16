@@ -146,3 +146,19 @@ export const details: DetailsFn = async (sourceId: string, d: LookupDeps): Promi
   assertAnswered(r.status, 'tmdb details');
   return r.status === 200 && r.body ? formatDetails(r.body) : null;
 };
+
+// ---- browse (Search → Discover; Dan, 2026-12-16) -----------------------------
+
+/** Up to `max` movies for a search, best first, with no detail calls (genres and director come with the preview). */
+export async function browse(term: string, d: LookupDeps, max = 10): Promise<LookupInfo[]> {
+  const res = await get<{ results?: Movie[] }>(`/search/movie?include_adult=false&query=${encodeURIComponent(splitYear(term).name)}`, d);
+  if (res.status !== 200) return [];
+  return rankMovies((res.body?.results || []).slice(0, MAX_RESULTS), term).slice(0, max).map((c) => toInfo(c.m, '', ''));
+}
+
+/** This week's trending movies (TMDB), for Search before you type. */
+export async function trending(d: LookupDeps, max = 12): Promise<LookupInfo[]> {
+  const res = await get<{ results?: Movie[] }>('/trending/movie/week', d);
+  if (res.status !== 200) return [];
+  return (res.body?.results || []).filter((m) => m && m.id && m.title).slice(0, max).map((m) => toInfo(m, '', ''));
+}

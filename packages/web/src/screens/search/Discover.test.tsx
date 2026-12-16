@@ -1,0 +1,132 @@
+// Search → Discover (Dan, 2026-12-16).
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { fakeBackend, makeEntry } from '../../test/fakeBackend';
+import { renderApp } from '../../test/renderApp';
+import { cleanResults } from '../../data/discover';
+
+const GRAPHQL = 'POST https://graphql.anilist.co/';
+const dune = { title: 'Dune', trusted: false, cover: 'd.jpg', genres: 'Science Fiction', creator: 'Denis Villeneuve', sub: '2021', source: 'tmdb', sourceId: '438631' };
+const frieren = { id: 154587, format: 'TV', episodes: 28, seasonYear: 2023, title: { english: 'Frieren: Beyond Journey’s End', romaji: 'Sousou no Frieren' }, coverImage: { large: 'f.jpg' }, genres: ['Adventure'], studios: { nodes: [{ name: 'Madhouse' }] } };
+
+function backend(over: Parameters<typeof fakeBackend>[0] = {}) {
+  const searches: string[] = [];
+  const { calls } = fakeBackend({
+    details: () => ({ body: { details: { releaseDate: '2021-10-22', synopsis: 'Paul Atreides goes to Arrakis.', lengthLabel: '2h 35m', origin: 'Legendary' } } }),
+    ...over,
+    extra: {
+      'GET /api/discover/search': (_b, url) => {
+        searches.push(`${url.searchParams.get('category')}:${url.searchParams.get('q')}`);
+        return { body: { results: url.searchParams.get('category') === 'movies' ? [dune, { ...dune }] : [] } };
+      },
+      'GET /api/discover/trending': { body: { results: [dune] } },
+      [GRAPHQL]: (b) => {
+        const query = (b as { query: string }).query;
+        return { body: { data: { Page: { media: query.includes('TRENDING_DESC') ? [frieren] : [frieren] } } } };
+      },
+      ...over.extra,
+    },
+  });
+  return { calls, searches };
+}
+
+beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
+
+describe('Discover in Search', () => {
+  it('before typing: trending anime (AniList) and trending movies (TMDB)', async () => {
+    backend();
+    renderApp('/search');
+    const anime = await screen.findByRole('region', { name: 'Trending anime' });
+    expect(await within(anime).findByRole('link', { name: /Frieren/ })).toBeInTheDocument();
+    const movies = await screen.findByRole('region', { name: 'Trending movies' });
+    expect(await within(movies).findByRole('link', { name: /Dune/ })).toBeInTheDocument();
+  });
+
+  it('typing searches the databases (anime on the device) and shows them under your own matches', async () => {
+    const { searches } = backend({ entries: [makeEntry({ title: 'Dune Messiah', category: 'books' })] });
+    renderApp('/search');
+    await userEvent.type(await screen.findByRole('searchbox', { name: 'Search people and your lists' }), 'dune');
+    const discover = await screen.findByRole('region', { name: 'Discover' });
+    expect(await within(discover).findByRole('link', { name: /Frieren/ })).toBeInTheDocument();
+    // The same TMDB id twice shows once.
+    expect(await within(discover).findAllByRole('link', { name: /^Dune/ })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: /Dune Messiah/ })).toBeInTheDocument();
+    await waitFor(() => expect(new Set(searches)).toEqual(new Set(['movies:dune', 'tv:dune', 'games:dune', 'books:dune', 'albums:dune'])));
+  });
+
+  it('a filter chip searches just that list', async () => {
+    const { searches } = backend();
+    renderApp('/search?q=dune');
+    const discover = await screen.findByRole('region', { name: 'Discover' });
+    await userEvent.click(within(discover).getByRole('button', { name: 'Music' }));
+    await waitFor(() => expect(searches).toContain('songs:dune'));
+    expect(within(discover).getByRole('button', { name: 'Music' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('nothing on your lists: a short note, and Discover still shows', async () => {
+    backend();
+    renderApp('/search?q=dune');
+    expect(await screen.findByText('No matches for “dune”.')).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Discover' })).toBeInTheDocument();
+  });
+});
+
+describe('Discover preview', () => {
+  async function openDune() {
+    renderApp('/search?q=dune');
+    const discover = await screen.findByRole('region', { name: 'Discover' });
+    await userEvent.click(await within(discover).findByRole('link', { name: /^Dune/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dune' })).toBeInTheDocument();
+  }
+
+  it('shows the facts and synopsis and saves nothing until a button is tapped', async () => {
+    const { calls } = backend();
+    await openDune();
+    expect(await screen.findByText('Paul Atreides goes to Arrakis.')).toBeInTheDocument();
+    expect(screen.getByText('2021 · 2h 35m')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Open Dune on TMDB/ })).toHaveAttribute('href', 'https://www.themoviedb.org/movie/438631');
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(false);
+  });
+
+  it('Add to Plan to watch saves it with the plan status and the details', async () => {
+    const { calls } = backend();
+    await openDune();
+    await screen.findByText('Paul Atreides goes to Arrakis.');
+    await userEvent.click(screen.getByRole('button', { name: 'Add to Plan to watch' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST' && c.path === '/api/entries')!.body as Record<string, unknown>;
+    expect(body).toMatchObject({ category: 'movies', title: 'Dune', status: 'Plan to watch', source: 'tmdb', sourceId: '438631', synopsis: 'Paul Atreides goes to Arrakis.', detailsState: 'filled' });
+  });
+
+  it('Add to my list saves it with no status', async () => {
+    const { calls } = backend();
+    await openDune();
+    await userEvent.click(screen.getByRole('button', { name: 'Add to my list' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST' && c.path === '/api/entries')!.body as Record<string, unknown>;
+    expect(body.status).toBeUndefined();
+  });
+
+  it('already on your list: says so and links to it', async () => {
+    backend({ entries: [makeEntry({ id: 'e9', category: 'movies', title: 'Dune', creator: 'Denis Villeneuve' })] });
+    renderApp('/search?q=dune');
+    const discover = await screen.findByRole('region', { name: 'Discover' });
+    await userEvent.click(await within(discover).findByRole('link', { name: /^Dune/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add to my list' }));
+    expect(await screen.findByRole('link', { name: 'Open it' })).toHaveAttribute('href', '/entry/e9');
+  });
+
+  it('a stale link says it has expired', async () => {
+    backend();
+    renderApp('/discover/movies/tmdb/1');
+    expect(await screen.findByText('This preview has expired')).toBeInTheDocument();
+  });
+});
+
+describe('cleanResults', () => {
+  it('drops results without an id and repeats', () => {
+    const a = { ...dune, source: 'tmdb' as const };
+    expect(cleanResults([a, { ...a }, { ...a, sourceId: undefined }, { ...a, sourceId: '2' }]).map((r) => r.sourceId)).toEqual(['438631', '2']);
+  });
+});

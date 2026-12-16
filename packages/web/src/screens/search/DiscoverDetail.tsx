@@ -1,0 +1,164 @@
+// A title from the databases that isn't on your list (route /discover/:category/:source/:id; Dan, 2026-12-16):
+// cover, facts, synopsis, trailer / preview / Spotify, and Add to my list or Add to Plan to …. Nothing is saved unless tapped.
+import { isBuiltinCategory, PLAN_STATUS, sourceUrl, type BuiltinCategory, type LookupInfo, type SourceId } from '@media-tracker/shared';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { recallPick } from '../../data/discover';
+import { recFromEntry } from '../../data/messages';
+import { useAddToMine, type AddSource, type AddToMineResult } from '../../data/social';
+import { Button } from '../../design/components/Button';
+import { CoverBackdrop } from '../../design/components/CoverBackdrop';
+import { CoverImage } from '../../design/components/CoverImage';
+import { EmptyState } from '../../design/components/EmptyState';
+import { Skeleton } from '../../design/components/Skeleton';
+import { useToast } from '../../design/components/Toast';
+import { listCfg, listLabel, statusText } from '../../lists/registry';
+import { lookupDetails } from '../../lookup/details';
+import { BackButton } from '../../shell/BackButton';
+import { OpenInSpotify } from '../entry/OpenInSpotify';
+import { PlayPreview } from '../entry/PlayPreview';
+import { PlayTrailer } from '../entry/PlayTrailer';
+import { ShareButton } from '../messages/ShareButton';
+import '../../design/social.css';
+import '../../design/discover.css';
+
+const SITE: Partial<Record<SourceId, string>> = {
+  anilist: 'AniList', kitsu: 'Kitsu', tmdb: 'TMDB', tvmaze: 'TVmaze', igdb: 'IGDB', openlibrary: 'Open Library', deezer: 'Deezer', wiki: 'Wikipedia',
+};
+
+const clip = (s: string, max: number) => (s.length > max ? s.slice(0, max) : s);
+
+export function DiscoverDetail() {
+  const { category = '', source = '', id = '' } = useParams();
+  const location = useLocation();
+  const fromState = (location.state as { discover?: { category?: string; info?: LookupInfo } } | null)?.discover;
+  const info = fromState?.category === category && fromState.info?.source === source && fromState.info.sourceId === id
+    ? fromState.info
+    : recallPick(category, source, id);
+
+  if (!isBuiltinCategory(category) || !Object.hasOwn(SITE, source) || !id || !info) {
+    return (
+      <div className="screen">
+        <div className="detail-top"><BackButton to="/search" useHistory pc /></div>
+        <div className="screen__body">
+          <EmptyState icon="search" title="This preview has expired" body="Search for the title again to open it." actionLabel="Go to Search" actionHref="/search" />
+        </div>
+      </div>
+    );
+  }
+  return <Body category={category} info={info} />;
+}
+
+function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo }) {
+  const cfg = listCfg(category);
+  const navigate = useNavigate();
+  const toast = useToast();
+  const addToMine = useAddToMine();
+  const [busy, setBusy] = useState<'list' | 'plan' | null>(null);
+  const [dup, setDup] = useState<AddToMineResult | null>(null);
+  const sourceId = info.sourceId!;
+  const { data, isPending } = useQuery({
+    queryKey: ['discover', 'details', info.source, sourceId],
+    queryFn: () => lookupDetails({ source: info.source, sourceId }),
+    staleTime: 60 * 60 * 1000,
+    retry: 1,
+  });
+  const details = data?.details ?? null;
+  const releaseDate = details?.releaseDate ?? '';
+  const year = releaseDate.slice(0, 4) || (/\b(19|20)\d{2}\b/.exec(info.sub ?? '')?.[0] ?? '');
+  const meta = [year, details?.lengthLabel].filter(Boolean).join(' · ');
+  const genres = info.genres.split(',').map((g) => g.trim()).filter(Boolean);
+  const media = { category, title: info.title, creator: info.creator, releaseDate: releaseDate || year, source: info.source, sourceId };
+  const site = sourceUrl(info.source, sourceId);
+  const planName = statusText(PLAN_STATUS, category);
+
+  const entry: AddSource = {
+    category, title: info.title, creator: info.creator, album: info.album ?? '', coverUrl: info.cover, genres: info.genres,
+    releaseDate, synopsis: clip(details?.synopsis ?? '', 5000), lengthLabel: clip(details?.lengthLabel ?? '', 300),
+    origin: clip(details?.origin ?? '', 300), source: info.source, sourceId,
+    // Without details the backfill fills them in later.
+    detailsState: details ? 'filled' : 'none',
+  };
+
+  async function add(plan: boolean) {
+    setBusy(plan ? 'plan' : 'list');
+    try {
+      const r = await addToMine(entry, { plan });
+      if (r.duplicate) setDup(r);
+      else {
+        toast.show(plan ? `Added to ${planName}` : `Added to ${listLabel(category)}`);
+        navigate(`/entry/${r.entryId}`, { replace: true });
+      }
+    } catch {
+      toast.show("Couldn't add it. Try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="screen has-backdrop">
+      <CoverBackdrop src={info.cover} className="backdrop--top" />
+      <div className="detail-top">
+        <BackButton to="/search" useHistory pc />
+        <ShareButton rec={recFromEntry({ category, title: info.title, creator: info.creator, coverUrl: info.cover, rating: null, source: info.source, sourceId })} />
+      </div>
+      <div className="screen__body detail">
+        <div className="detail__top">
+          <CoverImage src={info.cover} alt={`${info.title} cover`} square={cfg.square} width={168} className="cover--hero" />
+          <div className="detail__facts">
+            <h1 className="detail__title">{info.title}</h1>
+            {info.creator && <span className="detail__fact detail__fact--main">{info.creator}</span>}
+            {meta && <span className="detail__fact">{meta}</span>}
+            {details?.origin && <span className="detail__fact">{`${cfg.originLabel}: ${details.origin}`}</span>}
+            <span className="detail__fact">{listLabel(category)}</span>
+            {genres.length > 0 && (
+              <span className="detail__genres">
+                <span className="sr-only">{info.genres}</span>
+                {genres.map((g, i) => <span key={`${g}-${i}`} className="genre-pill" aria-hidden="true">{g}</span>)}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="detail__media">
+          <OpenInSpotify entry={media} />
+          <PlayPreview entry={media} />
+          <PlayTrailer entry={media} />
+          {site && (
+            <a className="btn btn--secondary btn--compact" href={site} target="_blank" rel="noopener noreferrer"
+              aria-label={`Open ${info.title} on ${SITE[info.source] ?? 'its site'} (opens in a new tab)`}>{SITE[info.source] ?? 'Source'} ↗</a>
+          )}
+        </div>
+
+        <div className="friend-detail__actions discover-detail__actions">
+          {dup ? (
+            <p className="friend-note" role="status">
+              Already on your list. <Link to={`/entry/${dup.entryId}`}>Open it</Link>
+            </p>
+          ) : (
+            <>
+              {cfg.hasPlan && (
+                <Button variant="primary" disabled={busy !== null} onClick={() => void add(true)}>
+                  {busy === 'plan' ? 'Adding…' : `Add to ${planName}`}
+                </Button>
+              )}
+              <Button variant={cfg.hasPlan ? 'secondary' : 'primary'} disabled={busy !== null} onClick={() => void add(false)}>
+                {busy === 'list' ? 'Adding…' : 'Add to my list'}
+              </Button>
+            </>
+          )}
+        </div>
+        {!dup && <p className="discover-detail__note">Nothing is saved unless you add it.</p>}
+
+        {isPending ? (
+          <div aria-busy="true" className="stack-10"><Skeleton height={18} /><Skeleton height={18} width="80%" /><Skeleton height={18} width="60%" /></div>
+        ) : details?.synopsis ? (
+          <section className="detail__section" aria-label="Synopsis"><p className="synopsis">{details.synopsis}</p></section>
+        ) : (
+          <p className="discover-detail__note">{data?.failed ? "Couldn't load the details right now." : 'No synopsis for this one.'}</p>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -217,3 +217,15 @@ export const details: DetailsFn = async (sourceId: string, d: LookupDeps): Promi
   const g = res.status === 200 && Array.isArray(res.body) ? (res.body[0] as Game | undefined) : undefined;
   return g ? formatDetails(g) : null;
 };
+
+// ---- browse (Search → Discover; Dan, 2026-12-16) -----------------------------
+
+/** Up to `max` games for a search, best first (no DLC-only copies). Empty without IGDB keys. */
+export async function browse(term: string, d: LookupDeps, max = 10): Promise<LookupInfo[]> {
+  const name = splitYear(term).name;
+  if (!searchText(name)) return [];
+  const res = await igdbFetch(searchBody(name), d);
+  if (res.status !== 200) return [];
+  const games = (Array.isArray(res.body) ? (res.body as Game[]) : []).filter((g) => g && typeof g.id === 'number' && typeof g.name === 'string');
+  return rankGames(games, term).slice(0, max).map((c) => toInfo(c.g, c.y));
+}

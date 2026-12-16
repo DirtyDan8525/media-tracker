@@ -120,3 +120,13 @@ export const details: DetailsFn = async (sourceId: string, d: LookupDeps): Promi
   assertAnswered(r.status, 'tvmaze details');
   return r.status === 200 && r.body ? formatDetails(r.body) : null;
 };
+
+// ---- browse (Search → Discover; Dan, 2026-12-16) -----------------------------
+
+/** Up to `max` shows for a search, best first. */
+export async function browse(term: string, d: LookupDeps, max = 10): Promise<LookupInfo[]> {
+  const res = await paced('tvmaze', PACE_MS, () => fetchJson<SearchHit[]>(`${BASE}/search/shows?q=${encodeURIComponent(splitYear(term).name)}`, {}, d));
+  if (res.status !== 200) return [];
+  const hits = (Array.isArray(res.body) ? res.body : []).filter((h) => h?.show);
+  return rankShows(hits, term).slice(0, max).map((c) => toInfo(c.s, c.y));
+}

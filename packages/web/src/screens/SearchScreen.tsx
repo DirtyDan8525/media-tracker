@@ -20,10 +20,14 @@ import { PageHeader } from '../shell/PageHeader';
 import { useIsWide } from '../hooks';
 import { useSessionMe } from '../shell/SessionGate';
 import '../design/search.css';
+import '../design/discover.css';
 import { searchable, useUserSearch } from '../data/social';
 import { PeopleList } from './social/PeopleList';
 import { useDebounced } from './social/parts';
 import { listCfg, listLabel } from '../lists/registry';
+import { isBuiltinCategory } from '@media-tracker/shared';
+import type { DiscoverFilter } from '../data/discover';
+import { DiscoverSection, TrendingRows } from './search/Discover';
 
 /** Results per list before "Show N more". */
 const GROUP_LIMIT = 50;
@@ -57,6 +61,9 @@ export function SearchScreen() {
   const groups = useMemo(() => searchEntries(data, lists, deferred), [data, lists, deferred]);
   const loaded = lists.filter((c) => data[c]).length;
   const people = usePeople(q);
+  // Discover waits for a pause in typing: each search is up to six database calls.
+  const discoverTerm = useDebounced(q, 450);
+  const [discoverFilter, setDiscoverFilter] = useState<DiscoverFilter>(() => initialFilter(scope === 'current' ? current : null));
 
   const setScope = (v: (typeof SEARCH_SCOPE)[number]) => { if (me.settings.searchScope !== v) save.mutate({ searchScope: v }); };
 
@@ -64,7 +71,12 @@ export function SearchScreen() {
   // Spoken politely when the result changes; empty while there is nothing to say yet.
   let announce = '';
   if (!q) {
-    body = <p className="search-hint">Search people, titles, creators, albums and genres.</p>;
+    body = (
+      <>
+        <p className="search-hint">Search people, titles, creators, albums and genres.</p>
+        <TrendingRows />
+      </>
+    );
   } else if (isError && loaded === 0) {
     body = (
       <EmptyState icon="info" title="Couldn't load your lists" body="Check your connection and try again."
@@ -77,15 +89,15 @@ export function SearchScreen() {
     body = null;
   } else if (groups.length === 0) {
     announce = 'No matches';
+    // Small, so Discover below stays in view.
     body = (
-      <EmptyState
-        icon="search" title={`No matches for “${q}”.`}
-        body={scope === 'current'
+      <div className="search-nomatch">
+        <p className="search-nomatch__title">{`No matches for “${q}”.`}</p>
+        <p className="search-hint search-nomatch__body">{scope === 'current'
           ? `Nothing in ${current ? listLabel(current) : 'this list'} matches. Your other lists might.`
-          : 'Check the spelling, or try fewer words.'}
-        actionLabel={scope === 'current' ? 'Search all lists' : undefined}
-        onAction={scope === 'current' ? () => setScope('all') : undefined}
-      />
+          : 'Nothing on your lists. Check the spelling, or look below.'}</p>
+        {scope === 'current' && <Button variant="secondary" onClick={() => setScope('all')}>Search all lists</Button>}
+      </div>
     );
   } else {
     const total = groups.reduce((n, g) => n + g.rows.length, 0);
@@ -127,7 +139,7 @@ export function SearchScreen() {
             <span className="search__icon" aria-hidden="true"><Icon name="search" size={20} /></span>
             <input
               id="search-q" ref={inputRef} type="search" className="search__input" autoComplete="off" spellCheck={false}
-              placeholder="Search people and your lists" value={text} onChange={(e) => setText(e.target.value)}
+              placeholder="Search people, your lists and more" value={text} onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Escape' && text) { e.preventDefault(); clear(); } }}
             />
             {text && (
@@ -151,9 +163,16 @@ export function SearchScreen() {
           </section>
         )}
         {body}
+        {q && <DiscoverSection term={discoverTerm} filter={discoverFilter} onFilter={setDiscoverFilter} />}
       </div>
     </div>
   );
+}
+
+/** Discover starts on the list you're searching in, when it's one the databases cover. */
+function initialFilter(list: Category | null): DiscoverFilter {
+  if (!list || !isBuiltinCategory(list) || list === 'youtube') return 'all';
+  return list === 'albums' || list === 'songs' ? 'music' : list;
 }
 
 function ResultRow({ entry: e }: { entry: Entry }) {

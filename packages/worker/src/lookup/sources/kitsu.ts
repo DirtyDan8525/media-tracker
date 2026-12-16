@@ -208,3 +208,20 @@ export const details: DetailsFn = async (sourceId: string, d: LookupDeps): Promi
   const a = body?.data?.attributes;
   return a ? formatDetails(a) : null;
 };
+
+// ---- browse (Search → Discover; Dan, 2026-12-16) -----------------------------
+
+/** Up to `max` anime (the server's fallback; the device asks AniList) or manga for a search, in Kitsu's order. */
+export async function browse(term: string, manga: boolean, d: LookupDeps, max = 10): Promise<LookupInfo[]> {
+  const name = splitYear(term).name;
+  const url = `${manga ? MANGA_BASE : BASE}?filter[text]=${encodeURIComponent(name)}&page[limit]=${Math.min(max, 20)}&include=categories`;
+  if (manga) {
+    let r = await fetchJson<MangaReply>(`${url},staff.person`, { headers: JSON_API }, d);
+    if (r.status !== 200) r = await fetchJson<MangaReply>(url, { headers: JSON_API }, d);
+    if (r.status !== 200) return [];
+    return (r.body?.data || []).slice(0, max).map((m) => mangaToInfo(m, r.body?.included));
+  }
+  const { status, body } = await fetchJson<KitsuReply>(url, { headers: JSON_API }, d);
+  if (status !== 200) return [];
+  return (body?.data || []).slice(0, max).map((a) => toInfo(a, body?.included));
+}

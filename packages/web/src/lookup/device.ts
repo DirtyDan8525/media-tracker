@@ -26,3 +26,21 @@ export async function detailsOnDevice(sourceId: string): Promise<{ details: Deta
     return { details: null, failed: true };
   }
 }
+
+/** Discover (Dan, 2026-12-16): anime matches straight from AniList; null when AniList can't be reached (the caller asks the server, which uses Kitsu). */
+export async function browseAnimeOnDevice(term: string): Promise<LookupInfo[] | null> {
+  try {
+    return await anilist.browse(term, deps());
+  } catch {
+    return null;
+  }
+}
+
+/** Discover: AniList's trending anime; null when AniList can't be reached. */
+export async function trendingAnimeOnDevice(): Promise<LookupInfo[] | null> {
+  try {
+    return await anilist.trending(deps());
+  } catch {
+    return null;
+  }
+}

@@ -174,3 +174,14 @@ export const details: DetailsFn = async (sourceId: string, d: LookupDeps): Promi
   }
   return out;
 };
+
+// ---- browse (Search → Discover; Dan, 2026-12-16) -----------------------------
+
+/** Up to `max` books for a search, best first. */
+export async function browse(term: string, d: LookupDeps, max = 10): Promise<LookupInfo[]> {
+  const url = `${BASE}/search.json?limit=20&fields=key,title,subtitle,author_name,first_publish_year,cover_i,subject,edition_count&q=${encodeURIComponent(splitYear(term).name)}`;
+  const res = await fetchJson<{ docs?: OlDoc[] }>(url, { headers: OL_HEADERS }, d);
+  if (res.status !== 200) return [];
+  const docs = (Array.isArray(res.body?.docs) ? res.body!.docs! : []).filter((x) => x && typeof x === 'object');
+  return scoreDocs(docs, term, '').slice(0, max).map(toInfo);
+}

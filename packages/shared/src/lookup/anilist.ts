@@ -226,3 +226,22 @@ export async function details(sourceId: string, d: FetchDeps): Promise<Details |
   if (!answered) throw new SourceFailure('anilist: details request failed');
   return data?.Media ? formatDetails(data.Media) : null;
 }
+
+// ---- browse and trending (Search → Discover; Dan, 2026-12-16) -----------------
+
+/** One quick search for Discover: up to `max` anime in AniList's own order (no adult titles). Throws SourceFailure when AniList can't be reached. */
+export async function browse(term: string, d: FetchDeps, max = 10): Promise<LookupInfo[]> {
+  const query = `query ($s: String, $n: Int) { Page(perPage: $n) { media(search: $s, type: ANIME, isAdult: false, `
+    + `sort: [SEARCH_MATCH, POPULARITY_DESC]) { ${ANIME_FIELDS} } } }`;
+  const { data, answered } = await post<{ Page?: { media?: Media[] } }>(query, { s: term.trim(), n: max }, d);
+  if (!answered) throw new SourceFailure('anilist: request failed');
+  return (data?.Page?.media || []).filter((m) => m && m.id).map((m) => ({ ...toInfo(m), sub: describe(m) }));
+}
+
+/** What's trending on AniList right now (mostly this season's shows). Throws SourceFailure when AniList can't be reached. */
+export async function trending(d: FetchDeps, max = 12): Promise<LookupInfo[]> {
+  const query = `query ($n: Int) { Page(perPage: $n) { media(type: ANIME, isAdult: false, sort: TRENDING_DESC) { ${ANIME_FIELDS} } } }`;
+  const { data, answered } = await post<{ Page?: { media?: Media[] } }>(query, { n: max }, d);
+  if (!answered) throw new SourceFailure('anilist: request failed');
+  return (data?.Page?.media || []).filter((m) => m && m.id).map((m) => ({ ...toInfo(m), sub: describe(m) }));
+}

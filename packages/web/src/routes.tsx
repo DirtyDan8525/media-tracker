@@ -31,6 +31,7 @@ import { ListScreen } from './screens/ListScreen';
 import { MoreScreen } from './screens/MoreScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { SearchScreen } from './screens/SearchScreen';
+import { DiscoverDetail } from './screens/search/DiscoverDetail';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { AppearanceScreen } from './screens/AppearanceScreen';
 import { TagsScreen } from './screens/settings/TagsScreen';
@@ -127,6 +128,7 @@ export const routes: RouteObject[] = [
           { path: 'import', element: <ImportRoute /> },
           { path: 'activity', element: <FeatureRoute feature="feed"><ActivityScreen /></FeatureRoute> },
           { path: 'search', element: <SearchScreen /> },
+          { path: 'discover/:category/:source/:id', element: <DiscoverDetail /> },
           { path: 'messages', element: <FeatureRoute feature="messages"><MessagesScreen /></FeatureRoute> },
           { path: 'messages/new', element: <FeatureRoute feature="messages"><NewChatScreen /></FeatureRoute> },
           { path: 'messages/recommended', element: <FeatureRoute feature="messages"><RecommendedScreen /></FeatureRoute> },

@@ -300,3 +300,20 @@ export const details: DetailsFn = async (sourceId: string, d: LookupDeps): Promi
   // The label always lives on the album page; it also supplies the date when the track has none.
   return trackDetails(r.body, await albumPage(r.body.album?.id, d));
 };
+
+// ---- browse (Search → Discover; Dan, 2026-12-16) -----------------------------
+
+/** Up to `max` albums or songs for a search, best first (no album pages: the preview fetches its details). */
+export async function browse(term: string, songs: boolean, d: LookupDeps, max = 10): Promise<LookupInfo[]> {
+  const name = splitYear(term).name;
+  if (songs) {
+    const res = await fetchJson<{ data?: DzTrackHit[]; error?: unknown }>(`${BASE}/search/track?limit=40&q=${encodeURIComponent(name)}`, {}, d);
+    if (res.status !== 200 || !res.body || res.body.error) return [];
+    const hits = Array.isArray(res.body.data) ? res.body.data.filter((t) => t && t.id) : [];
+    return scoreTracks(hits, name, '').slice(0, max).map((c) => trackInfo(c, '', ''));
+  }
+  const res = await fetchJson<{ data?: DzAlbumHit[]; error?: unknown }>(`${BASE}/search/album?limit=40&q=${encodeURIComponent(name)}`, {}, d);
+  if (res.status !== 200 || !res.body || res.body.error) return [];
+  const hits = Array.isArray(res.body.data) ? res.body.data.filter((a) => a && a.id) : [];
+  return scoreAlbums(hits, name, '').slice(0, max).map((c) => albumInfo(c, '', ''));
+}

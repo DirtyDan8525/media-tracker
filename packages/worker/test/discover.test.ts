@@ -100,9 +100,66 @@ describe('GET /api/discover/trending', () => {
     expect(calls).toHaveLength(1);
   });
 
-  it('only movies', async () => {
+  it('tv (TMDB, tv: ids), games (Steam top sellers, no DLC), albums and songs (Deezer chart), books (Open Library), manga (Kitsu)', async () => {
+    mock({
+      'https://api.themoviedb.org/3/trending/tv/week': () => Response.json({ results: [{ id: 1399, name: 'Game of Thrones', first_air_date: '2011-04-17', poster_path: '/g.jpg' }] }),
+      'https://store.steampowered.com/api/featuredcategories': () => Response.json({ top_sellers: { items: [{ id: 10, name: 'Hades II' }, { id: 11, name: 'Hades II Soundtrack' }, { id: 10, name: 'Hades II' }] } }),
+      'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/10/library_600x900.jpg': () => new Response('', { status: 200 }),
+      'https://api.deezer.com/chart/0/albums': () => Response.json({ data: [{ id: 3, title: 'GNX', artist: { name: 'Kendrick Lamar' }, record_type: 'album' }] }),
+      'https://api.deezer.com/chart/0/tracks': () => Response.json({ data: [{ id: 4, title: 'luther', artist: { name: 'Kendrick Lamar' }, album: { id: 3 } }] }),
+      'https://openlibrary.org/trending/daily.json': () => Response.json({ works: [{ key: '/works/OL5W', title: 'Project Hail Mary', author_name: ['Andy Weir'], cover_i: 1 }] }),
+      'https://kitsu.io/api/edge/trending/manga': () => Response.json({ data: [{ id: '7', type: 'manga', attributes: { canonicalTitle: 'Chainsaw Man', posterImage: { large: 'p.jpg' } } }] }),
+    });
+    const first = async (c: string) => ((await (await get(`discover/trending?category=${c}`)).json()) as { results: Record<string, unknown>[] }).results;
+    expect((await first('tv'))[0]).toMatchObject({ title: 'Game of Thrones', source: 'tmdb', sourceId: 'tv:1399', sub: '2011' });
+    const games = await first('games');
+    expect(games.map((g) => g.title)).toEqual(['Hades II']);
+    expect(games[0]).toMatchObject({ source: 'steam', sourceId: '10', cover: expect.stringContaining('library_600x900') });
+    expect((await first('albums'))[0]).toMatchObject({ title: 'GNX', sourceId: 'album:3' });
+    expect((await first('songs'))[0]).toMatchObject({ title: 'luther', sourceId: 'track:4' });
+    expect((await first('books'))[0]).toMatchObject({ title: 'Project Hail Mary', creator: 'Andy Weir', sourceId: 'OL5W' });
+    expect((await first('manga'))[0]).toMatchObject({ title: 'Chainsaw Man', source: 'kitsu', sourceId: 'manga:7' });
+  });
+
+  it('refuses YouTube and unknown lists', async () => {
     mock({});
-    expect((await get('discover/trending?category=tv')).status).toBe(400);
+    expect((await get('discover/trending?category=youtube')).status).toBe(400);
+    expect((await get('discover/trending?category=nope')).status).toBe(400);
+  });
+});
+
+describe('GET /api/discover/tv', () => {
+  it('turns a TMDB show into its TVmaze show by IMDb id, and caches it', async () => {
+    const calls = mock({
+      'https://api.themoviedb.org/3/tv/1399/external_ids': () => Response.json({ imdb_id: 'tt0944947', tvdb_id: 121361 }),
+      'https://api.tvmaze.com/lookup/shows?imdb=tt0944947': () => Response.json({ id: 82, name: 'Game of Thrones', premiered: '2011-04-17' }),
+    });
+    const { info } = await (await get('discover/tv?tmdb=1399')).json() as { info: Record<string, unknown> };
+    expect(info).toMatchObject({ title: 'Game of Thrones', source: 'tvmaze', sourceId: '82' });
+    await get('discover/tv?tmdb=1399');
+    expect(calls).toHaveLength(2);
+  });
+
+  it('falls back to the TheTVDB id; null when TVmaze has neither', async () => {
+    mock({
+      'https://api.themoviedb.org/3/tv/5/external_ids': () => Response.json({ imdb_id: 'tt1', tvdb_id: 9 }),
+      'https://api.tvmaze.com/lookup/shows?thetvdb=9': () => Response.json({ id: 3, name: 'X' }),
+      'https://api.tvmaze.com/lookup/shows?imdb=tt1': () => new Response('', { status: 404 }),
+    });
+    expect(((await (await get('discover/tv?tmdb=5')).json()) as { info: { sourceId: string } }).info.sourceId).toBe('3');
+    mock({ 'https://api.themoviedb.org/3/tv/6/external_ids': () => Response.json({ imdb_id: null, tvdb_id: null }) });
+    expect(await (await get('discover/tv?tmdb=6')).json()).toEqual({ info: null });
+    expect((await get('discover/tv?tmdb=abc')).status).toBe(400);
+  });
+});
+
+describe('games search without IGDB keys', () => {
+  it('uses the Steam store', async () => {
+    mock({
+      'https://store.steampowered.com/api/storesearch/': () => Response.json({ items: [{ id: 10, name: 'Hades II' }] }),
+    });
+    const { results } = await (await get('discover/search?category=games&q=hades', { IGDB_ID: undefined, IGDB_SECRET: undefined })).json() as { results: Record<string, unknown>[] };
+    expect(results[0]).toMatchObject({ title: 'Hades II', source: 'steam', sourceId: '10', cover: expect.stringContaining('header.jpg') });
   });
 });
 

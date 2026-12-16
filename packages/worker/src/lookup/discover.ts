@@ -1,6 +1,7 @@
 // Search → Discover (Dan, 2026-12-16): look titles up in the databases without adding them.
 //   GET /api/discover/search?category=movies&q=dune  -> { results: LookupInfo[] }  (up to 10, best first)
-//   GET /api/discover/trending?category=movies       -> { results: LookupInfo[] }  (movies: TMDB's week; anime comes from the device)
+//   GET /api/discover/trending?category=movies       -> { results: LookupInfo[] }  (anime normally comes from the device)
+//   GET /api/discover/tv?tmdb=1399                    -> { info: LookupInfo | null } (a trending TMDB show as its TVmaze show)
 // Both are mounted on the authed api router. A source that fails answers an empty list (200), and isn't cached.
 import { Hono } from 'hono';
 import { isBuiltinCategory, type BuiltinCategory, type LookupInfo } from '@media-tracker/shared';
@@ -11,6 +12,7 @@ import * as deezer from './sources/deezer';
 import * as igdb from './sources/igdb';
 import * as kitsu from './sources/kitsu';
 import * as openlibrary from './sources/openlibrary';
+import * as steam from './sources/steam';
 import * as tmdb from './sources/tmdb';
 import * as tvmaze from './sources/tvmaze';
 import type { LookupDeps } from './sources/index';
@@ -32,7 +34,11 @@ export async function browseList(category: BuiltinCategory, q: string, d: Lookup
     case 'manga': return kitsu.browse(q, true, d);
     case 'movies': return d.env.TMDB_KEY ? tmdb.browse(q, d) : [];
     case 'tv': return tvmaze.browse(q, d);
-    case 'games': return igdb.browse(q, d);
+    // IGDB when its keys are set and it answers; otherwise the Steam store.
+    case 'games': {
+      const fromIgdb = d.env.IGDB_ID && d.env.IGDB_SECRET ? await igdb.browse(q, d) : [];
+      return fromIgdb.length ? fromIgdb : steam.browse(q, d);
+    }
     case 'books': return openlibrary.browse(q, d);
     case 'albums': return deezer.browse(q, false, d);
     case 'songs': return deezer.browse(q, true, d);
@@ -64,10 +70,37 @@ discover.get('/search', async (c) => {
   return c.json({ results });
 });
 
+/** What "Trending …" shows for each list. */
+export const TRENDING: Partial<Record<BuiltinCategory, (d: LookupDeps) => Promise<LookupInfo[]>>> = {
+  anime: (d) => kitsu.trending(false, d),
+  movies: (d) => (d.env.TMDB_KEY ? tmdb.trending(d) : Promise.resolve([])),
+  tv: (d) => (d.env.TMDB_KEY ? tmdb.trendingTv(d) : Promise.resolve([])),
+  games: (d) => steam.trending(d),
+  books: (d) => openlibrary.trending(d),
+  manga: (d) => kitsu.trending(true, d),
+  albums: (d) => deezer.chart(false, d),
+  songs: (d) => deezer.chart(true, d),
+};
+
 discover.get('/trending', async (c) => {
   const category = c.req.query('category');
-  if (category !== 'movies') return c.json({ error: 'invalid' }, 400);
-  if (!c.env.TMDB_KEY) return c.json({ results: [] });
-  const results = await cached(c.env, `trending|${category}`, TRENDING_FRESH_MS, () => tmdb.trending(deps(c.env)));
+  const run = isBuiltinCategory(category) ? TRENDING[category] : undefined;
+  if (!run) return c.json({ error: 'invalid' }, 400);
+  const results = await cached(c.env, `trending|${category}`, TRENDING_FRESH_MS, () => run(deps(c.env)));
   return c.json({ results });
+});
+
+// A trending show from TMDB, as the TVmaze show the TV list uses. Cached for a month (ids don't change).
+discover.get('/tv', async (c) => {
+  const id = c.req.query('tmdb') ?? '';
+  if (!/^\d{1,9}$/.test(id)) return c.json({ error: 'invalid' }, 400);
+  if (!c.env.TMDB_KEY) return c.json({ info: null });
+  const hit = await getCached<{ info: LookupInfo | null }>(c.env.DB, 'discover', `tv|${id}`).catch(() => null);
+  if (hit) return c.json({ info: hit.info });
+  const d = deps(c.env);
+  const ids = await tmdb.tvExternalIds(id, d).catch(() => null);
+  if (!ids) return c.json({ info: null });
+  const info = await tvmaze.lookupExternal(ids, d).catch(() => null);
+  if (info) await putCached(c.env.DB, 'discover', `tv|${id}`, { info }).catch(() => undefined);
+  return c.json({ info });
 });

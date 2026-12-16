@@ -4,7 +4,7 @@ import { isBuiltinCategory, PLAN_STATUS, sourceUrl, type BuiltinCategory, type L
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { recallPick } from '../../data/discover';
+import { recallPick, resolveTv } from '../../data/discover';
 import { recFromEntry } from '../../data/messages';
 import { useAddToMine, type AddSource, type AddToMineResult } from '../../data/social';
 import { Button } from '../../design/components/Button';
@@ -24,7 +24,7 @@ import '../../design/social.css';
 import '../../design/discover.css';
 
 const SITE: Partial<Record<SourceId, string>> = {
-  anilist: 'AniList', kitsu: 'Kitsu', tmdb: 'TMDB', tvmaze: 'TVmaze', igdb: 'IGDB', openlibrary: 'Open Library', deezer: 'Deezer', wiki: 'Wikipedia',
+  anilist: 'AniList', kitsu: 'Kitsu', tmdb: 'TMDB', tvmaze: 'TVmaze', igdb: 'IGDB', steam: 'Steam', openlibrary: 'Open Library', deezer: 'Deezer', wiki: 'Wikipedia',
 };
 
 const clip = (s: string, max: number) => (s.length > max ? s.slice(0, max) : s);
@@ -47,7 +47,33 @@ export function DiscoverDetail() {
       </div>
     );
   }
+  if (category === 'tv' && info.source === 'tmdb') return <TmdbShow info={info} />;
   return <Body category={category} info={info} />;
+}
+
+/** Trending TV comes from TMDB, but TV titles live on TVmaze: find the show there first. */
+function TmdbShow({ info }: { info: LookupInfo }) {
+  const { data, isPending, isError } = useQuery({
+    queryKey: ['discover', 'tv', info.sourceId],
+    queryFn: () => resolveTv(info.sourceId ?? ''),
+    staleTime: Infinity,
+    retry: 1,
+  });
+  if (data) return <Body category="tv" info={{ ...data, cover: data.cover || info.cover }} />;
+  return (
+    <div className="screen" aria-busy={isPending}>
+      <div className="detail-top"><BackButton to="/search" useHistory pc /></div>
+      <div className="screen__body detail">
+        {isPending ? (
+          <><Skeleton height={180} /><Skeleton height={26} width="60%" /></>
+        ) : (
+          <EmptyState icon="tv" title={`Couldn't open ${info.title}`}
+            body={isError ? 'Check your connection and try again.' : "TVmaze doesn't have this show yet. Search for it by name to see other matches."}
+            actionLabel="Go to Search" actionHref={`/search?q=${encodeURIComponent(info.title)}`} />
+        )}
+      </div>
+    </div>
+  );
 }
 
 function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo }) {

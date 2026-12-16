@@ -166,3 +166,37 @@ export const details: DetailsFn = async (sourceId: string, d: LookupDeps): Promi
   const entry = r.status === 200 ? r.body?.[sourceId] : undefined;
   return entry?.success !== false && entry?.data ? formatDetails(entry.data) : null;
 };
+
+// ---- Discover (Dan, 2026-12-16) -----------------------------------------------
+
+/** Portrait box art when the game has it, else the wide banner (one HEAD each). */
+async function coverOf(id: number, d: LookupDeps): Promise<string> {
+  const r = await fetchText(artUrl(id, 'library_600x900.jpg'), { method: 'HEAD' }, d);
+  return r.status === 200 ? artUrl(id, 'library_600x900.jpg') : artUrl(id, 'header.jpg');
+}
+
+const quickInfo = async (it: StoreItem, d: LookupDeps): Promise<LookupInfo> => ({
+  title: it.name, trusted: false, creator: '', genres: '', cover: await coverOf(it.id, d), source: 'steam', sourceId: String(it.id),
+});
+
+/** Up to `max` games from the Steam store's search, best first (no details: the preview fetches them). */
+export async function browse(term: string, d: LookupDeps, max = 10): Promise<LookupInfo[]> {
+  const name = splitYear(term).name;
+  const res = await fetchJson<{ items?: StoreItem[] }>(`${SEARCH_URL}?cc=us&l=en&term=${encodeURIComponent(name)}`, {}, d);
+  if (res.status !== 200) return [];
+  const items = (Array.isArray(res.body?.items) ? res.body!.items! : []).filter((it) => it && typeof it.id === 'number' && typeof it.name === 'string');
+  return Promise.all(rankItems(items, name).slice(0, max).map((c) => quickInfo(c.it, d)));
+}
+
+/** Steam's current top sellers (no DLC, soundtracks or demos). */
+export async function trending(d: LookupDeps, max = 12): Promise<LookupInfo[]> {
+  const res = await fetchJson<{ top_sellers?: { items?: StoreItem[] } }>('https://store.steampowered.com/api/featuredcategories?cc=us&l=english', {}, d);
+  if (res.status !== 200) return [];
+  const seen = new Set<number>();
+  const items = (res.body?.top_sellers?.items || []).filter((it) => {
+    if (!it || typeof it.id !== 'number' || typeof it.name !== 'string' || EXCLUDED.test(it.name) || seen.has(it.id)) return false;
+    seen.add(it.id);
+    return true;
+  });
+  return Promise.all(items.slice(0, max).map((it) => quickInfo(it, d)));
+}

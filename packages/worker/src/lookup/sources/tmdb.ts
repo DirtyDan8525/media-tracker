@@ -162,3 +162,25 @@ export async function trending(d: LookupDeps, max = 12): Promise<LookupInfo[]> {
   if (res.status !== 200) return [];
   return (res.body?.results || []).filter((m) => m && m.id && m.title).slice(0, max).map((m) => toInfo(m, '', ''));
 }
+
+interface TvHit { id: number; name?: string | null; first_air_date?: string | null; poster_path?: string | null }
+
+/** This week's trending TV (TMDB). Ids are `tv:<id>`: the preview turns one into its TVmaze show (TV titles live on TVmaze). */
+export async function trendingTv(d: LookupDeps, max = 12): Promise<LookupInfo[]> {
+  const res = await get<{ results?: TvHit[] }>('/trending/tv/week', d);
+  if (res.status !== 200) return [];
+  return (res.body?.results || []).filter((s) => s && s.id && s.name).slice(0, max).map((s) => ({
+    title: s.name!, trusted: false, creator: '', genres: '',
+    cover: s.poster_path ? IMAGE_BASE + s.poster_path : '',
+    sub: (s.first_air_date || '').slice(0, 4),
+    source: 'tmdb' as const, sourceId: `tv:${s.id}`,
+  }));
+}
+
+/** A TMDB show's IMDb and TheTVDB ids. */
+export async function tvExternalIds(id: string, d: LookupDeps): Promise<{ imdb: string | null; thetvdb: number | null } | null> {
+  if (!/^\d{1,9}$/.test(id)) return null;
+  const res = await get<{ imdb_id?: string | null; tvdb_id?: number | null }>(`/tv/${id}/external_ids`, d);
+  if (res.status !== 200 || !res.body) return null;
+  return { imdb: res.body.imdb_id ?? null, thetvdb: res.body.tvdb_id ?? null };
+}

@@ -185,3 +185,11 @@ export async function browse(term: string, d: LookupDeps, max = 10): Promise<Loo
   const docs = (Array.isArray(res.body?.docs) ? res.body!.docs! : []).filter((x) => x && typeof x === 'object');
   return scoreDocs(docs, term, '').slice(0, max).map(toInfo);
 }
+
+/** Open Library's trending books today (the list on its home page). */
+export async function trending(d: LookupDeps, max = 12): Promise<LookupInfo[]> {
+  const res = await fetchJson<{ works?: OlDoc[] }>(`${BASE}/trending/daily.json?limit=${max}`, { headers: OL_HEADERS }, d);
+  if (res.status !== 200) return [];
+  const works = (Array.isArray(res.body?.works) ? res.body!.works! : []).filter((w) => w && w.key && w.title);
+  return works.slice(0, max).map((w) => toInfo({ d: w, who: (w.author_name || []).slice(0, 2).join(', '), score: 0 })).filter((i) => i.sourceId);
+}

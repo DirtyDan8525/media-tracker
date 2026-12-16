@@ -29,7 +29,7 @@ function Row({ to, icon, children, count = 0, countLabel, collapsed = false, onC
   return (
     <NavLink to={to} className="side-nav__link side-nav__link--split" onClick={onClick}
       aria-label={count > 0 && countLabel ? name : undefined}>
-      <span className="side-nav__link-start"><Icon name={icon} size={18} />{children}</span>
+      <span className="side-nav__link-start"><span className="side-nav__icon"><Icon name={icon} size={18} /></span>{children}</span>
       {count > 0 && <span className="count-pill">{countText(count)}</span>}
     </NavLink>
   );
@@ -108,6 +108,8 @@ export function SideNav({ lists, counts, activityCount = 0, messagesCount = 0, f
           {!collapsed && <b>{appName}</b>}
         </Link>
       </div>
+      {/* The app's own pages, set apart from the lists below (Dan, 2026-12-16). */}
+      <div className="side-nav__main">
       <Row to="/" icon="home" onClick={topOnSameScreen(pathname.startsWith('/list/'))} {...rowProps}>Home</Row>
       <Row to={SEARCH_PATH} icon="search" {...rowProps}>Search</Row>
       {showActivity && <Row to="/activity" icon="activity" count={activityCount} countLabel="new" {...rowProps}>Activity</Row>}
@@ -117,6 +119,7 @@ export function SideNav({ lists, counts, activityCount = 0, messagesCount = 0, f
       <Row to="/top5" icon="top5" {...rowProps}>Top 5</Row>
       <Row to="/stats" icon="stats" {...rowProps}>Stats</Row>
       {showSharpen && <Row to="/sharpen" icon="compare" {...rowProps}>Sharpen my ratings</Row>}
+      </div>
       {lists.length > 0 && (
         <>
           <div className="side-nav__divider" role="presentation" />

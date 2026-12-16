@@ -24,9 +24,6 @@
   font-size: var(--fs-meta); font-weight: 600; line-height: 1.3;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-@media (min-width: 1024px) {
-  .trending__item { width: 132px; }
-}
 
 /* The preview page: the Add buttons side by side, wrapping on narrow phones. */
 .discover-detail__actions { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
@@ -36,3 +33,28 @@
 .search-nomatch { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); margin: var(--space-5) var(--space-2) 0; }
 .search-nomatch__title { margin: 0; font-size: var(--fs-body); font-weight: 700; color: var(--bright-text); }
 .search-nomatch__body { margin: 0; }
+
+/* PC (Dan, 2026-12-16): wide.css lays every Search list out as a two-column grid, which stacked the
+   trending covers vertically. The rows stay one swipeable line; Discover's lists get the same two columns as your own. */
+.trending__strip { position: relative; }
+.trending__row--square .trending__item { width: 128px; }
+.trending__sub { margin-top: -6px; font-size: var(--fs-meta); color: var(--muted-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* ‹ › only where there's a mouse: phones swipe. */
+.trending__page { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .trending__page {
+    display: grid; place-items: center; position: absolute; top: 34%; z-index: 2; width: 36px; height: 36px; padding: 0;
+    border: 1px solid var(--grid-line); border-radius: 50%; background: color-mix(in srgb, var(--panel) 92%, transparent);
+    color: var(--bright-text); cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); opacity: 0; transition: opacity 0.15s;
+  }
+  .trending__page--prev { left: -6px; }
+  .trending__page--prev svg { transform: rotate(180deg); }
+  .trending__page--next { right: -6px; }
+  .trending__strip:hover .trending__page, .trending__page:focus-visible { opacity: 1; }
+}
+@media (min-width: 1024px) {
+  :root .frame--wide .search-group .trending__row { display: flex; gap: var(--space-6); }
+  :root .frame--wide .trending__item { width: 140px; }
+  :root .frame--wide .trending__row--square .trending__item { width: 150px; }
+  :root .frame--wide .discover__group > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-8); }
+}

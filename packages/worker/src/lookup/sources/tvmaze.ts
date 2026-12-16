@@ -130,3 +130,15 @@ export async function browse(term: string, d: LookupDeps, max = 10): Promise<Loo
   const hits = (Array.isArray(res.body) ? res.body : []).filter((h) => h?.show);
   return rankShows(hits, term).slice(0, max).map((c) => toInfo(c.s, c.y));
 }
+
+/** The TVmaze show for an IMDb or TheTVDB id (Discover's trending TV comes from TMDB); null when TVmaze doesn't know it. */
+export async function lookupExternal(ids: { imdb?: string | null; thetvdb?: number | null }, d: LookupDeps): Promise<LookupInfo | null> {
+  const tries: string[] = [];
+  if (ids.imdb && /^tt\d{1,10}$/.test(ids.imdb)) tries.push(`imdb=${ids.imdb}`);
+  if (ids.thetvdb && Number.isInteger(ids.thetvdb) && ids.thetvdb > 0) tries.push(`thetvdb=${ids.thetvdb}`);
+  for (const q of tries) {
+    const res = await paced('tvmaze', PACE_MS, () => fetchJson<Show>(`${BASE}/lookup/shows?${q}`, {}, d));
+    if (res.status === 200 && res.body && typeof res.body.id === 'number') return toInfo(res.body, yearOf(res.body));
+  }
+  return null;
+}

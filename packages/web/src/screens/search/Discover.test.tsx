@@ -124,6 +124,22 @@ describe('Discover preview', () => {
   });
 });
 
+describe('Trending TV', () => {
+  it('a TMDB show opens as its TVmaze show', async () => {
+    const got = { title: 'Game of Thrones', trusted: false, cover: '', genres: 'Drama', creator: '', source: 'tvmaze', sourceId: '82' };
+    const gotTmdb = { title: 'Game of Thrones', trusted: false, cover: 'g.jpg', genres: '', creator: '', sub: '2011', source: 'tmdb', sourceId: 'tv:1399' };
+    backend({ extra: {
+      'GET /api/discover/trending': (_b, url) => ({ body: { results: url.searchParams.get('category') === 'tv' ? [gotTmdb] : [] } }),
+      'GET /api/discover/tv': { body: { info: got } },
+    } });
+    renderApp('/search');
+    const row = await screen.findByRole('region', { name: 'Trending TV' });
+    await userEvent.click(await within(row).findByRole('link', { name: /Game of Thrones/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Game of Thrones' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Open Game of Thrones on TVmaze/ })).toHaveAttribute('href', 'https://www.tvmaze.com/shows/82');
+  });
+});
+
 describe('cleanResults', () => {
   it('drops results without an id and repeats', () => {
     const a = { ...dune, source: 'tmdb' as const };

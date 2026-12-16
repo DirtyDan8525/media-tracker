@@ -2,7 +2,7 @@
 // Anime comes from AniList on this device (the Worker is blocked there), with the server's Kitsu as the fallback;
 // everything else from GET /api/discover/search. Results are cached for an hour per list and search.
 import type { BuiltinCategory, LookupInfo } from '@media-tracker/shared';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { browseAnimeOnDevice, trendingAnimeOnDevice } from '../lookup/device';
 
@@ -86,24 +86,46 @@ export function useDiscover(term: string, filter: DiscoverFilter): DiscoverGroup
   });
 }
 
-export interface TrendingRow { key: 'anime' | 'movies'; title: string; category: BuiltinCategory; results: LookupInfo[]; loading: boolean }
+export interface TrendingRow { category: BuiltinCategory; title: string; results: LookupInfo[]; loading: boolean }
 
-/** "Trending anime" (AniList, from this device) and "Trending movies" (TMDB via the Worker) for Search before you type. */
-export function useTrending(enabled: boolean): TrendingRow[] {
-  const anime = useQuery({
-    queryKey: ['discover', 'trending', 'anime'],
-    queryFn: async () => cleanResults((await trendingAnimeOnDevice()) ?? []),
-    enabled, staleTime: STALE, gcTime: STALE, retry: 1,
+/** The trending rows, in this order (Dan, 2026-12-16): AniList, TMDB, Steam top sellers, Deezer charts, Open Library, Kitsu. */
+export const TRENDING_ROWS: readonly { category: BuiltinCategory; title: string }[] = [
+  { category: 'anime', title: 'Trending anime' },
+  { category: 'movies', title: 'Trending movies' },
+  { category: 'tv', title: 'Trending TV' },
+  { category: 'games', title: 'Top selling games' },
+  { category: 'albums', title: 'Top albums' },
+  { category: 'songs', title: 'Top songs' },
+  { category: 'books', title: 'Trending books' },
+  { category: 'manga', title: 'Trending manga' },
+];
+
+async function fetchTrending(category: BuiltinCategory): Promise<LookupInfo[]> {
+  if (category === 'anime') {
+    const onDevice = await trendingAnimeOnDevice();
+    if (onDevice && onDevice.length) return cleanResults(onDevice);
+  }
+  return cleanResults((await api.get<{ results: LookupInfo[] }>(`/api/discover/trending?category=${category}`)).results ?? []);
+}
+
+/** Search before you type: one row per list you have turned on. */
+export function useTrending(lists: readonly string[]): TrendingRow[] {
+  const rows = TRENDING_ROWS.filter((r) => lists.includes(r.category));
+  const results = useQueries({
+    queries: rows.map((r) => ({
+      queryKey: ['discover', 'trending', r.category],
+      queryFn: () => fetchTrending(r.category),
+      staleTime: STALE, gcTime: STALE, retry: 1,
+    })),
   });
-  const movies = useQuery({
-    queryKey: ['discover', 'trending', 'movies'],
-    queryFn: async () => cleanResults((await api.get<{ results: LookupInfo[] }>('/api/discover/trending?category=movies')).results ?? []),
-    enabled, staleTime: STALE, gcTime: STALE, retry: 1,
-  });
-  return [
-    { key: 'anime', title: 'Trending anime', category: 'anime', results: anime.data ?? [], loading: anime.isPending },
-    { key: 'movies', title: 'Trending movies', category: 'movies', results: movies.data ?? [], loading: movies.isPending },
-  ];
+  return rows.map((r, i) => ({ ...r, results: results[i]!.data ?? [], loading: results[i]!.isPending }));
+}
+
+/** A trending TMDB show (`tv:<id>`) as its TVmaze show; null when TVmaze doesn't know it. */
+export async function resolveTv(sourceId: string): Promise<LookupInfo | null> {
+  const id = /^tv:(\d{1,9})$/.exec(sourceId)?.[1];
+  if (!id) return null;
+  return (await api.get<{ info: LookupInfo | null }>(`/api/discover/tv?tmdb=${id}`)).info;
 }
 
 // ---- handing a result to the preview page -----------------------------------------

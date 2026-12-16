@@ -399,3 +399,25 @@ html.kbd-open .frame--phone:has(.search-page) .bottom-tabs {
 .fill-review__row:hover { background: var(--card); }
 .fill-review__text { display: flex; flex-direction: column; min-width: 0; }
 .fill-review__title { color: var(--bright-text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- PC side nav: the app's pages (Home … Sharpen) stand apart from the lists (Dan, 2026-12-16) ----------
+   Bigger and bolder, each icon on a theme-coloured tile; the active page gets a theme-tinted pill. Text stays Bright Text
+   (Highlight text fails contrast on light themes), the lists keep their plain look. */
+.side-nav__main { display: flex; flex-direction: column; gap: var(--space-2); }
+.side-nav__icon { display: grid; place-items: center; flex: none; }
+:root .side-nav__main .side-nav__link:not(.side-nav__link--rail) { min-height: 46px; padding-left: var(--space-3); font-size: var(--fs-body); font-weight: 600; color: var(--bright-text); }
+:root .side-nav__main .side-nav__link-start { gap: var(--space-5); }
+:root .side-nav__main .side-nav__icon {
+  width: 32px; height: 32px; border-radius: 10px;
+  background: color-mix(in srgb, var(--highlight) 16%, transparent);
+}
+:root .side-nav__main .side-nav__link .side-nav__icon svg { color: var(--highlight); }
+:root .side-nav__main .side-nav__link.active { background: color-mix(in srgb, var(--highlight) 15%, var(--panel)); color: var(--bright-text); font-weight: 700; }
+:root .side-nav__main .side-nav__link.active .side-nav__icon { background: var(--highlight); }
+:root .side-nav__main .side-nav__link.active .side-nav__icon svg { color: var(--bg); stroke-width: 2.3; }
+:root .side-nav__main .side-nav__link:hover:not(.active) { background: color-mix(in srgb, var(--highlight) 8%, transparent); }
+/* Rail (collapsed): the page icons in the theme colour, the lists' icons stay muted. */
+:root .side-nav__main .side-nav__link--rail .side-nav__rail-icon svg { color: var(--highlight); }
+:root .side-nav__main .side-nav__link--rail.active { background: color-mix(in srgb, var(--highlight) 18%, var(--panel)); }
+/* More room between the pages and the Lists group. */
+:root .side-nav__main + .side-nav__divider { margin-block: var(--space-7) var(--space-5); }

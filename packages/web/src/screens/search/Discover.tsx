@@ -1,11 +1,14 @@
 // Search → Discover (Dan, 2026-12-16): database matches under your lists and people, and trending rows before you type.
 import type { BuiltinCategory, LookupInfo } from '@media-tracker/shared';
+import { useRef } from 'react';
 import { Link } from 'react-router';
 import { ALL_LIMIT, DISCOVER_FILTERS, discoverPath, rememberPick, useDiscover, useTrending, type DiscoverFilter } from '../../data/discover';
 import { CoverImage } from '../../design/components/CoverImage';
+import { Icon } from '../../design/components/Icon';
 import { SkeletonRow } from '../../design/components/Skeleton';
 import { listCfg, listLabel } from '../../lists/registry';
 import { backState } from '../../shell/BackButton';
+import { useEnabledLists } from '../../shell/useLists';
 import '../../design/discover.css';
 
 function resultLink(category: BuiltinCategory, info: LookupInfo) {
@@ -83,32 +86,54 @@ function filterOf(category: BuiltinCategory): DiscoverFilter {
 
 /** Before you type: what's trending, as cover rows you can swipe. */
 export function TrendingRows() {
-  const rows = useTrending(true);
+  const rows = useTrending(useEnabledLists());
   return (
     <>
       {rows.map((row) => {
         if (!row.loading && row.results.length === 0) return null;
-        const id = `trending-${row.key}`;
+        const id = `trending-${row.category}`;
         return (
-          <section key={row.key} aria-labelledby={id} className="search-group trending">
+          <section key={row.category} aria-labelledby={id} className="search-group trending">
             <h2 id={id} className="search-group__title">{row.title}</h2>
             {row.loading ? (
               <div aria-busy="true" className="trending__row trending__row--loading" />
             ) : (
-              <ul className="trending__row plain-list">
-                {row.results.map((info) => (
-                  <li key={`${info.source}:${info.sourceId}`} className="trending__item">
-                    <Link className="trending__link" {...resultLink(row.category, info)}>
-                      <CoverImage src={info.cover} alt="" width={132} fluid />
-                      <span className="trending__title">{info.title}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <TrendingStrip category={row.category} results={row.results} />
             )}
           </section>
         );
       })}
     </>
+  );
+}
+
+/** One swipeable row of covers; on PC, ‹ › buttons scroll it a page at a time (a mouse wheel can't scroll sideways). */
+function TrendingStrip({ category, results }: { category: BuiltinCategory; results: LookupInfo[] }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const page = (dir: 1 | -1) => {
+    const el = ref.current;
+    if (el) el.scrollBy({ left: dir * Math.max(200, el.clientWidth - 140), behavior: 'smooth' });
+  };
+  const square = listCfg(category).square;
+  return (
+    <div className="trending__strip">
+      <button type="button" className="trending__page trending__page--prev" aria-label={`Scroll ${listLabel(category)} back`} onClick={() => page(-1)}>
+        <Icon name="chevron" size={20} />
+      </button>
+      <ul ref={ref} className={`trending__row plain-list${square ? ' trending__row--square' : ''}`}>
+        {results.map((info) => (
+          <li key={`${info.source}:${info.sourceId}`} className="trending__item">
+            <Link className="trending__link" {...resultLink(category, info)}>
+              <CoverImage src={info.cover} alt="" width={140} square={square} fluid />
+              <span className="trending__title">{info.title}</span>
+              {square && info.creator && <span className="trending__sub">{info.creator}</span>}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="trending__page trending__page--next" aria-label={`Scroll ${listLabel(category)} on`} onClick={() => page(1)}>
+        <Icon name="chevron" size={20} />
+      </button>
+    </div>
   );
 }

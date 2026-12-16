@@ -225,3 +225,11 @@ export async function browse(term: string, manga: boolean, d: LookupDeps, max = 
   if (status !== 200) return [];
   return (body?.data || []).slice(0, max).map((a) => toInfo(a, body?.included));
 }
+
+/** Kitsu's trending anime or manga (the server's fallback for anime; the device asks AniList). */
+export async function trending(manga: boolean, d: LookupDeps, max = 12): Promise<LookupInfo[]> {
+  const { status, body } = await fetchJson<{ data?: KitsuManga[] }>(`https://kitsu.io/api/edge/trending/${manga ? 'manga' : 'anime'}?limit=${max}`, { headers: JSON_API }, d);
+  if (status !== 200) return [];
+  const list = (Array.isArray(body?.data) ? body!.data! : []).filter((a) => a && a.id).slice(0, max);
+  return list.map((a) => (manga ? mangaToInfo(a, []) : toInfo(a, [])));
+}

@@ -317,3 +317,17 @@ export async function browse(term: string, songs: boolean, d: LookupDeps, max = 
   const hits = Array.isArray(res.body.data) ? res.body.data.filter((a) => a && a.id) : [];
   return scoreAlbums(hits, name, '').slice(0, max).map((c) => albumInfo(c, '', ''));
 }
+
+/** Deezer's worldwide chart: top albums or top songs. */
+export async function chart(songs: boolean, d: LookupDeps, max = 12): Promise<LookupInfo[]> {
+  if (songs) {
+    const res = await fetchJson<{ data?: DzTrackHit[]; error?: unknown }>(`${BASE}/chart/0/tracks?limit=${max}`, {}, d);
+    if (res.status !== 200 || !res.body || res.body.error) return [];
+    return (Array.isArray(res.body.data) ? res.body.data : []).filter((t) => t && t.id).slice(0, max)
+      .map((t) => trackInfo({ t, title: cleanTrackTitle(t.title_short || t.title), who: t.artist?.name || '', score: 0 }, '', ''));
+  }
+  const res = await fetchJson<{ data?: DzAlbumHit[]; error?: unknown }>(`${BASE}/chart/0/albums?limit=${max}`, {}, d);
+  if (res.status !== 200 || !res.body || res.body.error) return [];
+  return (Array.isArray(res.body.data) ? res.body.data : []).filter((a) => a && a.id).slice(0, max)
+    .map((a) => albumInfo({ a, title: cleanAlbumTitle(a.title), who: a.artist?.name || '', score: 0 }, '', ''));
+}

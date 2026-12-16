@@ -1,3 +1,6 @@
+import { Link } from 'react-router';
+import { Icon } from '../design/components/Icon';
+import '../design/wrapped.css';
 import { formatRating, ratingColor, type Category } from '@media-tracker/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type CSSProperties } from 'react';
@@ -72,6 +75,12 @@ export function StatsScreen() {
             <Button variant="secondary" onClick={() => void qc.refetchQueries({ queryKey: ['entries'], predicate: (q) => q.state.status === 'error' })}>Retry</Button>
           </div>
         )}
+        {/* Dan, 2026-12-16: the way into Wrapped. */}
+        <Link to="/wrapped" className="wrapped-promo">
+          <span className="wrapped-promo__icon" aria-hidden="true"><Icon name="gift" size={22} /></span>
+          <span className="wrapped-promo__text"><span className="wrapped-promo__title">Your {new Date().getFullYear()} Wrapped</span><span className="wrapped-promo__sub">Your year in titles, ratings and genres</span></span>
+          <span className="wrapped-promo__chev" aria-hidden="true"><Icon name="chevron" size={18} /></span>
+        </Link>
         <section aria-labelledby="stats-all" className="stats__card stats__all">
           <h2 id="stats-all" className="stats__card-title">All media</h2>
           <div className="stats__all-body">

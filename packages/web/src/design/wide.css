@@ -174,3 +174,13 @@
   .frame--wide .side-nav__list { min-height: 40px; }
   .frame--wide .side-nav__link { min-height: 44px; }
 }
+
+/* Title page on PC (Dan, 2026-12-16): the rating / status tiles sit beside the cover and buttons only; everything after
+   (notes, tags, synopsis, where to watch, more like this, comments, privacy, edit info) runs the full width under both,
+   so no empty column is left under the tiles. Pages without tiles (a friend's title, a Discover preview) use the full width too. */
+@media (min-width: 1024px) {
+  :root .frame--wide .detail > .tiles { grid-row: 1 / span 2; align-self: start; }
+  :root .frame--wide .detail > :not(.detail__top):not(.detail__media):not(.tiles) { grid-column: 1 / -1; }
+  :root .frame--wide .detail:not(:has(> .tiles)) > * { grid-column: 1 / -1; }
+  :root .frame--wide .detail > .detail__section .synopsis { max-width: 90ch; }
+}

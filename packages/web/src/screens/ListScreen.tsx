@@ -1,7 +1,7 @@
 import { isBuiltinCategory, type BuiltinCategory, type Category, type Entry } from '@media-tracker/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Navigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { SAVE_FAILED, saveEntryChange } from '../data/entryMutations';
 import { useSavePlanOrder } from '../data/planOrder';
 import { useEntries, useListCounts } from '../data/useEntries';
@@ -238,6 +238,10 @@ function ListBody({ category }: { category: Category }) {
         )}
         actions={wide ? <>{total > 0 && <SearchBox category={category} filter={filter} onChange={changeFilter} />}{planSwitch}{addButton}</> : undefined}
       >
+        {planned && total > 0 && (
+          // Dan, 2026-12-16: can't decide? Spin for one (with friends, on the Pick for us screen).
+          <Link className="link-btn pick-link" to={`/pick?list=${category}`}>Can't decide? Pick one for me</Link>
+        )}
         {total > 0 && !wide && (
           <>
             <FilterBar

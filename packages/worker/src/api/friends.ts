@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { isCategoryKey, type FriendEntry, type PublicUser, type Relation } from '@media-tracker/shared';
+import { findDuplicate, isCategoryKey, type FriendEntry, type PublicUser, type Relation } from '@media-tracker/shared';
 import { customListsSql, parseLists } from '../lists/sql';
 import { BANNER_COVER_SQL, bannerOut } from '../lists/banner';
 import type { AppEnv } from '../auth/user';
@@ -46,6 +46,43 @@ const userByUsername = (db: D1Database, username: string) =>
 // Pending -> accepted when the other side already asked; a fresh pending row otherwise. Never downgrades.
 const REQUEST_SQL = `INSERT INTO friendships (user_a, user_b, status, requested_by, created_at) VALUES (?1, ?2, 'pending', ?3, ?4)
   ON CONFLICT (user_a, user_b) DO UPDATE SET status = 'accepted', accepted_at = ?4 WHERE friendships.status = 'pending' AND friendships.requested_by <> ?3`;
+
+// Friends on a title (Dan, 2026-12-16): which friends have this title on their list, with their rating and status, for
+// the title page and the Discover preview. 1 query: friends' visible entries in that list (idx_entries_user_category),
+// matched here by source id, else by the duplicate rule (title, plus creator where the list uses one). Private titles never.
+friends.get('/on-title', async (c) => {
+  const category = c.req.query('category');
+  const title = (c.req.query('title') ?? '').slice(0, 300);
+  const creator = (c.req.query('creator') ?? '').slice(0, 300);
+  const source = c.req.query('source') ?? '';
+  const sourceId = (c.req.query('sourceId') ?? '').slice(0, 100);
+  if (!isCategoryKey(category) || !title.trim()) return c.json(invalid, 400);
+  const me = c.var.user.id;
+  const { results } = await c.env.DB.prepare(
+    `SELECT e.id, e.user_id, e.title, e.creator, e.source, e.source_id, e.rating, e.status,
+       (SELECT AVG(s.rating) FROM seasons s WHERE s.entry_id = e.id AND s.rating IS NOT NULL) AS season_avg,
+       u.username, u.display_name, u.avatar_at
+     FROM entries e JOIN users u ON u.id = e.user_id
+     WHERE e.user_id IN (${FRIEND_IDS_SQL('?1')}) AND e.user_id <> ?1 AND e.is_private = 0 AND e.category = ?2`,
+  )
+    .bind(me, category)
+    .all<{ id: string; user_id: string; title: string; creator: string; source: string | null; source_id: string | null; rating: number | null;
+      status: string | null; season_avg: number | null; username: string | null; display_name: string | null; avatar_at: string | null }>();
+  const bySource = (r: { source: string | null; source_id: string | null }) => !!source && !!sourceId && r.source === source && r.source_id === sourceId;
+  const out: { user: PublicUser; entryId: string; rating: number | null; status: string | null }[] = [];
+  const seen = new Set<string>();
+  for (const r of results) {
+    if (seen.has(r.user_id)) continue;
+    const hit = bySource(r) || findDuplicate([{ id: r.id, title: r.title, creator: r.creator }], { title, creator }, category) !== null;
+    if (!hit) continue;
+    seen.add(r.user_id);
+    const rating = r.rating ?? (r.season_avg === null ? null : Math.round(r.season_avg * 100) / 100);
+    out.push({ user: publicUser({ id: r.user_id, username: r.username, display_name: r.display_name, avatar_at: r.avatar_at }), entryId: r.id, rating, status: r.status });
+  }
+  // Rated first, best first; then by name.
+  out.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || a.user.username.localeCompare(b.user.username));
+  return c.json({ friends: out });
+});
 
 // 1 query (+ sign-in)
 friends.get('/', async (c) => {

@@ -36,6 +36,7 @@ import { TagsRow } from './entry/TagsRow';
 import { MoreStats } from './entry/MoreStats';
 import { useCloseCall } from './sharpen/CloseCallSheet';
 import { EntrySocial } from './social/EntrySocial';
+import { FriendsOnTitle } from './social/FriendsOnTitle';
 import '../design/feed.css';
 import { OpenInSpotify } from './entry/OpenInSpotify';
 import { WatchOnYouTube } from './entry/WatchOnYouTube';
@@ -158,6 +159,7 @@ function DetailBody({ entry }: { entry: Entry }) {
           <PlayPreview entry={entry} />
           <PlayTrailer entry={entry} />
         </div>
+        <FriendsOnTitle title={entry} backLabel={entry.title} />
 
         <div className="tiles">
           {/* A Plan to watch title has no rating field (N8). */}

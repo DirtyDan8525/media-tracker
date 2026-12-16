@@ -187,3 +187,30 @@ describe('query counts (sign-in excluded)', () => {
     }
   });
 });
+
+describe('GET /api/friends/on-title (Dan, 2026-12-16)', () => {
+  const on = async (who: string, qs: string) => as(who, `/api/friends/on-title?${qs}`);
+
+  it('a friend\'s title by name, with their rating (season average when unrated) and status; never private titles', async () => {
+    const res = await on(A, 'category=anime&title=public');
+    expect(res.status).toBe(200);
+    const { friends } = await json<{ friends: { user: { username: string }; entryId: string; rating: number | null }[] }>(res);
+    expect(friends).toEqual([expect.objectContaining({ entryId: pub.id, rating: 8, user: expect.objectContaining({ username: 'ren' }) })]);
+    expect((await json<{ friends: unknown[] }>(await on(A, 'category=anime&title=Hidden'))).friends).toEqual([]);
+    expectClean(friends);
+  });
+
+  it('matches by source id even when the titles differ', async () => {
+    const e = await mk(B, { title: 'Sousou no Frieren', source: 'anilist', sourceId: '154587', lookupState: 'ok' });
+    const { friends } = await json<{ friends: { entryId: string }[] }>(await on(A, 'category=anime&title=Frieren%3A%20Beyond&source=anilist&sourceId=154587'));
+    expect(friends.map((f) => f.entryId)).toEqual([e.id]);
+  });
+
+  it('strangers, pending friends and your own titles are left out; bad input is 400', async () => {
+    for (const who of [S, P]) expect((await json<{ friends: unknown[] }>(await on(who, 'category=anime&title=Public'))).friends).toEqual([]);
+    await mk(A, { title: 'Mine' });
+    expect((await json<{ friends: unknown[] }>(await on(A, 'category=anime&title=Mine'))).friends).toEqual([]);
+    expect((await on(A, 'category=nope&title=x')).status).toBe(400);
+    expect((await on(A, 'category=anime&title=')).status).toBe(400);
+  });
+});

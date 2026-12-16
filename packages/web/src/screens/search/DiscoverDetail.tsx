@@ -20,6 +20,7 @@ import { OpenInSpotify } from '../entry/OpenInSpotify';
 import { PlayPreview } from '../entry/PlayPreview';
 import { PlayTrailer } from '../entry/PlayTrailer';
 import { ShareButton } from '../messages/ShareButton';
+import { FriendsOnTitle } from '../social/FriendsOnTitle';
 import '../../design/social.css';
 import '../../design/discover.css';
 
@@ -156,6 +157,8 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
               aria-label={`Open ${info.title} on ${SITE[info.source] ?? 'its site'} (opens in a new tab)`}>{SITE[info.source] ?? 'Source'} ↗</a>
           )}
         </div>
+
+        <FriendsOnTitle title={{ category, title: info.title, creator: info.creator, source: info.source, sourceId }} backLabel={info.title} />
 
         <div className="friend-detail__actions discover-detail__actions">
           {dup ? (

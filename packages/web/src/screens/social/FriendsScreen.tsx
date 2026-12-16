@@ -47,6 +47,7 @@ export function FriendsScreen() {
     <PageHeader title="Friends" profile actions={
       <>
         {wide && <MessagesLink />}
+        <Link className="btn btn--secondary btn--compact" to="/pick">Pick for us</Link>
         <Button variant="primary" compact onClick={addFriend}><Icon name="plus" size={18} />Add friend</Button>
       </>
     } />

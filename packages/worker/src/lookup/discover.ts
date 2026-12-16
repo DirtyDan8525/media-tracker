@@ -16,6 +16,7 @@ import * as steam from './sources/steam';
 import * as tmdb from './sources/tmdb';
 import * as tvmaze from './sources/tvmaze';
 import type { LookupDeps } from './sources/index';
+import { similar, tmdbIdFor, watchProviders, type WatchInfo, type WatchKind } from './watch';
 
 export const discover = new Hono<AppEnv>();
 
@@ -103,4 +104,55 @@ discover.get('/tv', async (c) => {
   const info = await tvmaze.lookupExternal(ids, d).catch(() => null);
   if (info) await putCached(c.env.DB, 'discover', `tv|${id}`, { info }).catch(() => undefined);
   return c.json({ info });
+});
+
+// ---- Where to watch and More like this (Dan, 2026-12-16) ------------------------------
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const KINDS: Partial<Record<string, WatchKind>> = { movies: 'movie', tv: 'tv' };
+
+function refOf(c: { req: { query: (k: string) => string | undefined } }) {
+  const category = c.req.query('category') ?? '';
+  return {
+    category,
+    kind: KINDS[category],
+    source: (c.req.query('source') ?? '').slice(0, 20),
+    sourceId: (c.req.query('sourceId') ?? '').slice(0, 40),
+    title: (c.req.query('title') ?? '').slice(0, 200),
+    year: (c.req.query('year') ?? '').slice(0, 4),
+  };
+}
+const refKey = (r: ReturnType<typeof refOf>) => `${r.category}|${r.source}|${r.sourceId}|${r.title.toLowerCase()}|${r.year}`;
+
+// GET /api/discover/watch?category=movies|tv&source=&sourceId=&title=&year= -> { watch: WatchInfo | null } (US). Cached a day.
+discover.get('/watch', async (c) => {
+  const r = refOf(c);
+  if (!r.kind || (!r.title.trim() && !r.sourceId)) return c.json({ error: 'invalid' }, 400);
+  if (!c.env.TMDB_KEY) return c.json({ watch: null });
+  const key = `watch|${refKey(r)}`;
+  const hit = await getCached<{ at: number; watch: WatchInfo | null }>(c.env.DB, 'discover', key).catch(() => null);
+  if (hit && Date.now() - hit.at < DAY_MS) return c.json({ watch: hit.watch });
+  try {
+    const d = deps(c.env);
+    const id = await tmdbIdFor(r.kind, r, d);
+    const watch = id ? await watchProviders(r.kind, id, d) : null;
+    await putCached(c.env.DB, 'discover', key, { at: Date.now(), watch }).catch(() => undefined);
+    return c.json({ watch });
+  } catch {
+    return c.json({ watch: hit?.watch ?? null });
+  }
+});
+
+// GET /api/discover/similar?category=movies|tv&source=&sourceId=&title=&year= -> { results } (anime comes from the device).
+discover.get('/similar', async (c) => {
+  const r = refOf(c);
+  if (!r.kind || (!r.title.trim() && !r.sourceId)) return c.json({ error: 'invalid' }, 400);
+  if (!c.env.TMDB_KEY) return c.json({ results: [] });
+  const kind = r.kind;
+  const results = await cached(c.env, `similar|${refKey(r)}`, DAY_MS, async () => {
+    const d = deps(c.env);
+    const id = await tmdbIdFor(kind, r, d);
+    return id ? similar(kind, id, d) : [];
+  });
+  return c.json({ results });
 });

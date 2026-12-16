@@ -190,3 +190,78 @@ describe('anilist.browse / anilist.trending (run on the device)', () => {
     await expect(anilist.trending(down.d)).rejects.toThrow();
   });
 });
+
+describe('GET /api/discover/watch and /similar (Dan, 2026-12-16)', () => {
+  const region = {
+    link: 'https://www.themoviedb.org/movie/1/watch?locale=US',
+    flatrate: [{ provider_name: 'Max', logo_path: '/max.jpg', display_priority: 2 }, { provider_name: 'Netflix', logo_path: '/nf.jpg', display_priority: 1 }],
+    rent: [{ provider_name: 'Apple TV', logo_path: '/atv.jpg' }],
+    ads: [{ provider_name: 'Tubi', logo_path: '/tubi.jpg' }],
+  };
+
+  it('movies: by TMDB id, US only, ordered, logos as URLs; cached a day', async () => {
+    const calls = mock({ 'https://api.themoviedb.org/3/movie/1/watch/providers': () => Response.json({ results: { US: region, GB: { flatrate: [] } } }) });
+    const { watch } = await (await get('discover/watch?category=movies&source=tmdb&sourceId=1&title=Dune&year=2021')).json() as { watch: Record<string, unknown> };
+    expect(watch).toEqual({
+      link: region.link,
+      stream: [{ name: 'Netflix', logo: 'https://image.tmdb.org/t/p/w92/nf.jpg' }, { name: 'Max', logo: 'https://image.tmdb.org/t/p/w92/max.jpg' }],
+      free: [{ name: 'Tubi', logo: 'https://image.tmdb.org/t/p/w92/tubi.jpg' }],
+      rent: [{ name: 'Apple TV', logo: 'https://image.tmdb.org/t/p/w92/atv.jpg' }],
+      buy: [],
+    });
+    await get('discover/watch?category=movies&source=tmdb&sourceId=1&title=Dune&year=2021');
+    expect(calls).toHaveLength(1);
+  });
+
+  it('tv: TVmaze show -> IMDb -> TMDB /find -> providers', async () => {
+    const calls = mock({
+      'https://api.tvmaze.com/shows/82': () => Response.json({ id: 82, externals: { imdb: 'tt0944947' } }),
+      'https://api.themoviedb.org/3/find/tt0944947': () => Response.json({ tv_results: [{ id: 1399 }] }),
+      'https://api.themoviedb.org/3/tv/1399/watch/providers': () => Response.json({ results: { US: region } }),
+    });
+    const { watch } = await (await get('discover/watch?category=tv&source=tvmaze&sourceId=82&title=Game+of+Thrones')).json() as { watch: { stream: unknown[] } };
+    expect(watch.stream).toHaveLength(2);
+    expect(calls.some((u) => u.includes('/find/tt0944947'))).toBe(true);
+  });
+
+  it('no exact title match: null; nothing in the US: null', async () => {
+    mock({ 'https://api.themoviedb.org/3/search/movie': () => Response.json({ results: [{ id: 5, title: 'Something Else' }] }) });
+    expect(await (await get('discover/watch?category=movies&title=Dune')).json()).toEqual({ watch: null });
+    mock({ 'https://api.themoviedb.org/3/movie/2/watch/providers': () => Response.json({ results: { GB: region } }) });
+    expect(await (await get('discover/watch?category=movies&source=tmdb&sourceId=2&title=X')).json()).toEqual({ watch: null });
+  });
+
+  it('only movies and TV; bad input is 400', async () => {
+    mock({});
+    expect((await get('discover/watch?category=books&title=Dune')).status).toBe(400);
+    expect((await get('discover/similar?category=movies')).status).toBe(400);
+  });
+
+  it('similar: movies as tmdb infos, shows as tv: ids', async () => {
+    mock({
+      'https://api.themoviedb.org/3/movie/1/recommendations': () => Response.json({ results: [{ id: 9, title: 'Arrival', release_date: '2016-11-11', poster_path: '/a.jpg' }] }),
+      'https://api.themoviedb.org/3/tv/1399/recommendations': () => Response.json({ results: [{ id: 94997, name: 'House of the Dragon', first_air_date: '2022-08-21' }] }),
+    });
+    const m = await (await get('discover/similar?category=movies&source=tmdb&sourceId=1&title=Dune')).json() as { results: Record<string, unknown>[] };
+    expect(m.results[0]).toMatchObject({ title: 'Arrival', source: 'tmdb', sourceId: '9' });
+    const t = await (await get('discover/similar?category=tv&source=tmdb&sourceId=tv:1399&title=GoT')).json() as { results: Record<string, unknown>[] };
+    expect(t.results[0]).toMatchObject({ title: 'House of the Dragon', source: 'tmdb', sourceId: 'tv:94997', sub: '2022' });
+  });
+});
+
+describe('anilist.extras', () => {
+  it('English or unlabelled streaming links, one per site, and non-adult recommendations', async () => {
+    const d = { fetch: (async () => Response.json({ data: { Media: {
+      externalLinks: [
+        { site: 'Crunchyroll', url: 'https://crunchyroll.com/x', type: 'STREAMING', icon: 'https://s4.anilist.co/c.png', color: '#F88B24', language: null },
+        { site: 'Crunchyroll', url: 'https://crunchyroll.com/y', type: 'STREAMING', language: 'English' },
+        { site: 'Netflix', url: 'https://netflix.com/z', type: 'STREAMING', language: 'Japanese' },
+        { site: 'Twitter', url: 'https://x.com/a', type: 'SOCIAL' },
+      ],
+      recommendations: { nodes: [{ mediaRecommendation: { id: 5, title: { romaji: 'Mushishi' }, isAdult: false } }, { mediaRecommendation: { id: 6, title: { romaji: 'X' }, isAdult: true } }] },
+    } } })) as typeof fetch };
+    const out = await anilist.extras('1', d);
+    expect(out!.streaming).toEqual([{ site: 'Crunchyroll', url: 'https://crunchyroll.com/x', icon: 'https://s4.anilist.co/c.png', color: '#F88B24' }]);
+    expect(out!.similar.map((r) => r.title)).toEqual(['Mushishi']);
+  });
+});

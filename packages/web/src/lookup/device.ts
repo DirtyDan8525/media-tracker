@@ -44,3 +44,12 @@ export async function trendingAnimeOnDevice(): Promise<LookupInfo[] | null> {
     return null;
   }
 }
+
+/** Discover: AniList's streaming links and recommendations for an anime; null when AniList can't be reached. */
+export async function animeExtrasOnDevice(sourceId: string): Promise<anilist.AnimeExtras | null> {
+  try {
+    return await anilist.extras(sourceId, deps());
+  } catch {
+    return null;
+  }
+}

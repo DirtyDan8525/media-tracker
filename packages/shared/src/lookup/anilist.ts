@@ -245,3 +245,35 @@ export async function trending(d: FetchDeps, max = 12): Promise<LookupInfo[]> {
   if (!answered) throw new SourceFailure('anilist: request failed');
   return (data?.Page?.media || []).filter((m) => m && m.id).map((m) => ({ ...toInfo(m), sub: describe(m) }));
 }
+
+// ---- Where to watch and More like this for anime (Dan, 2026-12-16) -------------------
+
+export interface StreamLink { site: string; url: string; icon: string; color: string }
+export interface AnimeExtras { streaming: StreamLink[]; similar: LookupInfo[] }
+
+interface ExtrasMedia {
+  externalLinks?: { site?: string; url?: string; type?: string; icon?: string | null; color?: string | null; language?: string | null }[] | null;
+  recommendations?: { nodes?: { mediaRecommendation?: Media | null }[] | null } | null;
+}
+
+/** Streaming sites (AniList's own links: Crunchyroll, Netflix, …; English or no language) and recommendations for an AniList anime. */
+export async function extras(sourceId: string, d: FetchDeps): Promise<AnimeExtras | null> {
+  if (!/^\d{1,9}$/.test(sourceId)) return null;
+  const query = 'query ($id: Int) { Media(id: $id, type: ANIME) { externalLinks { site url type icon color language } '
+    + `recommendations(sort: RATING_DESC, perPage: 12) { nodes { mediaRecommendation { ${ANIME_FIELDS} isAdult } } } } }`;
+  const { data, answered } = await post<{ Media?: ExtrasMedia | null }>(query, { id: Number(sourceId) }, d);
+  if (!answered) throw new SourceFailure('anilist: request failed');
+  const m = data?.Media;
+  if (!m) return null;
+  const seen = new Set<string>();
+  const streaming = (m.externalLinks || [])
+    .filter((l) => l && l.type === 'STREAMING' && typeof l.url === 'string' && l.url.startsWith('https://') && l.site
+      && (!l.language || l.language === 'English'))
+    .filter((l) => (seen.has(l.site!) ? false : (seen.add(l.site!), true)))
+    .map((l) => ({ site: l.site!, url: l.url!, icon: l.icon && l.icon.startsWith('https://') ? l.icon : '', color: l.color && /^#[0-9a-f]{3,8}$/i.test(l.color) ? l.color : '' }));
+  const similar = (m.recommendations?.nodes || [])
+    .map((n) => n?.mediaRecommendation)
+    .filter((r): r is Media & { isAdult?: boolean } => !!r && !!r.id && !(r as { isAdult?: boolean }).isAdult)
+    .map((r) => ({ ...toInfo(r), sub: describe(r) }));
+  return { streaming, similar };
+}

@@ -20,6 +20,7 @@ import '../../design/tags.css';
 import { OpenInSpotify } from '../entry/OpenInSpotify';
 import { PlayPreview } from '../entry/PlayPreview';
 import { PlayTrailer } from '../entry/PlayTrailer';
+import { WhereToWatch } from '../entry/WhereToWatch';
 import { listCfg, listLabel, listName, showsStatus, statusText } from '../../lists/registry';
 
 /** A friend's title (route /u/:username/entry/:id, S10): read-only, with their notes unless private, and Add to mine. */
@@ -115,6 +116,7 @@ function Body({ username, entry, seasons }: {
           <PlayPreview entry={entry} />
           <PlayTrailer entry={entry} />
         </div>
+        <WhereToWatch media={entry} />
 
         <div className="friend-panel">
           <div className="person">

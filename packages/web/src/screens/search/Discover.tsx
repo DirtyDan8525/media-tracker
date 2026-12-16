@@ -108,7 +108,7 @@ export function TrendingRows() {
 }
 
 /** One swipeable row of covers; on PC, ‹ › buttons scroll it a page at a time (a mouse wheel can't scroll sideways). */
-function TrendingStrip({ category, results }: { category: BuiltinCategory; results: LookupInfo[] }) {
+export function TrendingStrip({ category, results }: { category: BuiltinCategory; results: LookupInfo[] }) {
   const ref = useRef<HTMLUListElement>(null);
   const page = (dir: 1 | -1) => {
     const el = ref.current;

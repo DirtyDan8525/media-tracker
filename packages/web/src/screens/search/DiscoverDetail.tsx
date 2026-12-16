@@ -21,6 +21,7 @@ import { PlayPreview } from '../entry/PlayPreview';
 import { PlayTrailer } from '../entry/PlayTrailer';
 import { ShareButton } from '../messages/ShareButton';
 import { FriendsOnTitle } from '../social/FriendsOnTitle';
+import { MoreLikeThis, WhereToWatch } from '../entry/WhereToWatch';
 import '../../design/social.css';
 import '../../design/discover.css';
 
@@ -48,8 +49,8 @@ export function DiscoverDetail() {
       </div>
     );
   }
-  if (category === 'tv' && info.source === 'tmdb') return <TmdbShow info={info} />;
-  return <Body category={category} info={info} />;
+  if (category === 'tv' && info.source === 'tmdb') return <TmdbShow key={info.sourceId} info={info} />;
+  return <Body key={`${info.source}:${info.sourceId}`} category={category} info={info} />;
 }
 
 /** Trending TV comes from TMDB, but TV titles live on TVmaze: find the show there first. */
@@ -158,6 +159,7 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
           )}
         </div>
 
+        <WhereToWatch media={media} />
         <FriendsOnTitle title={{ category, title: info.title, creator: info.creator, source: info.source, sourceId }} backLabel={info.title} />
 
         <div className="friend-detail__actions discover-detail__actions">
@@ -187,6 +189,7 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
         ) : (
           <p className="discover-detail__note">{data?.failed ? "Couldn't load the details right now." : 'No synopsis for this one.'}</p>
         )}
+        <MoreLikeThis media={media} />
       </div>
     </div>
   );

@@ -37,6 +37,7 @@ import { MoreStats } from './entry/MoreStats';
 import { useCloseCall } from './sharpen/CloseCallSheet';
 import { EntrySocial } from './social/EntrySocial';
 import { FriendsOnTitle } from './social/FriendsOnTitle';
+import { MoreLikeThis, WhereToWatch } from './entry/WhereToWatch';
 import '../design/feed.css';
 import { OpenInSpotify } from './entry/OpenInSpotify';
 import { WatchOnYouTube } from './entry/WatchOnYouTube';
@@ -160,6 +161,7 @@ function DetailBody({ entry }: { entry: Entry }) {
           <PlayTrailer entry={entry} />
         </div>
         <FriendsOnTitle title={entry} backLabel={entry.title} />
+        <WhereToWatch media={entry} />
 
         <div className="tiles">
           {/* A Plan to watch title has no rating field (N8). */}
@@ -234,6 +236,7 @@ function DetailBody({ entry }: { entry: Entry }) {
             onSave={(notes) => save({ notes })} />
         </section>
 
+        <MoreLikeThis media={entry} />
         {!entry.isPrivate && <EntrySocial entryId={entry.id} ownerId={me.id} title={entry.title} />}
 
         <section className="detail__section" aria-label="Privacy">

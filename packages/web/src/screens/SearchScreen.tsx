@@ -74,7 +74,7 @@ export function SearchScreen() {
     body = (
       <>
         <p className="search-hint">Search people, titles, creators, albums and genres.</p>
-        <TrendingRows />
+        <TrendingRows comingUp={!wide} />
       </>
     );
   } else if (isError && loaded === 0) {
@@ -132,7 +132,13 @@ export function SearchScreen() {
   return (
     <div className="screen">
       {/* Phones: the field opens the keyboard, which hides the bottom bar, so Search has its own way out (Dan, 2026-12-08). */}
-      <PageHeader title="Search" profile className="search-header" backTo={wide ? undefined : '/'} backUsesHistory>
+      <PageHeader title="Search" profile className="search-header" backTo={wide ? undefined : '/'} backUsesHistory
+        // PC (Dan, 2026-12-17): the calendar as a button here, not a row of covers.
+        actions={wide ? (
+          <Link to="/calendar" state={backState('Search')} className="btn btn--secondary search-header__calendar">
+            <Icon name="calendar" size={18} />Upcoming releases
+          </Link>
+        ) : undefined}>
         <div className="search-screen__controls">
           <div className="search">
             <label htmlFor="search-q" className="sr-only">Search people and your lists</label>

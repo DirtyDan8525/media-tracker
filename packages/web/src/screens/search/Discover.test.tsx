@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fakeBackend, makeEntry } from '../../test/fakeBackend';
 import { renderApp } from '../../test/renderApp';
+import { setViewportWidth } from '../../test/viewport';
 import { cleanResults } from '../../data/discover';
 
 const GRAPHQL = 'POST https://graphql.anilist.co/';
@@ -167,6 +168,17 @@ describe('Discover preview', () => {
     backend();
     renderApp('/discover/movies/tmdb/1');
     expect(await screen.findByText('This preview has expired')).toBeInTheDocument();
+  });
+});
+
+describe('Upcoming releases on Search (Dan, 2026-12-17)', () => {
+  it('PC: a button to the calendar in the header, no row of covers', async () => {
+    setViewportWidth(1280);
+    backend();
+    renderApp('/search');
+    expect(await screen.findByRole('link', { name: 'Upcoming releases' })).toHaveAttribute('href', '/calendar');
+    await screen.findByRole('region', { name: 'Trending anime' });
+    expect(screen.queryByRole('region', { name: 'Coming up for you' })).not.toBeInTheDocument();
   });
 });
 

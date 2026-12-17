@@ -189,11 +189,12 @@ function ComingUp() {
   );
 }
 
-export function TrendingRows() {
+/** `comingUp`: the phone shows the calendar's first few here; PC has an Upcoming releases button in the header. */
+export function TrendingRows({ comingUp = true }: { comingUp?: boolean }) {
   const rows = useTrending(useEnabledLists());
   return (
     <>
-      <ComingUp />
+      {comingUp && <ComingUp />}
       {rows.map((row) => {
         if (!row.loading && row.results.length === 0) return null;
         const id = `trending-${row.category}`;

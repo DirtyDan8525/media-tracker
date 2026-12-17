@@ -58,6 +58,7 @@ export interface EntryTableProps extends RowActions {
 export function EntryTable({ rows, label, showSeasonAvg, ...actions }: EntryTableProps) {
   // On the sort and filter row when there is one (FilterChips' slot), else above the table.
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [resetSlot, setResetSlot] = useState<HTMLSpanElement | null>(null);
   useLayoutEffect(() => { setSlot(document.getElementById(TABLE_TOOLS_SLOT)); }, []);
   const first = rows[0];
   const next = useNextEpisodes(rows[0]?.category === 'anime');
@@ -97,12 +98,12 @@ export function EntryTable({ rows, label, showSeasonAvg, ...actions }: EntryTabl
   if (look.link) columns.push({ id: 'link', label: 'Link' });
   columns.push(...extra.filter((c) => c.id !== 'tags'));
   columns.push({ id: 'notes', label: 'Notes' });
-  const toolsEl = <div className="table-tools table-tools--columns"><ShowCoverViewerButton /><ColumnsMenu choices={choices} on={optional.on} onToggle={optional.toggle} /></div>;
+  const toolsEl = <div className="table-tools table-tools--columns"><span ref={setResetSlot} className="table-tools__reset" /><ShowCoverViewerButton /><ColumnsMenu choices={choices} on={optional.on} onToggle={optional.toggle} /></div>;
   const tools = slot ? createPortal(toolsEl, slot) : toolsEl;
   return (
     <>
       {tools}
-      <TableFrame list={first.category} label={label} columns={columns} viewer={viewer}>
+      <TableFrame list={first.category} label={label} columns={columns} viewer={viewer} resetSlot={resetSlot}>
         <tbody onKeyDown={onGridKeyDown}>
           {rows.map((e, i) => <TableRow key={e.id} entry={e} index={i} next={next.get(e.id)} look={look} showSeasonAvg={withAvg} hasProgress={hasProgress} extra={shown} rowProps={viewer.rowProps(e.id)} {...actions} />)}
         </tbody>

@@ -1,3 +1,4 @@
+import { HeroCover } from '../../design/components/HeroCover';
 import { useCoverAccent } from '../../design/useCoverAccent';
 import { runLookup } from '../../lookup/run';
 import { buildLookupQuery } from '../../lookup/query';
@@ -15,7 +16,6 @@ import { recFromEntry } from '../../data/messages';
 import { useAddToMine, type AddSource, type AddToMineResult } from '../../data/social';
 import { Button } from '../../design/components/Button';
 import { CoverBackdrop } from '../../design/components/CoverBackdrop';
-import { CoverImage } from '../../design/components/CoverImage';
 import { EmptyState } from '../../design/components/EmptyState';
 import { Skeleton } from '../../design/components/Skeleton';
 import { useToast } from '../../design/components/Toast';
@@ -183,7 +183,7 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
       </div>
       <div className="screen__body detail">
         <div className="detail__top">
-          <CoverImage src={info.cover} alt={`${info.title} cover`} square={cfg.square} width={168} className="cover--hero" />
+          <HeroCover src={info.cover} alt={`${info.title} cover`} square={cfg.square} />
           <div className="detail__facts">
             <h1 className="detail__title">{info.title}</h1>
             {info.creator && <span className="detail__fact detail__fact--main">{info.creator}</span>}

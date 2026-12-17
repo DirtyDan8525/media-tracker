@@ -1,3 +1,4 @@
+import { HeroCover } from '../design/components/HeroCover';
 import { useCoverAccent } from '../design/useCoverAccent';
 import { saveStatusWithUndo } from '../data/entryMutations';
 import { deleteWithUndo } from '../data/undoDelete';
@@ -15,7 +16,6 @@ import { useEntry } from '../data/useEntry';
 import { Button } from '../design/components/Button';
 import { CountUp } from '../design/components/CountUp';
 import { CoverBackdrop } from '../design/components/CoverBackdrop';
-import { CoverImage } from '../design/components/CoverImage';
 import { Icon } from '../design/components/Icon';
 import { RatingBadge } from '../design/components/RatingBadge';
 import { EmptyState } from '../design/components/EmptyState';
@@ -143,7 +143,7 @@ function DetailBody({ entry }: { entry: Entry }) {
       <div className="detail-top"><BackButton to={`/list/${entry.category}`} useHistory pc />{!cfg.custom && <ShareButton rec={recFromEntry(entry)} />}</div>
       <div className="screen__body detail">
         <div className="detail__top">
-          {(!typeIn || entry.coverUrl) && <CoverImage src={entry.coverUrl} alt={`${entry.title} cover`} square={cfg.square} width={168} className="cover--hero rise-in" />}
+          {(!typeIn || entry.coverUrl) && <HeroCover src={entry.coverUrl} alt={`${entry.title} cover`} square={cfg.square} className="rise-in" />}
           <div className="detail__facts">
             <h1 className="detail__title">{entry.title}</h1>
             {entry.creator && <span className="detail__fact detail__fact--main">{entry.creator}</span>}

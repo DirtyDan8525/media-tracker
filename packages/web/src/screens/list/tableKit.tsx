@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { type Category, type SourceId, type Status } from '@media-tracker/shared';
 import { createContext, useCallback, useEffect, useId, useContext, useRef, useState, useSyncExternalStore, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Button } from '../../design/components/Button';
@@ -264,8 +265,10 @@ export interface ColumnDef { id: ColId; label: string }
  * A list table: a header with draggable column edges (drag, ←/→ in 16 px steps, double-click to reset one), the saved widths for
  * `list`, a "Reset column widths" button once any are set, and the cover viewer docked beside it. `children` is the <tbody>.
  */
-export function TableFrame({ list, label, columns, viewer, children }: {
+export function TableFrame({ list, label, columns, viewer, resetSlot, children }: {
   list: string; label: string; columns: ColumnDef[]; viewer: RowViewer; children: ReactNode;
+  /** Where "Reset column widths" goes: the toolbar beside Hide cover viewer (Dan, 2026-12-17), so it never pushes the list down. */
+  resetSlot?: Element | null;
 }) {
   const uid = useId();
   const { custom, commit } = useColumnWidths(list);
@@ -316,11 +319,13 @@ export function TableFrame({ list, label, columns, viewer, children }: {
   return (
     <div className={`list-split${viewer.selected ? ' list-split--open' : ''}`}>
       <div className="list-split__table">
-        {hasCustom && (
-          <div className="table-tools">
-            <button type="button" className="btn btn--ghost btn--compact" onClick={() => commit({})}>Reset column widths</button>
-          </div>
-        )}
+        {hasCustom && (resetSlot
+          ? createPortal(<button type="button" className="btn btn--ghost btn--compact" onClick={() => commit({})}>Reset column widths</button>, resetSlot)
+          : (
+            <div className="table-tools">
+              <button type="button" className="btn btn--ghost btn--compact" onClick={() => commit({})}>Reset column widths</button>
+            </div>
+          ))}
         <div className="table-wrap">
           <table className="entry-table" aria-label={label} style={style} {...viewer.tableProps}>
             <colgroup>{columns.map((c) => <col key={c.id} style={{ width: widthOf(c.id) }} />)}</colgroup>

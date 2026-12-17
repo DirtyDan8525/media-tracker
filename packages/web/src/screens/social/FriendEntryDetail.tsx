@@ -1,3 +1,4 @@
+import { HeroCover } from '../../design/components/HeroCover';
 import { useCoverAccent } from '../../design/useCoverAccent';
 import { formatRating, sourceUrl, type FriendEntry } from '@media-tracker/shared';
 import { useState } from 'react';
@@ -6,7 +7,6 @@ import { ApiError } from '../../api/client';
 import { useAddToMine, useFriendEntry, type AddToMineResult } from '../../data/social';
 import { Button } from '../../design/components/Button';
 import { CoverBackdrop } from '../../design/components/CoverBackdrop';
-import { CoverImage } from '../../design/components/CoverImage';
 import { EmptyState } from '../../design/components/EmptyState';
 import { RatingBadge } from '../../design/components/RatingBadge';
 import { Skeleton } from '../../design/components/Skeleton';
@@ -88,7 +88,7 @@ function Body({ username, entry, seasons }: {
       <div className="detail-top"><BackButton to={`/u/${username}?tab=lists&c=${entry.category}`} useHistory pc />{!cfg.custom && <ShareButton rec={recFromEntry({ ...entry, rating: null })} />}</div>
       <div className="screen__body detail">
         <div className="detail__top">
-          {(!cfg.custom || cfg.lookup !== null || entry.coverUrl) && <CoverImage src={entry.coverUrl} alt={`${entry.title} cover`} square={cfg.square} width={168} className="cover--hero" />}
+          {(!cfg.custom || cfg.lookup !== null || entry.coverUrl) && <HeroCover src={entry.coverUrl} alt={`${entry.title} cover`} square={cfg.square} />}
           <div className="detail__facts">
             <h1 className="detail__title">{entry.title}</h1>
             {entry.creator && <span className="detail__fact detail__fact--main">{entry.creator}</span>}

@@ -477,7 +477,10 @@ td .next-ep { display: flex; margin-top: 4px; }
 :root .screen[data-accent] .detail .detail__section--notes .field-label::before { background: var(--cover-accent); }
 :root .screen[data-accent] .backdrop::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(90% 70% at 30% 0%, color-mix(in srgb, var(--cover-accent) 28%, transparent), transparent 70%);
+  /* the glow on top of the usual scrim, which still ends in the page colour, so there's no hard edge (Dan, 2026-12-17) */
+  background:
+    radial-gradient(90% 70% at 30% 0%, color-mix(in srgb, var(--cover-accent) 26%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg) 50%, transparent) 0%, color-mix(in srgb, var(--bg) 72%, transparent) 55%, var(--bg) 100%);
 }
 :root .screen[data-accent] .cover--hero { box-shadow: 0 14px 40px color-mix(in srgb, var(--cover-accent) 38%, transparent), 0 4px 14px rgba(0, 0, 0, 0.35); }
 :root .screen[data-accent] .detail > .detail__section:not(.detail__more):not(.more-like) { border-color: color-mix(in srgb, var(--cover-accent) 22%, var(--grid-line)); }
@@ -499,3 +502,25 @@ td .next-ep { display: flex; margin-top: 4px; }
   :root .detail__media .btn { padding: 0 var(--space-3); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; }
   :root .detail__media > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+
+/* The top backdrop fades out over its last third instead of stopping at a line (Dan, 2026-12-17). */
+:root .backdrop--top {
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 100%);
+}
+
+/* Hero cover (Dan, 2026-12-17): phone unchanged (the tap does nothing there); PC normal 240px, large 360px. */
+.hero-cover { all: unset; display: block; flex-shrink: 0; border-radius: var(--radius-xl); }
+.hero-cover:focus-visible { outline: 2px solid var(--highlight); outline-offset: 3px; }
+@media (max-width: 1023px) { .hero-cover { pointer-events: none; } }
+@media (min-width: 1024px) {
+  :root .frame--wide .hero-cover { cursor: zoom-in; }
+  :root .frame--wide .hero-cover--large { cursor: zoom-out; }
+  :root .frame--wide .hero-cover .cover--hero { width: 240px !important; transition: width var(--dur-med, 0.25s) ease; }
+  :root .frame--wide .hero-cover--large .cover--hero { width: 360px !important; }
+
+  /* Title pages use the full width of the window, matching the backdrop and the Share button. */
+  :root .frame--wide .screen__body.detail { max-width: none; grid-template-columns: minmax(0, 1fr) clamp(360px, 30%, 480px); justify-content: stretch; }
+  :root .frame--wide .detail .synopsis { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) { :root .frame--wide .hero-cover .cover--hero { transition: none; } }

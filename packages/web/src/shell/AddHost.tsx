@@ -24,7 +24,8 @@ function SheetFallback({ title, onClose }: { title: string; onClose: () => void 
   );
 }
 
-const AddContext = createContext<(() => void) | null>(null);
+export type OpenAdd = (opts?: { category?: Category; title?: string }) => void;
+const AddContext = createContext<OpenAdd | null>(null);
 
 /**
  * Add without leaving the screen (Activity, Search, anything that is not a list): the Add sheet opens on top, on the list you last
@@ -38,6 +39,7 @@ export function AddProvider({ children }: { children: ReactNode }) {
   const enabled = useEnabledLists();
   const current = useCurrentList();
   const [start, setStart] = useState<Category | null>(null);
+  const [startTitle, setStartTitle] = useState('');
   const dup = useDuplicateConfirm();
   const onSaved = useCallback((entry: Entry) => {
     toast.show(`Added to ${listLabel(entry.category)}`, { label: 'Open', onClick: () => navigate(`/entry/${entry.id}`) });
@@ -52,8 +54,9 @@ export function AddProvider({ children }: { children: ReactNode }) {
     setAskFor(null);
   }, [askFor, add.state, askClose]);
 
-  const open = useCallback(() => {
-    const first = resolveAddList(readLastAddList(), enabled, current);
+  const open = useCallback<OpenAdd>((opts) => {
+    const first = opts?.category && enabled.includes(opts.category) ? opts.category : resolveAddList(readLastAddList(), enabled, current);
+    setStartTitle(opts?.title ?? '');
     if (first) setStart(first);
   }, [enabled, current]);
   const submit = async (input: AddInput) => {
@@ -66,7 +69,7 @@ export function AddProvider({ children }: { children: ReactNode }) {
       {children}
       {start !== null && (
         <Suspense fallback={<SheetFallback title="Add" onClose={() => setStart(null)} />}>
-          <AddEntry category={start} onSubmit={(input) => void submit(input)} onClose={() => setStart(null)} />
+          <AddEntry category={start} initialTitle={startTitle} onSubmit={(input) => void submit(input)} onClose={() => setStart(null)} />
         </Suspense>
       )}
       {dup.element}
@@ -84,4 +87,4 @@ export function AddProvider({ children }: { children: ReactNode }) {
 }
 
 /** Opens the Add sheet in place, or null outside an `AddProvider` (a list opens its own). */
-export const useOpenAdd = (): (() => void) | null => useContext(AddContext);
+export const useOpenAdd = (): OpenAdd | null => useContext(AddContext);

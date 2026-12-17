@@ -62,3 +62,25 @@
 .discover-detail__target select { width: auto; min-width: 120px; min-height: 40px; }
 /* Coming up for you (Dan, 2026-12-17): the date sits on its own line in the theme colour. */
 .coming-up__date { margin-bottom: -6px; font-size: var(--fs-meta); font-weight: 700; color: color-mix(in srgb, var(--highlight) 70%, var(--bright-text)); }
+
+/* Add from Search (Dan, 2026-12-17): + on each result, or "On your list". */
+.discover-row { display: flex; align-items: center; gap: var(--space-3); }
+.discover-row > .entry-card__link { flex: 1; min-width: 0; }
+.discover-row__add {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-right: var(--space-3); padding: 0; border: 0; border-radius: 50%;
+  background: color-mix(in srgb, var(--highlight) 18%, transparent); color: var(--bright-text); cursor: pointer;
+}
+.discover-row__add:hover { background: var(--highlight); color: var(--bg); }
+.discover-row__add:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
+.discover-row__add:disabled { opacity: 0.5; cursor: progress; }
+.discover-row__mine {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; margin-right: var(--space-3); padding: 4px var(--space-4); border-radius: 14px;
+  font-size: var(--fs-meta); font-weight: 600; color: var(--muted-text); text-decoration: none; background: var(--panel); white-space: nowrap;
+}
+.discover-row__mine:hover { color: var(--bright-text); }
+.discover__self {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 48px; padding: var(--space-3) var(--space-5);
+  border: 1px dashed var(--grid-line); border-radius: var(--radius-md); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.discover__self:hover { border-color: var(--highlight); }
+.discover__self b { color: var(--bright-text); }

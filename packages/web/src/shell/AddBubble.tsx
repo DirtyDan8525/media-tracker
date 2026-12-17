@@ -36,7 +36,7 @@ export function AddBubble({ current }: { current: Category | null }) {
   if (!shown || target === null) return null;
   if (!onListScreen && openHere) {
     return (
-      <button type="button" className="add-fab" aria-label={`Add ${addNoun(target)}`} onClick={openHere}>
+      <button type="button" className="add-fab" aria-label={`Add ${addNoun(target)}`} onClick={() => openHere()}>
         <Icon name="plus" size={28} />
       </button>
     );

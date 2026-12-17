@@ -14,6 +14,8 @@ export interface AddEntryProps {
   /** After it is saved, the list asks about close ratings (Ruling N6). */
   onSubmit: (input: AddInput) => void;
   onClose: () => void;
+  /** Starts with this title typed (Search's "Add it yourself", Dan 2026-12-17). */
+  initialTitle?: string;
 }
 
 const lower = (s: string) => s.toLowerCase();
@@ -22,14 +24,14 @@ const lower = (s: string) => s.toLowerCase();
  * The Add sheet (AddRate board): title, optional creator, a Rating number box (empty: unrated) and
  * status chips. The number is the truth (Ruling N1); a Plan to watch title has no rating field (N8).
  */
-export function AddEntry({ category: initial, onSubmit, onClose }: AddEntryProps) {
+export function AddEntry({ category: initial, onSubmit, onClose, initialTitle = '' }: AddEntryProps) {
   const me = useSessionMe();
   /** "Add to": starts on the current list; the field label and status words follow it. */
   const [category, setCategory] = useState<Category>(initial);
   const cfg = listCfg(category);
   const lists = useEnabledLists();
   const ids = { title: useId(), titleHint: useId(), pasteHint: useId(), creator: useId(), notes: useId(), rating: useId(), ratingErr: useId(), ratingHint: useId(), link: useId(), linkErr: useId() };
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(initialTitle);
   const [creator, setCreator] = useState('');
   const [notes, setNotes] = useState('');
   const [link, setLink] = useState('');

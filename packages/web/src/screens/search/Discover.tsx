@@ -1,3 +1,11 @@
+import { normTitle, PLAN_STATUS } from '@media-tracker/shared';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { useAddToMine } from '../../data/social';
+import { useAllEntries } from '../../data/useEntries';
+import { useToast } from '../../design/components/Toast';
+import { statusText } from '../../lists/registry';
+import { useOpenAdd } from '../../shell/AddHost';
 // Search → Discover (Dan, 2026-12-16): database matches under your lists and people, and trending rows before you type.
 import type { BuiltinCategory, LookupInfo } from '@media-tracker/shared';
 import { useRef } from 'react';
@@ -23,24 +31,80 @@ function resultLink(category: BuiltinCategory, info: LookupInfo) {
 /** The line under a result's title: the source's own sub line, else the creator. */
 const metaOf = (info: LookupInfo): string => info.sub || info.creator || '';
 
-function DiscoverRow({ category, info, showList }: { category: BuiltinCategory; info: LookupInfo; showList: boolean }) {
+/** Which of your titles a result is (same source id, else the same title on that list), for "On your list". */
+function useOwned(categories: BuiltinCategory[]): (category: BuiltinCategory, info: LookupInfo) => string | null {
+  const { data } = useAllEntries(categories);
+  return useMemo(() => {
+    const bySource = new Map<string, string>();
+    const byTitle = new Map<string, string>();
+    for (const c of categories) {
+      for (const e of data[c] ?? []) {
+        if (e.source && e.sourceId) bySource.set(`${c}|${e.source}:${e.sourceId}`, e.id);
+        byTitle.set(`${c}|${normTitle(e.title)}`, e.id);
+      }
+    }
+    return (category, info) => bySource.get(`${category}|${info.source}:${info.sourceId}`) ?? byTitle.get(`${category}|${normTitle(info.title)}`) ?? null;
+  }, [categories, data]);
+}
+
+/**
+ * One result. + adds it straight away (Dan, 2026-12-17: friends add from Search): to Plan to … on lists that have it,
+ * else to the list; a title you have shows "On your list" and opens yours.
+ */
+function DiscoverRow({ category, info, showList, owned }: { category: BuiltinCategory; info: LookupInfo; showList: boolean; owned: string | null }) {
   const meta = metaOf(info);
+  const addToMine = useAddToMine();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [state, setState] = useState<'idle' | 'busy' | 'added'>('idle');
+  const [added, setMine] = useState<string | null>(null);
+  const mine = added ?? owned;
+  const cfg = listCfg(category);
+  const plan = cfg.hasPlan;
+  const where = plan ? statusText(PLAN_STATUS, category) : listLabel(category);
+  async function quickAdd() {
+    setState('busy');
+    try {
+      const r = await addToMine({
+        category, title: info.title, creator: info.creator, album: info.album ?? '', coverUrl: info.cover, genres: info.genres,
+        releaseDate: '', synopsis: '', lengthLabel: '', origin: '', source: info.source, sourceId: info.sourceId ?? null, detailsState: 'none',
+      }, { plan });
+      setMine(r.entryId);
+      setState('added');
+      toast.show(r.duplicate ? 'Already on your list' : `Added to ${where}`, { label: 'Open', onClick: () => navigate(`/entry/${r.entryId}`) });
+    } catch {
+      setState('idle');
+      toast.show("Couldn't add it. Try again.");
+    }
+  }
   return (
     <li className="entry-card entry-card--ok discover-row">
       <Link className="entry-card__link" {...resultLink(category, info)}>
-        <span aria-hidden="true"><CoverImage src={info.cover} alt={`${info.title} cover`} square={listCfg(category).square} /></span>
+        <span aria-hidden="true"><CoverImage src={info.cover} alt={`${info.title} cover`} square={cfg.square} /></span>
         <div className="entry-card__text">
           <span className="entry-card__title" data-role="title">{info.title}</span>
           {meta && <span className="entry-card__meta">{meta}</span>}
         </div>
         {showList && <span className="discover-row__list">{listLabel(category)}</span>}
       </Link>
+      {mine ? (
+        <Link className="discover-row__mine" to={`/entry/${mine}`} state={backState('Search')} aria-label={`${info.title} is on your list. Open it`}>
+          <Icon name="check" size={16} />{state === 'added' ? 'Added' : 'On your list'}
+        </Link>
+      ) : (
+        <button type="button" className="discover-row__add" disabled={state === 'busy'} onClick={() => void quickAdd()}
+          aria-label={`Add ${info.title} to ${where}`} title={`Add to ${where}`}>
+          <Icon name="plus" size={20} />
+        </button>
+      )}
     </li>
   );
 }
 
 export function DiscoverSection({ term, filter, onFilter }: { term: string; filter: DiscoverFilter; onFilter: (f: DiscoverFilter) => void }) {
   const groups = useDiscover(term, filter);
+  const owned = useOwned(useMemo(() => groups.map((g) => g.category), [groups.map((g) => g.category).join(',')]));
+  const openAdd = useOpenAdd();
   if (groups.length === 0) return null;
   const single = groups.length === 1;
   const loading = groups.some((g) => g.loading);
@@ -68,7 +132,7 @@ export function DiscoverSection({ term, filter, onFilter }: { term: string; filt
               </div>
             )}
             <ul className="stack-10 plain-list">
-              {rows.map((info) => <DiscoverRow key={`${info.source}:${info.sourceId}`} category={g.category} info={info} showList={false} />)}
+              {rows.map((info) => <DiscoverRow key={`${info.source}:${info.sourceId}`} category={g.category} info={info} showList={false} owned={owned(g.category, info)} />)}
             </ul>
           </div>
         );
@@ -76,6 +140,13 @@ export function DiscoverSection({ term, filter, onFilter }: { term: string; filt
       {loading && <div aria-busy="true" className="stack-10"><SkeletonRow /><SkeletonRow /></div>}
       {!loading && shown.length === 0 && (
         <p className="search-hint">{failedAll ? "Couldn't reach the databases. Try again in a moment." : `Nothing found for “${term.trim()}”.`}</p>
+      )}
+      {!loading && openAdd && (
+        // Not in the databases (or not the right one): the usual Add form with the title typed in.
+        <button type="button" className="discover__self" onClick={() => openAdd({ title: term.trim(), ...(single ? { category: groups[0]!.category } : {}) })}>
+          <Icon name="plus" size={18} />
+          <span>Not finding it? <b>Add “{term.trim()}” yourself</b></span>
+        </button>
       )}
     </section>
   );

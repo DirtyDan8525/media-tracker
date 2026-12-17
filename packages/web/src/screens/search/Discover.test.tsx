@@ -72,6 +72,32 @@ describe('Discover in Search', () => {
   });
 });
 
+describe('adding from Search (Dan, 2026-12-17)', () => {
+  it('+ adds a result straight to Plan to watch', async () => {
+    const { calls } = backend();
+    renderApp('/search?q=dune');
+    const discover = await screen.findByRole('region', { name: 'Discover' });
+    await userEvent.click(await within(discover).findByRole('button', { name: 'Add Dune to Plan to watch' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path === '/api/entries')?.body).toMatchObject({ category: 'movies', title: 'Dune', status: 'Plan to watch', source: 'tmdb', sourceId: '438631' }));
+    expect(await within(discover).findByRole('link', { name: 'Dune is on your list. Open it' })).toBeInTheDocument();
+  });
+
+  it('a title you have shows "On your list" instead of +', async () => {
+    backend({ entries: [makeEntry({ id: 'm1', category: 'movies', title: 'Dune', source: 'tmdb', sourceId: '438631' })] });
+    renderApp('/search?q=dune');
+    const discover = await screen.findByRole('region', { name: 'Discover' });
+    expect(await within(discover).findByRole('link', { name: 'Dune is on your list. Open it' })).toHaveAttribute('href', '/entry/m1');
+    expect(within(discover).queryByRole('button', { name: /Add Dune to/ })).not.toBeInTheDocument();
+  });
+
+  it('"Add it yourself" opens the Add form with the title typed in', async () => {
+    backend();
+    renderApp('/search?q=some%20indie%20thing');
+    await userEvent.click(await screen.findByRole('button', { name: /Add “some indie thing” yourself/ }));
+    expect(await screen.findByDisplayValue('some indie thing')).toBeInTheDocument();
+  });
+});
+
 describe('Discover preview', () => {
   async function openDune() {
     renderApp('/search?q=dune');

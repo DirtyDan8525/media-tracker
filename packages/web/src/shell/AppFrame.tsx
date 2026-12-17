@@ -1,3 +1,4 @@
+import { useSlashSearch } from './useSlashSearch';
 import { Outlet, useSearchParams } from 'react-router';
 import { PopoutContext, PopoutLinks } from './popout';
 import { BackfillProvider } from '../backfill/useBackfill';
@@ -71,6 +72,7 @@ function FrameLayout() {
   const savedWidth = useNavWidth();
   const startWidth = useDeviceDefaults().navWidth;
   const navWidth = savedWidth ?? startWidth;
+  useSlashSearch(wide);
   if (wide) {
     return (
       <div className={`frame frame--wide${side === 'right' ? ' frame--nav-right' : ''}`}>

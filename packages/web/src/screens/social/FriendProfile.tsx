@@ -1,3 +1,4 @@
+import { TasteMatch } from './TasteMatch';
 import { formatRating, isBuiltinCategory, type Category, type FriendEntry, type ProfileBanner, type PublicUser } from '@media-tracker/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TableFrame, useRowViewer, type ColumnDef, type ViewerItem } from '../list/tableKit';
@@ -175,6 +176,7 @@ function FriendView({ user, bio, banner, bannerCover }: { user: PublicUser; bio:
             <div key={label} className="friend-tile"><dt>{label}</dt><dd>{value}</dd></div>
           ))}
         </dl>
+        {rows && <TasteMatch name={who(user)} rows={rows} />}
         <Tabs label="Friend profile" tabs={TABS} value={tab} onChange={setTab} idPrefix="friend" />
         <div role="tabpanel" id="friend-panel" aria-labelledby={`friend-tab-${tab}`} className="friend-panel">
           {entries.isPending ? (

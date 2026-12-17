@@ -164,6 +164,9 @@ export function CalendarScreen() {
           {coming.animeRun && ` Anime: ${coming.animeRun.found} upcoming found in ${coming.animeRun.requests} AniList requests${coming.animeRun.refused ? `, ${coming.animeRun.refused} refused` : ''}${coming.animeRun.complete ? '.' : ', stopped early (tries the rest again in 20 minutes).'}${coming.animeRun.error ? ` AniList said: ${coming.animeRun.error}` : ''}`}
           {coming.failed.includes('anime') && ` Couldn't get anime sequels from AniList${coming.aniListError ? ` (AniList said: ${coming.aniListError})` : ''}. Try again in a few minutes.`}
           {coming.failed.includes('tv') && " Some TV and movie checks didn't answer."}
+          {!coming.loading && coming.animeTotal > coming.checked.anime && (
+            <>{' '}<Link to="/fix-matches" state={backState('Calendar')} className="link-btn">Fix matches</Link> to check the rest.</>
+          )}
         </p>
         {isPending && items.length === 0 ? (
           <div className="calendar__loading" aria-busy="true" />

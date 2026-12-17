@@ -34,6 +34,7 @@ import { SearchScreen } from './screens/SearchScreen';
 import { DiscoverDetail } from './screens/search/DiscoverDetail';
 import { PickScreen } from './screens/pick/PickScreen';
 import { CalendarScreen } from './screens/calendar/CalendarScreen';
+import { FixMatchesScreen } from './screens/fix/FixMatchesScreen';
 import { WrappedScreen } from './screens/wrapped/WrappedScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { AppearanceScreen } from './screens/AppearanceScreen';
@@ -134,6 +135,7 @@ export const routes: RouteObject[] = [
           { path: 'discover/:category/:source/:id', element: <DiscoverDetail /> },
           { path: 'pick', element: <PickScreen /> },
           { path: 'calendar', element: <CalendarScreen /> },
+          { path: 'fix-matches', element: <FixMatchesScreen /> },
           { path: 'wrapped', element: <WrappedScreen /> },
           { path: 'messages', element: <FeatureRoute feature="messages"><MessagesScreen /></FeatureRoute> },
           { path: 'messages/new', element: <FeatureRoute feature="messages"><NewChatScreen /></FeatureRoute> },

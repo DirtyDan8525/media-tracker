@@ -1,0 +1,16 @@
+/* Taste match on a friend's profile (Dan, 2026-12-17). */
+.taste { display: flex; flex-direction: column; gap: var(--space-4); }
+.taste--none { margin: 0; text-align: center; font-size: var(--fs-meta); color: var(--muted-text); }
+.taste__line {
+  display: flex; align-items: center; justify-content: center; gap: var(--space-4); width: 100%; min-height: var(--tap);
+  padding: var(--space-3) var(--space-6); border-radius: var(--radius-xl); border: 1px solid color-mix(in srgb, var(--highlight) 35%, var(--grid-line));
+  background: color-mix(in srgb, var(--highlight) 8%, var(--card)); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer;
+}
+.taste__line:hover { background: color-mix(in srgb, var(--highlight) 14%, var(--card)); }
+.taste__score { font-size: var(--fs-lg); font-weight: 800; color: var(--highlight); }
+.taste__chev { color: var(--muted-text); }
+.taste__more { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-6); padding: var(--space-5); border-radius: var(--radius-xl); background: var(--card); }
+.taste__more h3 { margin: 0 0 var(--space-3); font-size: var(--fs-meta); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-text); }
+.taste__more li { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) 0; font-size: var(--fs-sm); }
+.taste__title { color: var(--bright-text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.taste__nums { flex: none; color: var(--muted-text); }

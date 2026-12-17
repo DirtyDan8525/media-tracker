@@ -38,6 +38,7 @@ export function FillDetailsRow() {
       <span className="fill-row__status">{status}</span>
       {/* The titles to check, so you can find them (Dan, 2026-12-09): each opens its page with "Pick the right match". */}
       {needsReview > 0 && !running && <Button compact className="fill-row__review" onClick={() => setReviewing(true)}>Pick matches ({needsReview})</Button>}
+      <Link className="link-btn fill-row__fix" to="/fix-matches" state={backState('Settings')}>Fix matches</Link>
       {reviewing && (
         <Sheet open title="Pick the right match" onClose={() => setReviewing(false)}>
           <p className="field-hint">We weren't sure which title these are. Open one to pick its match, or leave it as it is.</p>

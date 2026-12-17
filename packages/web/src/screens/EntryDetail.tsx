@@ -9,7 +9,7 @@ import { NextEpisode } from './list/NextEpisode';
 import { PLAN_STATUS, PROGRESS_MAX, clampProgress, showsProgress, STATUSES, formatRating, sourceUrl, type Entry, type LookupInfo, type Status } from '@media-tracker/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api, ApiError } from '../api/client';
 import { removeEntryFromCache } from '../data/entryCache';
 import { clearCloseCalls, refetchAfterDelete, retryOnConflict, useRatingSet } from '../data/ratings';
@@ -107,7 +107,9 @@ function DetailBody({ entry }: { entry: Entry }) {
   const uid = useId();
   const statusId = useId();
   const [expanded, setExpanded] = useState(false);
-  const [sheet, setSheet] = useState<'refetch' | 'delete' | 'move' | null>(null);
+  // Fix matches opens a title with ?fix=1: straight into Re-fetch (Dan, 2026-12-17).
+  const [params] = useSearchParams();
+  const [sheet, setSheet] = useState<'refetch' | 'delete' | 'move' | null>(() => (params.get('fix') === '1' ? 'refetch' : null));
 
   const save = (patch: Partial<Entry>) => void saveEntryChange(qc, entry, patch, () => toast.show(SAVE_FAILED));
   // A retyped number is the truth (N1); once saved, ask about close ratings (N6).

@@ -32,7 +32,7 @@ export interface ComingNext {
 }
 
 // v3 (2026-12-17): anime found by name too.
-const STORE = 'mt-coming-next-anime-v5';
+const STORE = 'mt-coming-next-anime-v6';
 // v2: names matched a little more loosely, so last time's misses are asked again.
 const IDS_V = 'mt-anilist-ids-v2';
 const IDS = IDS_V;
@@ -46,7 +46,7 @@ function writeJson(key: string, v: unknown) {
 }
 
 /** entry id -> AniList id, for anime on your list: its own AniList id, else found by name (misses retried after a week). */
-async function aniListIds(entries: Entry[]): Promise<Map<string, string>> {
+async function aniListIds(entries: Entry[]): Promise<{ map: Map<string, string>; unasked: number }> {
   const memo = readJson<IdMemo>(IDS) ?? {};
   const map = new Map<string, string>();
   const ask: Entry[] = [];
@@ -57,17 +57,18 @@ async function aniListIds(entries: Entry[]): Promise<Map<string, string>> {
       if (m && (m.id || Date.now() - m.at < WEEK)) { if (m.id) map.set(e.id, m.id); } else ask.push(e);
     }
   }
+  let unasked = 0;
   if (ask.length) {
     const found = await findAniListIdsOnDevice(ask.map((e) => e.title));
     ask.forEach((e, i) => {
       const id = found[i];
-      if (id === undefined) return;
+      if (id === undefined) { unasked += 1; return; }
       memo[e.id] = { id: id ?? '', at: Date.now() };
       if (id) map.set(e.id, id);
     });
     writeJson(IDS, memo);
   }
-  return map;
+  return { map, unasked };
 }
 
 type AnimeRun = { requests: number; refused: number; complete: boolean; error: string | null; found: number };
@@ -75,16 +76,17 @@ async function animeSequels(entries: Entry[]): Promise<{ items: anilist.Upcoming
   const key = entries.map((e) => e.id).sort().join(',');
   const cached = readJson<{ at: number; key: string; items: anilist.UpcomingSequel[]; ids: [string, string][]; run?: AnimeRun }>(STORE);
   if (cached && cached.key === key && Date.now() - cached.at < HOURS_12 && Array.isArray(cached.items)) return cached;
-  const ids = await aniListIds(entries);
+  const { map: ids, unasked } = await aniListIds(entries);
   const aniIds = [...new Set(ids.values())].sort();
   // A pause between the name lookups and the sequel requests (same AniList limit).
-  if (entries.some((e) => !(e.source === 'anilist' && e.sourceId))) await new Promise((res) => setTimeout(res, 2500));
+  if (entries.some((e) => !(e.source === 'anilist' && e.sourceId))) await new Promise((res) => setTimeout(res, 3000));
   const r = aniIds.length ? await upcomingSequelsOnDevice(aniIds) : { items: [], complete: true, requests: 0, refused: 0 };
   if (r === null) throw new Error(lastAniListError() ?? 'AniList unreachable');
-  const run: AnimeRun = { requests: r.requests, refused: r.refused, complete: r.complete, error: lastAniListError(), found: r.items.length };
+  // Names AniList didn't get to count as unfinished too: the next run (in 20 minutes) looks them up.
+  const run: AnimeRun = { requests: r.requests, refused: r.refused, complete: r.complete && unasked === 0, error: lastAniListError(), found: r.items.length };
   const value = { key, items: r.items, ids: [...ids], run };
   // A run that stopped early is kept 20 minutes only, so the rest is checked soon.
-  writeJson(STORE, { ...value, at: r.complete ? Date.now() : Date.now() - HOURS_12 + 20 * 60 * 1000 });
+  writeJson(STORE, { ...value, at: run.complete ? Date.now() : Date.now() - HOURS_12 + 20 * 60 * 1000 });
   return value;
 }
 

@@ -67,11 +67,13 @@ let lastError: string | null = null;
 /** What AniList last said when it refused a Coming next request (shown on the calendar), or null. */
 export const lastAniListError = (): string | null => lastError;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** Between Coming next requests: ~24 a minute, under AniList's 30 when it's busy (the app's other AniList calls share it). */
-const GAP_MS = 2500;
+/** Between Coming next requests: ~20 a minute, under AniList's 30 when it's busy (the app's other AniList calls share it). */
+const GAP_MS = 3000;
 /** AniList said "too many requests": wait this long, then try that batch once more. */
-const LIMITED_WAIT_MS = 30_000;
-const limited = (e: unknown) => /rate limited|429/i.test(msg(e));
+const LIMITED_WAIT_MS = 60_000;
+// "HTTP 0" too (Dan, 2026-12-17): AniList's "too many requests" answer has no CORS headers, so the browser only sees a
+// failed request.
+const limited = (e: unknown) => /rate limited|429|HTTP 0|no answer/i.test(msg(e));
 
 /** One AniList call, waiting out a rate limit once. */
 async function patiently<T>(run: () => Promise<T>): Promise<T> {

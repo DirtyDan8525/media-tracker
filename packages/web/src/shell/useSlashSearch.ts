@@ -1,4 +1,5 @@
-// PC (Dan, 2026-12-17): "/" anywhere jumps to Search, like most sites, unless you're typing in a field.
+// PC (Dan, 2026-12-17): "/" jumps to Search, like most sites, unless you're typing in a field. On a list, "/" stays the
+// list's own filter box (its older shortcut).
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
@@ -11,7 +12,8 @@ export function useSlashSearch(on: boolean, path = '/search') {
   useEffect(() => {
     if (!on) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || document.querySelector('[role="dialog"]')) return;
+      if (e.key !== '/' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || document.querySelector('[role="dialog"]')) return;
+      if (pathname.startsWith('/list/')) return;
       e.preventDefault();
       if (pathname === path) document.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
       else navigate(path);

@@ -125,27 +125,27 @@ describe('the composer + menu', () => {
   it('offers a recommendation, a photo and a voice memo when the server has storage and both switches are on', async () => {
     setup();
     renderApp('/messages/c1');
-    await waitFor(async () => expect(await items()).toEqual(['Send a recommendation', 'Send a photo', 'Record a voice memo']));
+    await waitFor(async () => expect(await items()).toEqual(['Send a recommendation', 'Send a photo', 'Record a voice memo', 'Spoiler']));
   });
 
   it('without storage (no MEDIA binding) only the recommendation shows, and there is no file input', async () => {
     setup({}, { media: false });
     renderApp('/messages/c1');
-    expect(await items()).toEqual(['Send a recommendation']);
+    expect(await items()).toEqual(['Send a recommendation', 'Spoiler']);
     expect(document.querySelector('input[type="file"]')).toBeNull();
   });
 
   it('each switch hides its own item', async () => {
     setup({}, { features: { photos: false } });
     renderApp('/messages/c1');
-    await waitFor(async () => { await userEvent.keyboard('{Escape}'); expect(await items()).toEqual(['Send a recommendation', 'Record a voice memo']); });
+    await waitFor(async () => { await userEvent.keyboard('{Escape}'); expect(await items()).toEqual(['Send a recommendation', 'Record a voice memo', 'Spoiler']); });
   });
 
   it('Escape closes the menu and returns focus to +; arrows move between items', async () => {
     setup();
     renderApp('/messages/c1');
     const plus = await screen.findByRole('button', { name: 'More options' });
-    await waitFor(async () => { await userEvent.click(plus); expect(screen.getAllByRole('menuitem')).toHaveLength(3); });
+    await waitFor(async () => { await userEvent.click(plus); expect(screen.getAllByRole('menuitem')).toHaveLength(4); });
     expect(screen.getAllByRole('menuitem')[0]).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
     expect(screen.getAllByRole('menuitem')[1]).toHaveFocus();

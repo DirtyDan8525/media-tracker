@@ -134,6 +134,7 @@ export function CalendarScreen() {
         <p className="calendar__checking" role="status">
           {coming.loading ? 'Checking your lists for sequels and new seasons… ' : 'Checked '}
           {`${coming.checked.anime} of ${coming.animeTotal} anime (found on AniList), ${coming.checked.tv} TV shows and ${coming.checked.movies} movies (TMDB).`}
+          {coming.animeRun && ` Anime: ${coming.animeRun.found} upcoming found in ${coming.animeRun.requests} AniList requests${coming.animeRun.refused ? `, ${coming.animeRun.refused} refused` : ''}${coming.animeRun.complete ? '.' : ', stopped early (tries the rest again in 20 minutes).'}${coming.animeRun.error ? ` AniList said: ${coming.animeRun.error}` : ''}`}
           {coming.failed.includes('anime') && ` Couldn't get anime sequels from AniList${coming.aniListError ? ` (AniList said: ${coming.aniListError})` : ''}. Try again in a few minutes.`}
           {coming.failed.includes('tv') && " Some TV and movie checks didn't answer."}
         </p>

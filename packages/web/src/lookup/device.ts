@@ -94,13 +94,15 @@ const CHAIN_DEPTH = 6;
  * A batch AniList refuses is tried again in fives. `complete` false when it stopped early: what it found still counts.
  * fromId on each result is the id you started from.
  */
-export async function upcomingSequelsOnDevice(ids: string[]): Promise<{ items: anilist.UpcomingSequel[]; complete: boolean } | null> {
+export async function upcomingSequelsOnDevice(ids: string[]): Promise<{ items: anilist.UpcomingSequel[]; complete: boolean; requests: number; refused: number } | null> {
   const out: anilist.UpcomingSequel[] = [];
   const step = anilist.SEQUEL_BATCH;
   lastError = null;
   const seen = new Set(ids);
   let frontier = new Map(ids.map((id) => [id, id])); // id to ask about -> the id on your list it comes from
   let first = true;
+  let requests = 0;
+  let refused = 0;
   for (let depth = 0; depth < CHAIN_DEPTH && frontier.size > 0; depth++) {
     const asking = [...frontier.keys()];
     const next = new Map<string, string>();
@@ -116,27 +118,31 @@ export async function upcomingSequelsOnDevice(ids: string[]): Promise<{ items: a
       await wait(first ? 0 : GAP_MS);
       first = false;
       const batch = asking.slice(i, i + step);
+      requests += 1;
       try {
         take(await patiently(() => anilist.sequelStep(batch, deps())));
         continue;
       } catch (e) {
+        refused += 1;
         lastError = msg(e);
       }
       let ok = false;
       for (let j = 0; j < batch.length; j += 5) {
         await wait(GAP_MS);
+        requests += 1;
         try {
           take(await patiently(() => anilist.sequelStep(batch.slice(j, j + 5), deps())));
           ok = true;
         } catch (e) {
+          refused += 1;
           lastError = msg(e);
         }
       }
-      if (!ok) return depth === 0 && i === 0 ? null : { items: out, complete: false };
+      if (!ok) return depth === 0 && i === 0 ? null : { items: out, complete: false, requests, refused };
     }
     frontier = next;
   }
-  return { items: out, complete: true };
+  return { items: out, complete: true, requests, refused };
 }
 
 /** AniList ids by exact name, 10 a request about 2 s apart; null for a batch AniList didn't answer (try again later). */

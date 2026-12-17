@@ -107,3 +107,16 @@
   .discover-add__status button { flex: 1; }
   .discover-add__go { flex: 1 1 100%; }
 }
+/* Bigger, easier-to-read rating box; list picker sits in the main row (Dan, 2026-12-17). */
+.discover-add__rate { flex: 0 0 150px; }
+.discover-add__input { min-height: 56px; font-size: calc(22px * var(--app-scale, 1)); color: var(--bright-text); background: var(--panel); border: 2px solid color-mix(in srgb, var(--highlight) 55%, var(--grid-line)); }
+.discover-add__input::placeholder { color: var(--text); opacity: 0.85; font-size: var(--fs-lg); font-weight: 600; }
+.discover-add__input:focus { border-color: var(--highlight); }
+.discover-add .discover-detail__target select { min-height: 56px; font-size: var(--fs-body); font-weight: 600; }
+.discover-add .discover-add__go { min-height: 56px; }
+@media (max-width: 1023px) {
+  .discover-add__rate { flex: 1 1 120px; }
+  .discover-add .discover-detail__target { flex: 1 1 140px; }
+  .discover-add .discover-detail__target select { width: 100%; }
+  .discover-add__more .discover-add__status { flex: 1 1 100%; }
+}

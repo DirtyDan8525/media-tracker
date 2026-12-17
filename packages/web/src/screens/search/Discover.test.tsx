@@ -116,11 +116,11 @@ describe('Discover preview', () => {
     expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(false);
   });
 
-  it('+ Plan to watch saves it with the plan status and the details', async () => {
+  it('Add to Plan to watch saves it with the plan status and the details', async () => {
     const { calls } = backend();
     await openDune();
     await screen.findByText('Paul Atreides goes to Arrakis.');
-    await userEvent.click(screen.getByRole('button', { name: '+ Plan to watch' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add to Plan to watch' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(true));
     const body = calls.find((c) => c.method === 'POST' && c.path === '/api/entries')!.body as Record<string, unknown>;
     expect(body).toMatchObject({ category: 'movies', title: 'Dune', status: 'Plan to watch', source: 'tmdb', sourceId: '438631', synopsis: 'Paul Atreides goes to Arrakis.', detailsState: 'filled' });

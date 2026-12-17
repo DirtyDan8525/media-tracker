@@ -211,14 +211,14 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
 
         <FriendsOnTitle title={{ category, title: info.title, creator: info.creator, source: info.source, sourceId }} backLabel={info.title} />
 
-        <div className="friend-detail__actions discover-detail__actions">
+        <div className="friend-detail__actions discover-detail__actions" ref={rateBar}>
           {dup ? (
             <p className="friend-note" role="status">
               Already on your list. <Link to={`/entry/${dup.entryId}`}>Open it</Link>
             </p>
           ) : (
             <>
-              <div className="discover-add" ref={rateBar}>
+              <div className="discover-add">
                 <label className="discover-add__rate">
                   <span className="sr-only">Your rating</span>
                   <input
@@ -229,16 +229,6 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
                     onBlur={(e) => commitRating(e.relatedTarget as Element | null)}
                   />
                 </label>
-                <div className="discover-add__status" role="group" aria-label="Status">
-                  <button type="button" className={doing === 'done' ? 'is-on' : ''} aria-pressed={doing === 'done'} disabled={busy !== null} onClick={() => setDoing('done')}>{statusText('Completed', target)}</button>
-                  <button type="button" className={doing === 'active' ? 'is-on' : ''} aria-pressed={doing === 'active'} disabled={busy !== null} onClick={() => setDoing('active')}>{statusText('Watching / In Progress', target)}</button>
-                </div>
-                <Button variant="primary" className="discover-add__go" disabled={busy !== null || !!ratingError} onClick={() => void add(false)}>
-                  {busy === 'list' ? 'Adding…' : rating.trim() && !ratingError ? 'Rate & add' : target === category ? 'Add to my list' : `Add to ${listLabel(target)}`}
-                </Button>
-              </div>
-              {ratingError && <p className="field-error" role="alert">{ratingError}</p>}
-              <div className="discover-add__more">
                 {targets.length > 1 && (
                   <label className="discover-detail__target">
                     <span>List</span>
@@ -247,9 +237,19 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
                     </select>
                   </label>
                 )}
+                <Button variant="primary" className="discover-add__go" disabled={busy !== null || !!ratingError} onClick={() => void add(false)}>
+                  {busy === 'list' ? 'Adding…' : rating.trim() && !ratingError ? 'Rate & add' : target === category ? 'Add to my list' : `Add to ${listLabel(target)}`}
+                </Button>
+              </div>
+              {ratingError && <p className="field-error" role="alert">{ratingError}</p>}
+              <div className="discover-add__more">
+                <div className="discover-add__status" role="group" aria-label="Status">
+                  <button type="button" className={doing === 'done' ? 'is-on' : ''} aria-pressed={doing === 'done'} disabled={busy !== null} onClick={() => setDoing('done')}>{statusText('Completed', target)}</button>
+                  <button type="button" className={doing === 'active' ? 'is-on' : ''} aria-pressed={doing === 'active'} disabled={busy !== null} onClick={() => setDoing('active')}>{statusText('Watching / In Progress', target)}</button>
+                </div>
                 {targetCfg.hasPlan && (
                   <Button variant="secondary" compact disabled={busy !== null} onClick={() => void add(true)}>
-                    {busy === 'plan' ? 'Adding…' : `+ ${planName}`}
+                    {busy === 'plan' ? 'Adding…' : `Add to ${planName}`}
                   </Button>
                 )}
               </div>

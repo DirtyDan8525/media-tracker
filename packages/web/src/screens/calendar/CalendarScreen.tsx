@@ -2,16 +2,22 @@
 // episodes of what you're watching and titles with a release date ahead. Coming next (from everything you've watched,
 // Dropped aside): anime sequels and new seasons (AniList), your TV shows' new episodes (TVmaze), movie sequels (TMDB).
 // Dates not set yet go by month or year, then "Date not announced".
-import type { BuiltinCategory, Category, Entry, LookupInfo } from '@media-tracker/shared';
-import { useMemo } from 'react';
-import { Link } from 'react-router';
+import { PLAN_STATUS, type BuiltinCategory, type Category, type Entry, type LookupInfo } from '@media-tracker/shared';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { hideItem, isTucked, showEverything, snoozeItem, unhideItem, useCalendarPrefs } from '../../data/calendarPrefs';
+import { useAddToMine } from '../../data/social';
+import { Button } from '../../design/components/Button';
+import { IconButton } from '../../design/components/IconButton';
+import { Sheet } from '../../design/components/Sheet';
+import { useToast } from '../../design/components/Toast';
 import { useNextEpisodes } from '../../data/airing';
 import { discoverPath, rememberPick } from '../../data/discover';
 import { useComingNext, type ComingNext } from '../../data/upcoming';
 import { useAllEntries } from '../../data/useEntries';
 import { CoverImage } from '../../design/components/CoverImage';
 import { EmptyState } from '../../design/components/EmptyState';
-import { listCfg, listLabel } from '../../lists/registry';
+import { listCfg, listLabel, statusText } from '../../lists/registry';
 import { backState } from '../../shell/BackButton';
 import { PageHeader } from '../../shell/PageHeader';
 import { useEnabledLists } from '../../shell/useLists';
@@ -117,12 +123,15 @@ export function useCalendar() {
   const { data, isPending } = useAllEntries(lists);
   const next = useNextEpisodes(lists.includes('anime'));
   const coming = useComingNext(data.anime ?? [], data.tv ?? [], data.movies ?? [], !isPending);
-  const items = useMemo(() => {
+  const prefs = useCalendarPrefs();
+  const all = useMemo(() => {
     const mine = calendarItems(lists.flatMap((c) => data[c] ?? []), next);
     const ownEntries = new Set(mine.map((i) => i.entryId!).filter(Boolean));
     return [...mine, ...comingNextItems(coming, ownEntries)].sort((a, b) => a.sort - b.sort);
   }, [data, lists, next, coming]);
-  return { items, coming, isPending };
+  // Hidden and snoozed items stay out everywhere (the calendar and Search's row).
+  const items = useMemo(() => all.filter((i) => !isTucked(prefs, i.key)), [all, prefs]);
+  return { items, coming, isPending, tucked: all.length - items.length };
 }
 
 /** "Today", "Sat, Jan 9", "Apr 2027", "2027", "TBA": a short date for a card. */
@@ -137,7 +146,8 @@ export function shortDay(day: string, now = new Date()): string {
 }
 
 export function CalendarScreen() {
-  const { items, coming, isPending } = useCalendar();
+  const { items, coming, isPending, tucked } = useCalendar();
+  const [menu, setMenu] = useState<CalItem | null>(null);
   const days = useMemo(() => {
     const m = new Map<string, CalItem[]>();
     for (const i of items) m.set(i.day, [...(m.get(i.day) ?? []), i]);
@@ -168,7 +178,7 @@ export function CalendarScreen() {
               <h2 id={`cal-${day}`} className="calendar__date">{dayTitle(day)}</h2>
               <ul className="plain-list stack-10">
                 {list.map((i) => (
-                  <li key={i.key}>
+                  <li key={i.key} className="calendar__row">
                     <Link className={`calendar__item${i.next ? ' calendar__item--next' : ''}`}
                       to={i.entryId ? `/entry/${i.entryId}` : discoverPath(i.preview!.category, i.preview!.info)}
                       state={i.entryId ? backState('Calendar') : { ...backState('Calendar'), discover: i.preview }}
@@ -180,13 +190,64 @@ export function CalendarScreen() {
                       </span>
                       {i.next && <span className="calendar__badge">{i.entryId ? 'New' : 'Not on your list'}</span>}
                     </Link>
+                    <IconButton icon="more" look="plain" label={`Options for ${i.title}`} className="calendar__more" onClick={() => setMenu(i)} />
                   </li>
                 ))}
               </ul>
             </section>
           ))
         )}
+        {tucked > 0 && (
+          <p className="calendar__tucked">
+            {tucked === 1 ? '1 item hidden or snoozed.' : `${tucked} items hidden or snoozed.`}{' '}
+            <button type="button" className="link-btn" onClick={showEverything}>Show them again</button>
+          </p>
+        )}
       </div>
+      {menu && <ItemMenu item={menu} onClose={() => setMenu(null)} />}
     </div>
+  );
+}
+
+/** ⋯ on a calendar item: Add to Plan to watch (a title you don't have), Snooze, Hide. Hide can be undone from the toast. */
+function ItemMenu({ item, onClose }: { item: CalItem; onClose: () => void }) {
+  const toast = useToast();
+  const navigate = useNavigate();
+  const addToMine = useAddToMine();
+  const [busy, setBusy] = useState(false);
+  const preview = !item.entryId ? item.preview : undefined;
+  const plan = preview && listCfg(preview.category).hasPlan ? statusText(PLAN_STATUS, preview.category) : null;
+  const done = (text: string, undo = true) => {
+    toast.show(text, undo ? { label: 'Undo', onClick: () => unhideItem(item.key) } : undefined);
+    onClose();
+  };
+  async function addPlan() {
+    if (!preview) return;
+    setBusy(true);
+    try {
+      const i = preview.info;
+      const r = await addToMine({
+        category: preview.category, title: i.title, creator: i.creator, album: i.album ?? '', coverUrl: i.cover, genres: i.genres,
+        releaseDate: '', synopsis: '', lengthLabel: '', origin: '', source: i.source, sourceId: i.sourceId ?? null, detailsState: 'none',
+      }, { plan: true });
+      toast.show(r.duplicate ? 'Already on your list' : `Added to ${plan ?? listLabel(preview.category)}`, { label: 'Open', onClick: () => navigate(`/entry/${r.entryId}`) });
+      onClose();
+    } catch {
+      toast.show("Couldn't add it. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Sheet open title={item.title} onClose={onClose}>
+      <div className="calendar__menu">
+        {preview && (
+          <Button variant="primary" disabled={busy} onClick={() => void addPlan()}>{busy ? 'Adding…' : `Add to ${plan ?? listLabel(preview.category)}`}</Button>
+        )}
+        <Button onClick={() => { snoozeItem(item.key, 7); done('Snoozed for a week'); }}>Snooze for a week</Button>
+        <Button onClick={() => { snoozeItem(item.key, 30); done('Snoozed for a month'); }}>Snooze for a month</Button>
+        <Button onClick={() => { hideItem(item.key); done(`Hid ${item.title}`); }}>Hide it</Button>
+      </div>
+    </Sheet>
   );
 }

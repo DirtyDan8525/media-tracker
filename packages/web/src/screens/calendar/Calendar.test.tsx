@@ -6,9 +6,11 @@ import { fakeBackend, makeEntry } from '../../test/fakeBackend';
 import { makeMe } from '../../test/mockApi';
 import { renderApp } from '../../test/renderApp';
 import { calendarItems, comingNextItems } from './CalendarScreen';
+import { resetCalendarPrefs } from '../../data/calendarPrefs';
+import userEvent from '@testing-library/user-event';
 
 const GRAPHQL = 'POST https://graphql.anilist.co/';
-beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
+beforeEach(() => { localStorage.clear(); sessionStorage.clear(); resetCalendarPrefs(); });
 
 describe('airingText', () => {
   const now = new Date(2026, 11, 16, 12, 0); // Wed Dec 16, noon local
@@ -96,5 +98,43 @@ describe('next episode on screens', () => {
     });
     renderApp('/');
     await waitFor(() => expect(calls.find((c) => c.method === 'PUT' && c.path === '/api/me/airing')?.body).toEqual({ items: [{ entryId: 'e1', episode: 8, airingAt: t }] }));
+  });
+});
+
+describe('calendar tidy-up (Dan, 2026-12-17)', () => {
+  const ahead = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  const setup = () => fakeBackend({ entries: [
+    makeEntry({ id: 'm1', category: 'movies', title: 'Dune Messiah', releaseDate: ahead(20), status: null }),
+    makeEntry({ id: 'm2', category: 'movies', title: 'Arrival 2', releaseDate: ahead(30), status: null }),
+  ] });
+
+  it('Hide takes it off, Undo brings it back, and "Show them again" clears it', async () => {
+    setup();
+    renderApp('/calendar');
+    await screen.findByRole('link', { name: /Dune Messiah/ });
+    await userEvent.click(screen.getByRole('button', { name: 'Options for Dune Messiah' }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Dune Messiah' })).getByRole('button', { name: 'Hide it' }));
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Dune Messiah/ })).not.toBeInTheDocument());
+    expect(screen.getByText(/1 item hidden or snoozed/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByRole('link', { name: /Dune Messiah/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Options for Dune Messiah' }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Dune Messiah' })).getByRole('button', { name: 'Snooze for a week' }));
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Dune Messiah/ })).not.toBeInTheDocument());
+    expect(screen.getByRole('link', { name: /Arrival 2/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show them again' }));
+    expect(await screen.findByRole('link', { name: /Dune Messiah/ })).toBeInTheDocument();
+  });
+
+  it('a hidden item stays hidden after a reload', async () => {
+    setup();
+    const first = renderApp('/calendar');
+    await screen.findByRole('link', { name: /Arrival 2/ });
+    await userEvent.click(screen.getByRole('button', { name: 'Options for Arrival 2' }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Arrival 2' })).getByRole('button', { name: 'Hide it' }));
+    first.unmount();
+    renderApp('/calendar');
+    await screen.findByRole('link', { name: /Dune Messiah/ });
+    expect(screen.queryByRole('link', { name: /Arrival 2/ })).not.toBeInTheDocument();
   });
 });

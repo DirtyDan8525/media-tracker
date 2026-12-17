@@ -18,3 +18,10 @@
   flex: none; margin-left: auto; padding: 2px var(--space-4); border-radius: 12px; font-size: var(--fs-meta); font-weight: 700;
   background: color-mix(in srgb, var(--highlight) 18%, transparent); color: var(--bright-text); white-space: nowrap;
 }
+/* ⋯ per item: Add to Plan to watch, Snooze, Hide (Dan, 2026-12-17). */
+.calendar__row { display: flex; align-items: center; gap: var(--space-2); }
+.calendar__row > .calendar__item { flex: 1; min-width: 0; }
+.calendar__more { flex: none; }
+.calendar__menu { display: flex; flex-direction: column; gap: var(--space-4); }
+.calendar__menu .btn { width: 100%; justify-content: center; }
+.calendar__tucked { margin: 0 var(--space-2); font-size: var(--fs-meta); color: var(--muted-text); }

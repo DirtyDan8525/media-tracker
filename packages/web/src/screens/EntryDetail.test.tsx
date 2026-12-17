@@ -595,3 +595,33 @@ describe('entry details: clear close calls (Dan, 2026-11-20)', () => {
     expect(screen.getByRole('spinbutton', { name: 'Rating' })).toHaveValue(9.6);
   });
 });
+
+describe('Move to another list (Dan, 2026-12-17)', () => {
+  it('moves it and says so', async () => {
+    const { calls } = fakeBackend({
+      entries: [frieren()],
+      extra: { 'POST /api/entries/:id/move': () => ({ status: 200, body: { ...frieren(), category: 'tv' } }) },
+    });
+    renderApp('/entry/f1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Move to another list' }));
+    const d = await screen.findByRole('dialog', { name: 'Move to another list' });
+    await userEvent.selectOptions(within(d).getByRole('combobox'), 'tv');
+    await userEvent.click(within(d).getByRole('button', { name: 'Move' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries/f1/move')).toBe(true));
+    expect(calls.find((c) => c.path === '/api/entries/f1/move')!.body).toEqual({ category: 'tv' });
+    expect(await screen.findByText('Moved to TV Shows')).toBeInTheDocument();
+  });
+
+  it('already on that list: says so with a link', async () => {
+    fakeBackend({
+      entries: [frieren()],
+      extra: { 'POST /api/entries/:id/move': () => ({ status: 409, body: { error: 'duplicate', duplicateOf: 'x9' } }) },
+    });
+    renderApp('/entry/f1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Move to another list' }));
+    const d = await screen.findByRole('dialog', { name: 'Move to another list' });
+    await userEvent.click(within(d).getByRole('button', { name: 'Move' }));
+    expect(await within(d).findByRole('alert')).toHaveTextContent(/already on/);
+    expect(within(d).getByRole('link', { name: 'Open it' })).toHaveAttribute('href', '/entry/x9');
+  });
+});

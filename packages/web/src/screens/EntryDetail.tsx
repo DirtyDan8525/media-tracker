@@ -1,3 +1,4 @@
+import { MoveToListSheet } from './entry/MoveToList';
 import { useMediaQuery } from '../hooks';
 import { HeroCover } from '../design/components/HeroCover';
 import { useCoverAccent } from '../design/useCoverAccent';
@@ -106,7 +107,7 @@ function DetailBody({ entry }: { entry: Entry }) {
   const uid = useId();
   const statusId = useId();
   const [expanded, setExpanded] = useState(false);
-  const [sheet, setSheet] = useState<'refetch' | 'delete' | null>(null);
+  const [sheet, setSheet] = useState<'refetch' | 'delete' | 'move' | null>(null);
 
   const save = (patch: Partial<Entry>) => void saveEntryChange(qc, entry, patch, () => toast.show(SAVE_FAILED));
   // A retyped number is the truth (N1); once saved, ask about close ratings (N6).
@@ -312,11 +313,13 @@ function DetailBody({ entry }: { entry: Entry }) {
         <MoreStats entry={entry} />
 
         <div className="detail__actions">
+          <Button onClick={() => setSheet('move')}>Move to another list</Button>
           <Button className="btn--danger" onClick={() => setSheet('delete')}>Delete</Button>
         </div>
       </div>
 
       {closeCallSheet}
+      {sheet === 'move' && <MoveToListSheet entry={entry} onClose={() => setSheet(null)} />}
       {sheet === 'refetch' && <RefetchSheet entry={entry} onClose={() => setSheet(null)} />}
       {sheet === 'delete' && (
         <DeleteSheet

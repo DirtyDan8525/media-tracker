@@ -442,6 +442,53 @@ entries.delete('/entries/:id', async (c) => {
   return c.body(null, 204);
 });
 
+// Move to another list (Dan, 2026-12-17): the title keeps its notes, tags, dates, comments and reactions; it leaves its old list's
+// rating fit (like a delete) and is rated again on the new list with the number you typed. A title with seasons can only move
+// where its seasons can go too (same season tab, or none on either side).
+entries.post('/entries/:id/move', async (c) => {
+  const id = c.req.param('id');
+  const db = c.env.DB;
+  const userId = c.var.user.id;
+  const target = ((await readJson(c.req.raw)) as { category?: unknown } | null)?.category;
+  if (!isListOf(target, c.var.user.customLists)) return c.json(invalid, 400);
+  const row = await db.prepare('SELECT category, title, creator, status, typed, rating FROM entries WHERE id = ? AND user_id = ?')
+    .bind(id, userId).first<{ category: Category; title: string; creator: string; status: Entry['status']; typed: number | null; rating: number | null }>();
+  if (!row) return c.json(notFound, 404);
+  if (row.category === target) return c.json(await loadEntry(db, id, userId, c.var.user.settings));
+  const seasons = await db.prepare('SELECT COUNT(*) AS n FROM seasons WHERE entry_id = ?').bind(id).first<{ n: number }>();
+  if ((seasons?.n ?? 0) > 0 && seasonSetOf(row.category) !== seasonSetOf(target)) return c.json({ error: 'has_seasons' }, 409);
+  const { results: there } = await db.prepare('SELECT id, title, creator FROM entries WHERE user_id = ? AND category = ?')
+    .bind(userId, target).all<{ id: string; title: string; creator: string }>();
+  const dup = findDuplicate(there, { title: row.title, creator: row.creator }, target);
+  if (dup) return c.json({ error: 'duplicate', duplicateOf: dup }, 409);
+
+  // Leave the old list's fit.
+  const oldTiers = tiersFor(c.var.user.settings, row.category);
+  const [oldSet] = await loadSets(db, userId, [row.category], oldTiers);
+  const refit = setWriteStatements(db, userId, oldSet!.set, planRemove(oldSet!, (i) => i.kind === 'entry' && i.id === id, oldTiers), oldSet!.stored);
+  const cfg = listConfig(target, c.var.user.customLists);
+  const status = !row.status ? null
+    : cfg.hasStatus ? row.status
+    : cfg.hasPlan && row.status === PLAN_STATUS ? row.status : null;
+  await runBatch(db, [
+    ...refit,
+    db.prepare('UPDATE comparisons SET undone_at = ?3 WHERE user_id = ?1 AND (winner_id = ?2 OR loser_id = ?2) AND undone_at IS NULL')
+      .bind(userId, id, new Date().toISOString()),
+    db.prepare(`UPDATE entries SET category = ?, status = ?, rating = NULL, typed = NULL, tier = NULL, prior_mean = NULL, strength = NULL,
+      score_locked = 0, updated_at = ? WHERE id = ? AND user_id = ?`).bind(target, status, new Date().toISOString(), id, userId),
+  ]);
+
+  // Rated again on the new list with the typed number.
+  const typed = row.typed ?? row.rating;
+  if (typed !== null && status !== PLAN_STATUS) {
+    const tiers = tiersFor(c.var.user.settings, target);
+    const current = { id, title: '', ...ratedFields({ rating: null, typed: null, tier: null, prior_mean: null, strength: null, score_locked: 0 }, tiers) };
+    const r = await editStored(db, userId, target, tiers, current, id, { rating: typed });
+    if (r && typeof r === 'object') await runBatch(db, r.stmts);
+  }
+  return c.json(await loadEntry(db, id, userId, c.var.user.settings));
+});
+
 async function ownedEntry(db: D1Database, id: string, userId: string): Promise<{ category: Category; title: string } | null> {
   return db.prepare('SELECT category, title FROM entries WHERE id = ? AND user_id = ?')
     .bind(id, userId)

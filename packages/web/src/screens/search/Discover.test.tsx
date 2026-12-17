@@ -116,30 +116,60 @@ describe('Discover preview', () => {
     expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(false);
   });
 
-  it('Add to Plan to watch saves it with the plan status and the details', async () => {
+  it('+ Plan to watch saves it with the plan status and the details', async () => {
     const { calls } = backend();
     await openDune();
     await screen.findByText('Paul Atreides goes to Arrakis.');
-    await userEvent.click(screen.getByRole('button', { name: 'Add to Plan to watch' }));
+    await userEvent.click(screen.getByRole('button', { name: '+ Plan to watch' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(true));
     const body = calls.find((c) => c.method === 'POST' && c.path === '/api/entries')!.body as Record<string, unknown>;
     expect(body).toMatchObject({ category: 'movies', title: 'Dune', status: 'Plan to watch', source: 'tmdb', sourceId: '438631', synopsis: 'Paul Atreides goes to Arrakis.', detailsState: 'filled' });
   });
 
-  it('Add to my list saves it with no status', async () => {
+  it('Add to my list saves it as Completed', async () => {
     const { calls } = backend();
     await openDune();
     await userEvent.click(screen.getByRole('button', { name: 'Add to my list' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(true));
     const body = calls.find((c) => c.method === 'POST' && c.path === '/api/entries')!.body as Record<string, unknown>;
-    expect(body.status).toBeUndefined();
+    expect(body.status).toBe('Completed');
+  });
+
+  it('rate while you add (Dan, 2026-12-17): a number + Enter adds it as Completed and saves the rating, no prompt', async () => {
+    const { calls } = backend();
+    await openDune();
+    await userEvent.type(screen.getByRole('spinbutton', { name: 'Your rating' }), '8.5{Enter}');
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && /^\/api\/entries\//.test(c.path))).toBe(true));
+    expect(calls.filter((c) => c.method === 'POST' && c.path === '/api/entries')).toHaveLength(1);
+    expect((calls.find((c) => c.method === 'POST' && c.path === '/api/entries')!.body as Record<string, unknown>).status).toBe('Completed');
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ rating: 8.5 });
+  });
+
+  it('rate while you add: In progress picked first, then the number; tapping the status does not add early', async () => {
+    const { calls } = backend();
+    await openDune();
+    const box = screen.getByRole('spinbutton', { name: 'Your rating' });
+    await userEvent.type(box, '7');
+    await userEvent.click(screen.getByRole('button', { name: /In Progress|Watching/i }));
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Rate & add' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    expect((calls.find((c) => c.method === 'POST' && c.path === '/api/entries')!.body as Record<string, unknown>).status).toBe('Watching / In Progress');
+  });
+
+  it('rate while you add: a bad number shows the error and adds nothing', async () => {
+    const { calls } = backend();
+    await openDune();
+    await userEvent.type(screen.getByRole('spinbutton', { name: 'Your rating' }), '99{Enter}');
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(false);
   });
 
   it('Add to another list (Dan, 2026-12-17): that list\'s own match when there is one, else the title without a source', async () => {
     const book = { title: 'Dune', trusted: true, cover: 'b.jpg', genres: 'Science Fiction', creator: 'Frank Herbert', source: 'openlibrary', sourceId: 'OL1W' };
     const { calls } = backend({ extra: { 'POST /api/lookup': { body: { info: book } } } });
     await openDune();
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Add to' }), 'books');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'List' }), 'books');
     await userEvent.click(screen.getByRole('button', { name: 'Add to Books' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(true));
     const body = calls.find((c) => c.method === 'POST' && c.path === '/api/entries')!.body as Record<string, unknown>;
@@ -149,7 +179,7 @@ describe('Discover preview', () => {
   it('Add to another list with no match there: the title without a source', async () => {
     const again = backend({ extra: { 'POST /api/lookup': { body: { info: null } } } });
     await openDune();
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Add to' }), 'books');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'List' }), 'books');
     await userEvent.click(screen.getByRole('button', { name: 'Add to Books' }));
     await waitFor(() => expect(again.calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(true));
     expect(again.calls.find((c) => c.method === 'POST' && c.path === '/api/entries')!.body).toMatchObject({ category: 'books', source: null, sourceId: null });

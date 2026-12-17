@@ -1,5 +1,5 @@
 import {
-  findDuplicate, type Category, type CustomList, type ProfileBanner, type Entry, type FriendEntry, type PublicUser, type Relation,
+  findDuplicate, type Category, type CustomList, type ProfileBanner, type Entry, type FriendEntry, type PublicUser, type Relation, type Status,
 } from '@media-tracker/shared';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../api/client';
@@ -167,23 +167,23 @@ export type AddSource = Pick<FriendEntry, 'category' | 'title' | 'creator' | 'al
   | 'lengthLabel' | 'origin' | 'source' | 'sourceId' | 'detailsState'>;
 
 /** What the server accepts when copying a friend's title to your list (S11): no rating, no notes. `plan` false adds it with no status. */
-function addBody(e: AddSource, plan = true) {
+function addBody(e: AddSource, plan = true, status?: Status) {
   return {
     category: e.category, title: e.title, creator: e.creator, album: e.album, coverUrl: e.coverUrl, genres: e.genres,
     releaseDate: e.releaseDate, synopsis: e.synopsis, lengthLabel: e.lengthLabel, origin: e.origin,
     source: e.source, sourceId: e.sourceId, lookupState: 'ok', detailsState: e.detailsState,
-    ...(plan && listCfg(e.category).hasPlan ? { status: 'Plan to watch' } : {}),
+    ...(status ? { status } : plan && listCfg(e.category).hasPlan ? { status: 'Plan to watch' } : {}),
   };
 }
 
-export type AddToMineResult = { entryId: string; duplicate: boolean };
+export type AddToMineResult = { entryId: string; duplicate: boolean; entry?: Entry };
 
 /**
  * Add to mine (S11). A title already on your list answers `duplicate: true` with your entry's id and
  * adds nothing: checked against your list first, and again from the server's `duplicateOf` (then the
  * row it just made is removed).
  */
-export function useAddToMine(): (e: AddSource, opts?: { plan?: boolean }) => Promise<AddToMineResult> {
+export function useAddToMine(): (e: AddSource, opts?: { plan?: boolean; status?: Status }) => Promise<AddToMineResult> {
   const qc = useQueryClient();
   return async (e, opts) => {
     try {
@@ -195,7 +195,7 @@ export function useAddToMine(): (e: AddSource, opts?: { plan?: boolean }) => Pro
     }
     let res: { entry: Entry; duplicateOf: string | null };
     try {
-      res = await api.post<{ entry: Entry; duplicateOf: string | null }>('/api/entries', addBody(e, opts?.plan ?? true));
+      res = await api.post<{ entry: Entry; duplicateOf: string | null }>('/api/entries', addBody(e, opts?.plan ?? true, opts?.status));
     } catch (err) {
       // The server refuses a duplicate (409) and writes nothing.
       const dupOf = err instanceof ApiError && err.status === 409 ? (err.body as { duplicateOf?: string } | undefined)?.duplicateOf : undefined;
@@ -208,7 +208,7 @@ export function useAddToMine(): (e: AddSource, opts?: { plan?: boolean }) => Pro
       return { entryId: res.duplicateOf, duplicate: true };
     }
     writeEntry(qc, res.entry);
-    return { entryId: res.entry.id, duplicate: false };
+    return { entryId: res.entry.id, duplicate: false, entry: res.entry };
   };
 }
 

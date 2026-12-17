@@ -340,8 +340,8 @@ export async function sequelStep(ids: string[], d: FetchDeps): Promise<{ upcomin
   // so only what the calendar shows; the preview fetches the rest.
   const node = 'id type format status isAdult episodes seasonYear title { romaji english } coverImage { large } '
     + 'startDate { year month day } nextAiringEpisode { episode airingAt }';
-  const query = `query ($ids: [Int], $n: Int) { Page(perPage: $n) { media(id_in: $ids, type: ANIME) { id relations { edges { relationType node { ${node} } } } } } }`;
-  const { data, answered, error } = await post<{ Page?: { media?: { id: number; relations?: { edges?: { relationType?: string; node?: SequelNode | null }[] } }[] } }>(query, { ids: nums, n: nums.length }, d);
+  const query = `query ($ids: [Int], $n: Int) { Page(perPage: $n) { media(id_in: $ids, type: ANIME) { id title { romaji english } relations { edges { relationType node { ${node} } } } } } }`;
+  const { data, answered, error } = await post<{ Page?: { media?: { id: number; title?: { romaji?: string | null; english?: string | null }; relations?: { edges?: { relationType?: string; node?: SequelNode | null }[] } }[] } }>(query, { ids: nums, n: nums.length }, d);
   // No data is a refusal (a bad or too-big query), not "no sequels".
   if (!answered || !data?.Page) throw new SourceFailure(`anilist: ${error ?? 'no answer'}`);
   const out: UpcomingSequel[] = [];
@@ -356,9 +356,12 @@ export async function sequelStep(ids: string[], d: FetchDeps): Promise<{ upcomin
       }
       if (n.status !== 'NOT_YET_RELEASED' && n.status !== 'RELEASING') continue;
       const s = n.startDate;
+      const info = { ...toInfo(n), sub: describe(n) };
+      // No English title yet (common before a season airs): the English name of the season before plus this one's number.
+      if (!n.title?.english) info.title = englishSequelTitle(n.title?.romaji ?? '', m.title?.romaji ?? '', m.title?.english ?? '') ?? info.title;
       out.push({
         fromId: String(m.id),
-        info: { ...toInfo(n), sub: describe(n) },
+        info,
         status: n.status,
         start: s && s.year ? { year: s.year, month: s.month ?? null, day: s.day ?? null } : null,
         nextAiringAt: n.nextAiringEpisode?.airingAt ?? null,
@@ -398,4 +401,32 @@ export async function findIds(titles: string[], d: FetchDeps): Promise<(string |
     const hit = media.find((m) => names(m).includes(want)) ?? media.find((m) => names(m).some((n) => similarity(n, want) >= NAME_MATCH));
     return hit ? String(hit.id) : null;
   });
+}
+
+// "3rd Season", "Season 3", "Part 2", "4" at the end of a title, with an optional ":" or "-" before it.
+const SEASON_TAIL = /\s*[:\-]?\s*(?:(\d+)(?:st|nd|rd|th) Season|Season (\d+)|Part (\d+)|(\d+))\s*$/i;
+
+function splitSeason(title: string): { base: string; tail: string } {
+  let base = title.trim();
+  const tails: string[] = [];
+  for (let i = 0; i < 2; i++) {
+    const m = SEASON_TAIL.exec(base);
+    if (!m || m.index === 0) break;
+    const [, nth, season, part, bare] = m;
+    tails.unshift(part ? `Part ${part}` : `Season ${nth ?? season ?? bare}`);
+    base = base.slice(0, m.index).trim();
+  }
+  return { base, tail: tails.join(' ') };
+}
+
+/**
+ * An English name for a sequel AniList only has in romaji (Dan, 2026-12-17): when it and the season before share the same
+ * romaji name apart from the season number, the earlier one's English name plus "Season N" ("Sousou no Frieren 3rd Season"
+ * after "Frieren: Beyond Journey's End" -> "Frieren: Beyond Journey's End Season 3"). null when that doesn't fit.
+ */
+export function englishSequelTitle(romaji: string, prevRomaji: string, prevEnglish: string): string | null {
+  if (!romaji || !prevRomaji || !prevEnglish) return null;
+  const next = splitSeason(romaji);
+  if (!next.tail || splitSeason(prevRomaji).base.toLowerCase() !== next.base.toLowerCase()) return null;
+  return `${splitSeason(prevEnglish).base} ${next.tail}`;
 }

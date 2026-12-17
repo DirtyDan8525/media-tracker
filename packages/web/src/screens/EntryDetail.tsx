@@ -1,3 +1,5 @@
+import { saveStatusWithUndo } from '../data/entryMutations';
+import { deleteWithUndo } from '../data/undoDelete';
 import { useNextEpisodes, watchingAniList } from '../data/airing';
 import { NextEpisode } from './list/NextEpisode';
 import { PLAN_STATUS, PROGRESS_MAX, clampProgress, showsProgress, STATUSES, formatRating, sourceUrl, type Entry, type LookupInfo, type Status } from '@media-tracker/shared';
@@ -197,7 +199,7 @@ function DetailBody({ entry }: { entry: Entry }) {
               <label className="field-label" htmlFor={statusId}>Status</label>
               <select
                 id={statusId} className="input" value={entry.status ?? ''}
-                onChange={(e) => save({ status: (e.target.value || null) as Status | null })}
+                onChange={(e) => saveStatusWithUndo(qc, toast, entry, (e.target.value || null) as Status | null, (s) => statusText(s, entry.category))}
               >
                 <option value="">No status</option>
                 {(cfg.hasStatus ? STATUSES : [PLAN_STATUS]).map((s) => <option key={s} value={s}>{statusText(s, entry.category)}</option>)}
@@ -309,10 +311,8 @@ function DetailBody({ entry }: { entry: Entry }) {
           entry={entry} onClose={() => setSheet(null)}
           onDeleted={() => {
             navigate(`/list/${entry.category}`);
-            removeEntryFromCache(qc, entry);
-            // The Worker re-fitted the titles left in its list: a close neighbour's nudge may have gone.
-            void refetchAfterDelete(qc, { kind: 'entry', category: entry.category });
-            toast.show(`Deleted ${entry.title}`);
+            // Gone from the screen now; the delete itself waits out the Undo in the toast (Dan, 2026-12-17).
+            deleteWithUndo(qc, toast, entry);
           }}
         />
       )}
@@ -431,16 +431,9 @@ function DeleteSheet({ entry, onClose, onDeleted }: { entry: Entry; onClose: () 
   const toast = useToast();
   const [busy, setBusy] = useState(false);
 
-  async function remove() {
+  function remove() {
     setBusy(true);
-    try {
-      await retryOnConflict(() => api.del(`/api/entries/${entry.id}`));
-      onDeleted();
-    } catch (err) {
-      setBusy(false);
-      if (err instanceof ApiError && err.status === 404) { onDeleted(); return; }
-      toast.show("Couldn't delete that. Try again.");
-    }
+    onDeleted();
   }
 
   return (
@@ -452,7 +445,7 @@ function DeleteSheet({ entry, onClose, onDeleted }: { entry: Entry; onClose: () 
         </div>
       }>
       <p>
-        "{entry.title}" will be removed from your {listLabel(entry.category)} list{listCfg(entry.category).hasSeasons ? ', along with its seasons' : ''}. This can't be undone.
+        "{entry.title}" will be removed from your {listLabel(entry.category)} list{listCfg(entry.category).hasSeasons ? ', along with its seasons' : ''}. You'll have a few seconds to undo it.
       </p>
     </Sheet>
   );

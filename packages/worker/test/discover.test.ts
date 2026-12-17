@@ -394,3 +394,14 @@ describe('anilist.sequelStep (Dan, 2026-12-17)', () => {
     expect(await anilist.findIds(['Kaguya-sama Love is War', 'Boruto'], d)).toEqual(['5', null]);
   });
 });
+
+describe('anilist.englishSequelTitle (Dan, 2026-12-17)', () => {
+  it('the earlier season\'s English name plus the season number, when the romaji names match', () => {
+    expect(anilist.englishSequelTitle('Sousou no Frieren 3rd Season', 'Sousou no Frieren 2nd Season', "Frieren: Beyond Journey's End Season 2")).toBe("Frieren: Beyond Journey's End Season 3");
+    expect(anilist.englishSequelTitle('Sousou no Frieren 2nd Season', 'Sousou no Frieren', "Frieren: Beyond Journey's End")).toBe("Frieren: Beyond Journey's End Season 2");
+    expect(anilist.englishSequelTitle('Kono Subarashii Sekai ni Shukufuku wo! 4', 'Kono Subarashii Sekai ni Shukufuku wo! 3', "KONOSUBA -God's blessing on this wonderful world! 3")).toBe("KONOSUBA -God's blessing on this wonderful world! Season 4");
+    expect(anilist.englishSequelTitle('One Punch Man Season 3 Part 2', 'One Punch Man Season 3', 'One-Punch Man Season 3')).toBe('One-Punch Man Season 3 Part 2');
+    expect(anilist.englishSequelTitle('Something Else Movie', 'Sousou no Frieren', 'Frieren')).toBeNull();
+    expect(anilist.englishSequelTitle('Sousou no Frieren 3rd Season', 'Sousou no Frieren', '')).toBeNull();
+  });
+});

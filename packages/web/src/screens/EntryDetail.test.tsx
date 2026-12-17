@@ -1,3 +1,4 @@
+import { flushPendingDeletes } from '../data/undoDelete';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Entry, Season } from '@media-tracker/shared';
@@ -267,6 +268,7 @@ describe('Back and delete', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
     const d = await screen.findByRole('dialog', { name: 'Delete this entry?' });
     await userEvent.click(within(d).getByRole('button', { name: 'Delete' }));
+    flushPendingDeletes();
     await waitFor(() => expect(queryClient.getQueryState(ratingSetKey('anime'))!.isInvalidated).toBe(true));
     expect(queryClient.getQueryState(ratingSetKey('anime_seasons'))!.isInvalidated).toBe(true);
   });
@@ -281,7 +283,18 @@ describe('Back and delete', () => {
     const d = await screen.findByRole('dialog', { name: 'Delete this entry?' });
     await userEvent.click(within(d).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/list/anime'));
-    expect(n).toBe(2);
+    flushPendingDeletes();
+    await waitFor(() => expect(n).toBe(2));
+  });
+});
+
+describe('status Undo (Dan, 2026-12-17)', () => {
+  it('changing the status offers Undo, which puts the old one back', async () => {
+    const { calls } = fakeBackend({ entries: [frieren({ status: 'Watching / In Progress' })] });
+    renderApp('/entry/f1');
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Status' }), 'Completed');
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH').map((c) => (c.body as { status?: string }).status)).toEqual(['Completed', 'Watching / In Progress']));
   });
 });
 
@@ -340,7 +353,22 @@ describe('Delete', () => {
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
     await userEvent.click(within(d).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/list/anime'));
-    expect(entries).toHaveLength(0);
+    // Gone from the list at once; the DELETE waits for the Undo window (Dan, 2026-12-17).
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    flushPendingDeletes();
+    await waitFor(() => expect(entries).toHaveLength(0));
+  });
+
+  it('Undo in the toast keeps it (no DELETE is sent)', async () => {
+    const { calls } = fakeBackend({ entries: [frieren()] });
+    renderApp('/entry/f1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Delete this entry?' })).getByRole('button', { name: 'Delete' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText(/is back/)).toBeInTheDocument();
+    flushPendingDeletes();
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    expect(await screen.findByRole('link', { name: /Frieren/ })).toBeInTheDocument();
   });
 
   it('Cancel keeps the entry', async () => {

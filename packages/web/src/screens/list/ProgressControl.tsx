@@ -1,3 +1,5 @@
+import { saveStatusWithUndo } from '../../data/entryMutations';
+import { statusText } from '../../lists/registry';
 import { clampProgress, showsProgress, type Entry } from '@media-tracker/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -128,7 +130,7 @@ export function ProgressControl({ entry, className = '' }: { entry: Entry; class
         <p className="ep-progress__done">
           <span>Finished?</span>{' '}
           <button type="button" className="link-btn ep-progress__finish" aria-label={`Mark ${entry.title} as Completed`}
-            onClick={() => void saveEntryChange(qc, entry, { status: 'Completed' }, () => toast.show(SAVE_FAILED))}>
+            onClick={() => saveStatusWithUndo(qc, toast, entry, 'Completed', (s) => statusText(s, entry.category))}>
             Mark as Completed
           </button>
         </p>

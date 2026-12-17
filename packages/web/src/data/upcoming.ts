@@ -32,7 +32,7 @@ export interface ComingNext {
 }
 
 // v3 (2026-12-17): anime found by name too.
-const STORE = 'mt-coming-next-anime-v6';
+const STORE = 'mt-coming-next-anime-v7';
 // v2: names matched a little more loosely, so last time's misses are asked again.
 const IDS_V = 'mt-anilist-ids-v2';
 const IDS = IDS_V;

@@ -1,3 +1,4 @@
+import { saveStatusWithUndo } from '../../data/entryMutations';
 import { useNextEpisodes, type NextEp } from '../../data/airing';
 import { NextEpisode } from './NextEpisode';
 import { PLAN_STATUS, STATUSES, airingOf, formatRating, showsProgress, type Entry, type Status } from '@media-tracker/shared';
@@ -149,7 +150,7 @@ function TableRow({ entry: e, index, next, look, showSeasonAvg, hasProgress, ext
               initial={e.status ?? ''}
               options={[{ value: '', label: 'No status' }, ...(cfg.hasStatus ? STATUSES : [PLAN_STATUS]).map((s) => ({ value: s, label: statusText(s, e.category) }))]}
               validate={(raw) => ({ ok: true, value: (raw || null) as Status | null })}
-              onSave={(status) => save({ status })}
+              onSave={(status) => saveStatusWithUndo(qc, toast, e, status, (s) => statusText(s, e.category))}
             />
           ) : (e.status && <StatusPill status={e.status} category={e.category} />)}
           {next && <NextEpisode next={next} />}

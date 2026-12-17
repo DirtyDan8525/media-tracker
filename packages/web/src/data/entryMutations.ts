@@ -39,3 +39,25 @@ export async function saveEntryChange(
     return null;
   }
 }
+
+/**
+ * A status change with Undo in the toast (Dan, 2026-12-17): "Watching · Undo" puts the old status back. Not for the
+ * first status of a new title, only changes.
+ */
+export function saveStatusWithUndo(
+  qc: QueryClient,
+  toast: { show: (message: string, action?: { label: string; onClick: () => void }) => void },
+  entry: Pick<Entry, 'id' | 'category' | 'status' | 'title'>,
+  status: Entry['status'],
+  label: (s: NonNullable<Entry['status']>) => string,
+): void {
+  const before = entry.status;
+  if (before === status) return;
+  void saveEntryChange(qc, entry, { status }, () => toast.show(SAVE_FAILED)).then((saved) => {
+    if (!saved) return;
+    toast.show(status ? `${entry.title}: ${label(status)}` : `${entry.title}: status cleared`, {
+      label: 'Undo',
+      onClick: () => void saveEntryChange(qc, entry, { status: before }, () => toast.show(SAVE_FAILED)),
+    });
+  });
+}

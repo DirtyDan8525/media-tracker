@@ -130,7 +130,12 @@ export function CalendarScreen() {
     <div className="screen">
       <PageHeader title="Calendar" sub="New seasons, sequels, episodes and releases for what's on your lists" backTo="/" backUsesHistory />
       <div className="screen__body calendar-page">
-        {coming.loading && <p className="calendar__checking" role="status">Checking your lists for sequels and new seasons…</p>}
+        <p className="calendar__checking" role="status">
+          {coming.loading ? 'Checking your lists for sequels and new seasons… ' : 'Checked '}
+          {`${coming.checked.anime} anime (AniList), ${coming.checked.tv} TV shows (TVmaze), ${coming.checked.movies} movies (TMDB).`}
+          {coming.failed.includes('anime') && " Couldn't reach AniList for anime sequels: try again in a few minutes."}
+          {coming.failed.includes('tv') && " Some TV and movie checks didn't answer."}
+        </p>
         {isPending && items.length === 0 ? (
           <div className="calendar__loading" aria-busy="true" />
         ) : days.length === 0 ? (

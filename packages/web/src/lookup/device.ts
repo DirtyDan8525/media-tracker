@@ -63,16 +63,20 @@ export async function nextEpisodesOnDevice(ids: string[]): Promise<anilist.NextE
   }
 }
 
-/** Coming next: anime sequels from AniList, 50 titles a request (paced); null when AniList can't be reached. */
-export async function upcomingSequelsOnDevice(ids: string[]): Promise<anilist.UpcomingSequel[] | null> {
+/**
+ * Coming next: anime sequels from AniList, 25 titles a request, about 2 s apart (AniList allows 30 requests a minute when
+ * busy). `complete` false when it stopped early (AniList busy or down): what it found so far still counts.
+ */
+export async function upcomingSequelsOnDevice(ids: string[]): Promise<{ items: anilist.UpcomingSequel[]; complete: boolean } | null> {
   const out: anilist.UpcomingSequel[] = [];
-  try {
-    for (let i = 0; i < ids.length; i += 50) {
-      if (i > 0) await new Promise((r) => setTimeout(r, 800));
-      out.push(...await anilist.upcomingSequels(ids.slice(i, i + 50), deps()));
+  const step = anilist.SEQUEL_BATCH;
+  for (let i = 0; i < ids.length; i += step) {
+    if (i > 0) await new Promise((r) => setTimeout(r, 2100));
+    try {
+      out.push(...await anilist.upcomingSequels(ids.slice(i, i + step), deps()));
+    } catch {
+      return i === 0 ? null : { items: out, complete: false };
     }
-    return out;
-  } catch {
-    return out.length ? out : null;
   }
+  return { items: out, complete: true };
 }

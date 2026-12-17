@@ -18,9 +18,13 @@ export interface ComingNext {
   tv: { item: ServerUpcoming; from: Entry }[];
   movies: { item: ServerUpcoming; from: Entry }[];
   loading: boolean;
+  /** How many titles were checked per source, and which sources couldn't be reached. */
+  checked: { anime: number; tv: number; movies: number };
+  failed: ('anime' | 'tv' | 'movies')[];
 }
 
-const STORE = 'mt-coming-next-anime';
+// v2 (2026-12-17): the first version's empty answers (a refused query) aren't reused.
+const STORE = 'mt-coming-next-anime-v2';
 
 async function animeSequels(ids: string[]): Promise<anilist.UpcomingSequel[]> {
   const key = ids.join(',');
@@ -31,10 +35,12 @@ async function animeSequels(ids: string[]): Promise<anilist.UpcomingSequel[]> {
       if (v.key === key && Date.now() - v.at < HOURS_12 && Array.isArray(v.items)) return v.items;
     }
   } catch { /* storage off or bad: ask again */ }
-  const items = await upcomingSequelsOnDevice(ids);
-  if (items === null) throw new Error('AniList unreachable');
-  try { localStorage.setItem(STORE, JSON.stringify({ at: Date.now(), key, items })); } catch { /* full: fine */ }
-  return items;
+  const r = await upcomingSequelsOnDevice(ids);
+  if (r === null) throw new Error('AniList unreachable');
+  // A run that stopped early is kept for 20 minutes only, so the rest is checked soon.
+  const at = r.complete ? Date.now() : Date.now() - HOURS_12 + 20 * 60 * 1000;
+  try { localStorage.setItem(STORE, JSON.stringify({ at, key, items: r.items })); } catch { /* full: fine */ }
+  return r.items;
 }
 
 const chunks = (ids: string[]) => Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, i) => ids.slice(i * CHUNK, (i + 1) * CHUNK));
@@ -94,8 +100,16 @@ export function useComingNext(anime: Entry[], tv: Entry[], movies: Entry[], enab
         }
       }
     }
-    return { anime: animeOut, tv: tvOut, movies: movieOut, loading: a.isFetching || server.some((q) => q.isPending && q.fetchStatus !== 'idle') };
+    const failed: ComingNext['failed'] = [];
+    if (a.isError) failed.push('anime');
+    if (server.some((q) => q.isError && q.data === undefined)) failed.push('tv');
+    return {
+      anime: animeOut, tv: tvOut, movies: movieOut,
+      loading: a.isFetching || server.some((q) => q.isPending && q.fetchStatus !== 'idle'),
+      checked: { anime: animeIds.length, tv: tvIds.length, movies: movieIds.length },
+      failed,
+    };
     // server is a new array each render: its answers' update times say when it really changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [a.data, a.isFetching, animeFrom, anime, tvFrom, movieFrom, movies, server.map((q) => `${q.dataUpdatedAt}:${q.fetchStatus}`).join(',')]);
+  }, [a.data, a.isFetching, a.isError, animeIds, tvIds, movieIds, animeFrom, anime, tvFrom, movieFrom, movies, server.map((q) => `${q.dataUpdatedAt}:${q.fetchStatus}`).join(',')]);
 }

@@ -298,3 +298,24 @@ describe('GET /api/discover/upcoming (Dan, 2026-12-17)', () => {
     expect(items).toEqual([expect.objectContaining({ fromId: '8', label: 'S1 E4' })]);
   });
 });
+
+describe('anilist.upcomingSequels', () => {
+  const reply = (body: unknown, status = 200) => ({ fetch: (async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })) as typeof fetch });
+  it('sequels not out yet or airing now; other relations and released ones left out', async () => {
+    const node = (id: number, status: string, extra = {}) => ({ id, type: 'ANIME', status, title: { romaji: `T${id}` }, startDate: { year: 2027, month: 4, day: null }, ...extra });
+    const out = await anilist.upcomingSequels(['1'], reply({ data: { Page: { media: [{ id: 1, relations: { edges: [
+      { relationType: 'SEQUEL', node: node(2, 'NOT_YET_RELEASED') },
+      { relationType: 'SEQUEL', node: node(3, 'FINISHED') },
+      { relationType: 'PREQUEL', node: node(4, 'NOT_YET_RELEASED') },
+      { relationType: 'SEQUEL', node: node(5, 'RELEASING', { nextAiringEpisode: { episode: 3, airingAt: 1_900_000_000 } }) },
+    ] } }] } } }));
+    expect(out.map((s) => [s.info.sourceId, s.status, s.start, s.nextAiringAt])).toEqual([
+      ['2', 'NOT_YET_RELEASED', { year: 2027, month: 4, day: null }, null],
+      ['5', 'RELEASING', { year: 2027, month: 4, day: null }, 1_900_000_000],
+    ]);
+  });
+  it('a refused query (no data) throws instead of answering "no sequels"', async () => {
+    await expect(anilist.upcomingSequels(['1'], reply({ data: null, errors: [{ message: 'Max query complexity' }] }, 400))).rejects.toThrow();
+    await expect(anilist.upcomingSequels(['1'], reply({ data: null, errors: [{ message: 'x' }] }))).rejects.toThrow();
+  });
+});

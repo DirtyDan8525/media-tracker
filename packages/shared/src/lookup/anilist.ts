@@ -297,6 +297,9 @@ export async function nextEpisodes(ids: string[], d: FetchDeps): Promise<NextEpi
 // ---- Coming next: sequels and new seasons (Dan, 2026-12-17) --------------------------
 
 export interface PartialDate { year: number; month: number | null; day: number | null }
+/** Titles per sequel request. */
+export const SEQUEL_BATCH = 25;
+
 export interface UpcomingSequel {
   /** The AniList id of the title on your list it follows. */
   fromId: string;
@@ -317,18 +320,22 @@ interface SequelNode extends Media {
 }
 
 /**
- * Sequels of up to 50 AniList anime that aren't out yet or are airing now (AniList lists each new season as a sequel).
+ * Sequels of up to 25 AniList anime that aren't out yet or are airing now (AniList lists each new season as a sequel).
  * Throws SourceFailure when AniList can't be reached.
  */
 export async function upcomingSequels(ids: string[], d: FetchDeps): Promise<UpcomingSequel[]> {
-  const nums = [...new Set(ids.filter((i) => /^\d{1,9}$/.test(i)).map(Number))].slice(0, 50);
+  const nums = [...new Set(ids.filter((i) => /^\d{1,9}$/.test(i)).map(Number))].slice(0, SEQUEL_BATCH);
   if (nums.length === 0) return [];
-  const node = `${ANIME_FIELDS.replace('startDate { year }', 'startDate { year month day }')} type status isAdult nextAiringEpisode { episode airingAt }`;
-  const query = `query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id relations { edges { relationType node { ${node} } } } } } }`;
-  const { data, answered } = await post<{ Page?: { media?: { id: number; relations?: { edges?: { relationType?: string; node?: SequelNode | null }[] } }[] } }>(query, { ids: nums }, d);
-  if (!answered) throw new SourceFailure('anilist: request failed');
+  // Kept small (Dan, 2026-12-17): AniList refuses a query that asks for too much at once (every relation of every title),
+  // so only what the calendar shows; the preview fetches the rest.
+  const node = 'id type format status isAdult episodes seasonYear title { romaji english } coverImage { large } '
+    + 'startDate { year month day } nextAiringEpisode { episode airingAt }';
+  const query = `query ($ids: [Int], $n: Int) { Page(perPage: $n) { media(id_in: $ids, type: ANIME) { id relations { edges { relationType node { ${node} } } } } } }`;
+  const { data, answered } = await post<{ Page?: { media?: { id: number; relations?: { edges?: { relationType?: string; node?: SequelNode | null }[] } }[] } }>(query, { ids: nums, n: nums.length }, d);
+  // No data is a refusal (a bad or too-big query), not "no sequels".
+  if (!answered || !data?.Page) throw new SourceFailure('anilist: no answer for sequels');
   const out: UpcomingSequel[] = [];
-  for (const m of data?.Page?.media || []) {
+  for (const m of data.Page.media || []) {
     for (const e of m.relations?.edges || []) {
       const n = e.node;
       if (e.relationType !== 'SEQUEL' || !n || n.type !== 'ANIME' || n.isAdult) continue;

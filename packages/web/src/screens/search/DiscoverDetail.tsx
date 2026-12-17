@@ -5,11 +5,11 @@ import { buildLookupQuery } from '../../lookup/query';
 import { useEnabledLists } from '../../shell/useLists';
 // A title from the databases that isn't on your list (route /discover/:category/:source/:id; Dan, 2026-12-16):
 // cover, facts, synopsis, trailer / preview / Spotify, and Add to my list or Add to Plan to …. Nothing is saved unless tapped.
-import { isBuiltinCategory, PLAN_STATUS, sourceUrl, type BuiltinCategory, type Category, type LookupInfo, type SourceId, type Status } from '@media-tracker/shared';
+import { isBuiltinCategory, PLAN_STATUS, STATUSES, sourceUrl, type BuiltinCategory, type Category, type LookupInfo, type SourceId, type Status } from '@media-tracker/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { saveEntryChange } from '../../data/entryMutations';
 import { parseRating } from '../../lists/validate';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { recallPick, resolveTv } from '../../data/discover';
 import { recFromEntry } from '../../data/messages';
@@ -90,6 +90,8 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
   const toast = useToast();
   const addToMine = useAddToMine();
   const qc = useQueryClient();
+  const rateId = useId();
+  const statusId = useId();
   const [busy, setBusy] = useState<'list' | 'plan' | null>(null);
   const [dup, setDup] = useState<AddToMineResult | null>(null);
   const sourceId = info.sourceId!;
@@ -138,23 +140,23 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
   // Rate while you add (Dan, 2026-12-17): type a number and it goes straight onto your list, rated, as Completed (or In progress
   // if picked). No second prompt. Plan to watch stays one tap away, but no longer leads.
   const [rating, setRating] = useState('');
-  const [doing, setDoing] = useState<'done' | 'active'>('done');
+  const [status, setStatus] = useState<Status>('Completed');
+  const planning = status === PLAN_STATUS;
   const parsed = parseRating(rating);
   const ratingError = parsed.ok ? null : parsed.error;
   const addedOnce = useRef(false);
 
-  async function add(plan: boolean) {
+  async function add() {
     if (addedOnce.current) return;
-    if (!plan && !parsed.ok) return;
-    const value = !plan && parsed.ok ? parsed.value : null;
+    if (!planning && !parsed.ok) return;
+    const value = !planning && parsed.ok ? parsed.value : null;
     addedOnce.current = true;
-    setBusy(plan ? 'plan' : 'list');
+    setBusy(planning ? 'plan' : 'list');
     try {
-      const status: Status | undefined = plan ? undefined : doing === 'active' ? 'Watching / In Progress' : 'Completed';
-      const r = await addToMine(await forTarget(), plan ? { plan: true } : { plan: false, status });
+      const r = await addToMine(await forTarget(), planning ? { plan: true } : { plan: false, status });
       if (r.duplicate) { setDup(r); return; }
       if (value !== null && r.entry) await saveEntryChange(qc, r.entry, { rating: value }, () => toast.show("Added, but the rating didn't save. Set it on the title."));
-      toast.show(plan ? `Added to ${planName}` : value !== null ? `Rated ${value} · added to ${listLabel(target)}` : `Added to ${listLabel(target)}`);
+      toast.show(planning ? `Added to ${planName}` : value !== null ? `Rated ${value} · added to ${listLabel(target)}` : `Added to ${listLabel(target)}`);
       navigate(`/entry/${r.entryId}`, { replace: true });
     } catch {
       addedOnce.current = false;
@@ -169,7 +171,7 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
   function commitRating(next: Element | null) {
     if (!rating.trim() || ratingError || busy) return;
     if (next && rateBar.current?.contains(next)) return;
-    void add(false);
+    void add();
   }
 
   // The cover's own colour for the glow and section ticks (Dan, 2026-12-17).
@@ -209,26 +211,36 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
           )}
         </div>
 
-        <FriendsOnTitle title={{ category, title: info.title, creator: info.creator, source: info.source, sourceId }} backLabel={info.title} />
-
-        <div className="friend-detail__actions discover-detail__actions" ref={rateBar}>
+        {/* The same Rating and Status boxes as your own titles, in the same spot (Dan, 2026-12-17); list and Add below them. */}
+        <div className="tiles discover-tiles" ref={rateBar}>
           {dup ? (
             <p className="friend-note" role="status">
               Already on your list. <Link to={`/entry/${dup.entryId}`}>Open it</Link>
             </p>
           ) : (
             <>
-              <div className="discover-add">
-                <label className="discover-add__rate">
-                  <span className="sr-only">Your rating</span>
+              {!planning && (
+                <div className="tile tile--rating">
+                  <label className="field-label" htmlFor={rateId}>Rating</label>
                   <input
-                    className="input discover-add__input" type="number" inputMode="decimal" step="any" placeholder="Rate it"
+                    id={rateId} className="input discover-add__input" type="number" inputMode="decimal" step="any" placeholder="Rate it"
                     value={rating} disabled={busy !== null} aria-invalid={ratingError ? true : undefined}
                     onChange={(e) => setRating(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitRating(null); } }}
                     onBlur={(e) => commitRating(e.relatedTarget as Element | null)}
                   />
-                </label>
+                  {ratingError && <p className="field-error" role="alert">{ratingError}</p>}
+                </div>
+              )}
+              {(targetCfg.hasStatus || targetCfg.hasPlan) && (
+                <div className="tile">
+                  <label className="field-label" htmlFor={statusId}>Status</label>
+                  <select id={statusId} className="input" value={status} disabled={busy !== null} onChange={(e) => setStatus(e.target.value as Status)}>
+                    {(targetCfg.hasStatus ? STATUSES : [PLAN_STATUS]).map((st) => <option key={st} value={st}>{statusText(st, target)}</option>)}
+                  </select>
+                </div>
+              )}
+              <div className="tile discover-tiles__add">
                 {targets.length > 1 && (
                   <label className="discover-detail__target">
                     <span>List</span>
@@ -237,26 +249,14 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
                     </select>
                   </label>
                 )}
-                <Button variant="primary" className="discover-add__go" disabled={busy !== null || !!ratingError} onClick={() => void add(false)}>
-                  {busy === 'list' ? 'Adding…' : rating.trim() && !ratingError ? 'Rate & add' : target === category ? 'Add to my list' : `Add to ${listLabel(target)}`}
+                <Button variant="primary" className="discover-add__go" disabled={busy !== null || (!planning && !!ratingError)} onClick={() => void add()}>
+                  {busy ? 'Adding…' : planning ? `Add to ${planName}` : rating.trim() && !ratingError ? 'Rate & add' : target === category ? 'Add to my list' : `Add to ${listLabel(target)}`}
                 </Button>
-              </div>
-              {ratingError && <p className="field-error" role="alert">{ratingError}</p>}
-              <div className="discover-add__more">
-                <div className="discover-add__status" role="group" aria-label="Status">
-                  <button type="button" className={doing === 'done' ? 'is-on' : ''} aria-pressed={doing === 'done'} disabled={busy !== null} onClick={() => setDoing('done')}>{statusText('Completed', target)}</button>
-                  <button type="button" className={doing === 'active' ? 'is-on' : ''} aria-pressed={doing === 'active'} disabled={busy !== null} onClick={() => setDoing('active')}>{statusText('Watching / In Progress', target)}</button>
-                </div>
-                {targetCfg.hasPlan && (
-                  <Button variant="secondary" compact disabled={busy !== null} onClick={() => void add(true)}>
-                    {busy === 'plan' ? 'Adding…' : `Add to ${planName}`}
-                  </Button>
-                )}
+                <p className="discover-detail__note">Nothing is saved unless you add it.</p>
               </div>
             </>
           )}
         </div>
-        {!dup && <p className="discover-detail__note">Nothing is saved unless you add it.</p>}
 
         {isPending ? (
           <div aria-busy="true" className="stack-10"><Skeleton height={18} /><Skeleton height={18} width="80%" /><Skeleton height={18} width="60%" /></div>
@@ -267,6 +267,7 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
         )}
         <WhereToWatch media={media} />
         <MoreLikeThis media={media} />
+        <FriendsOnTitle title={{ category, title: info.title, creator: info.creator, source: info.source, sourceId }} backLabel={info.title} />
       </div>
     </div>
   );

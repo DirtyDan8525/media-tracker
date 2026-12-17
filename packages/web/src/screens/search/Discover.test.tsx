@@ -120,6 +120,7 @@ describe('Discover preview', () => {
     const { calls } = backend();
     await openDune();
     await screen.findByText('Paul Atreides goes to Arrakis.');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'Plan to watch');
     await userEvent.click(screen.getByRole('button', { name: 'Add to Plan to watch' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(true));
     const body = calls.find((c) => c.method === 'POST' && c.path === '/api/entries')!.body as Record<string, unknown>;
@@ -138,19 +139,19 @@ describe('Discover preview', () => {
   it('rate while you add (Dan, 2026-12-17): a number + Enter adds it as Completed and saves the rating, no prompt', async () => {
     const { calls } = backend();
     await openDune();
-    await userEvent.type(screen.getByRole('spinbutton', { name: 'Your rating' }), '8.5{Enter}');
+    await userEvent.type(screen.getByRole('spinbutton', { name: 'Rating' }), '8.5{Enter}');
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && /^\/api\/entries\//.test(c.path))).toBe(true));
     expect(calls.filter((c) => c.method === 'POST' && c.path === '/api/entries')).toHaveLength(1);
     expect((calls.find((c) => c.method === 'POST' && c.path === '/api/entries')!.body as Record<string, unknown>).status).toBe('Completed');
     expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ rating: 8.5 });
   });
 
-  it('rate while you add: In progress picked first, then the number; tapping the status does not add early', async () => {
+  it('rate while you add: In progress picked first, then the number; changing the status does not add early', async () => {
     const { calls } = backend();
     await openDune();
-    const box = screen.getByRole('spinbutton', { name: 'Your rating' });
+    const box = screen.getByRole('spinbutton', { name: 'Rating' });
     await userEvent.type(box, '7');
-    await userEvent.click(screen.getByRole('button', { name: /In Progress|Watching/i }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'Watching / In Progress');
     expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: 'Rate & add' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
@@ -160,7 +161,7 @@ describe('Discover preview', () => {
   it('rate while you add: a bad number shows the error and adds nothing', async () => {
     const { calls } = backend();
     await openDune();
-    await userEvent.type(screen.getByRole('spinbutton', { name: 'Your rating' }), '99{Enter}');
+    await userEvent.type(screen.getByRole('spinbutton', { name: 'Rating' }), '99{Enter}');
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(false);
   });

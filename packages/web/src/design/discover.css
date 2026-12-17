@@ -120,3 +120,9 @@
   .discover-add .discover-detail__target select { width: 100%; }
   .discover-add__more .discover-add__status { flex: 1 1 100%; }
 }
+/* Discover's Rating / Status / Add tiles (Dan, 2026-12-17): the same boxes as your own titles. */
+.discover-tiles__add { display: flex; flex-direction: column; gap: var(--space-4); }
+.discover-tiles__add .discover-detail__target select { flex: 1; }
+.discover-tiles__add .discover-add__go { width: 100%; }
+.discover-tiles__add .discover-detail__note { margin: 0; }
+.discover-tiles .tile--rating .discover-add__input { width: 100%; }

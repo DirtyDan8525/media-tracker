@@ -156,3 +156,5 @@ a.person__meta { min-height: var(--tap); justify-content: center; }
 }
 .public-cta > .btn--block { max-width: 420px; }
 .public-cta__text { margin: 0; color: var(--muted-text); text-align: center; }
+.friend-chips-row { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.friend-chips-row > :first-child { flex: 1; min-width: 0; }

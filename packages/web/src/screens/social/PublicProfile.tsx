@@ -1,5 +1,5 @@
 import { DEFAULT_USER_SETTINGS, formatRating, type Category, type ProfileBanner, type PublicUser } from '@media-tracker/shared';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { bannerLook } from '../../data/banner';
 import { CoverBackdrop } from '../../design/components/CoverBackdrop';
@@ -99,6 +99,7 @@ function PublicView({ token, user, bio, memberSince, meId, meLoading, banner, ba
   banner?: ProfileBanner; bannerCover: string | null;
 }) {
   const [params, setParams] = useSearchParams();
+  const [resetSlot, setResetSlot] = useState<HTMLSpanElement | null>(null);
   const entries = usePublicEntries(token);
   const tab: TabId = TABS.some((t) => t.id === params.get('tab')) ? (params.get('tab') as TabId) : 'lists';
   const rows = entries.data;
@@ -149,8 +150,13 @@ function PublicView({ token, user, bio, memberSince, meId, meLoading, banner, ba
             <EmptyState icon="info" title={`${who(user)} hasn't shared anything yet`} body="Their titles show here once they add some." />
           ) : (
             <>
-              {tab === 'lists' && <CategoryChips categories={categories} value={category} onChange={setCategory} />}
-              {tab === 'lists' && category && <ListsPanel username={user.username} rows={rows.filter((e) => e.category === category)} linkTo={null} />}
+              {tab === 'lists' && (
+                <div className="friend-chips-row">
+                  <CategoryChips categories={categories} value={category} onChange={setCategory} />
+                  <span ref={setResetSlot} className="table-tools__reset" />
+                </div>
+              )}
+              {tab === 'lists' && category && <ListsPanel username={user.username} rows={rows.filter((e) => e.category === category)} linkTo={null} resetSlot={resetSlot} />}
               {tab === 'top5' && <Top5Panel username={user.username} rows={rows} categories={categories} linkTo={null} />}
               {tab === 'stats' && <StatsPanel rows={rows} categories={categories} />}
             </>

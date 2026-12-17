@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fakeBackend, makeEntry } from '../../test/fakeBackend';
@@ -205,3 +205,22 @@ describe('Friend profile', () => {
 });
 
 void makeEntry;
+
+describe('Friend list table on PC (Dan, 2026-12-17)', () => {
+  it('"Reset column widths" sits in the chips row, not above the table', async () => {
+    backend();
+    setViewportWidth(1280);
+    try {
+      renderApp('/u/ren');
+      const handle = await screen.findByRole('button', { name: 'Resize Title column' });
+      fireEvent.pointerDown(handle, { clientX: 100, pointerId: 1, button: 0 });
+      fireEvent.pointerMove(handle, { clientX: 140, pointerId: 1 });
+      fireEvent.pointerUp(handle, { clientX: 140, pointerId: 1 });
+      const reset = await screen.findByRole('button', { name: 'Reset column widths' });
+      expect(reset.closest('.friend-chips-row')).not.toBeNull();
+    } finally {
+      setViewportWidth(390);
+      localStorage.clear();
+    }
+  });
+});

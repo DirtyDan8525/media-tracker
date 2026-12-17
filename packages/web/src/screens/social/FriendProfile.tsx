@@ -129,6 +129,7 @@ function StrangerView({ user, relation }: { user: PublicUser; relation: 'none' |
 
 function FriendView({ user, bio, banner, bannerCover }: { user: PublicUser; bio: string | null; banner?: ProfileBanner; bannerCover: string | null }) {
   const [params, setParams] = useSearchParams();
+  const [resetSlot, setResetSlot] = useState<HTMLSpanElement | null>(null);
   const entries = useFriendEntries(user.username);
   const friends = useFriends();
   const tab: TabId = TABS.some((t) => t.id === params.get('tab')) ? (params.get('tab') as TabId) : 'lists';
@@ -189,9 +190,13 @@ function FriendView({ user, bio, banner, bannerCover }: { user: PublicUser; bio:
           ) : (
             <>
               {(tab === 'lists' || tab === 'compare') && (
-                <CategoryChips categories={shownCategories} value={category} onChange={setCategory} />
+                // "Reset column widths" sits at the right of the chips row, never above the table (Dan, 2026-12-17).
+                <div className="friend-chips-row">
+                  <CategoryChips categories={shownCategories} value={category} onChange={setCategory} />
+                  <span ref={setResetSlot} className="table-tools__reset" />
+                </div>
               )}
-              {tab === 'lists' && category && <ListsPanel username={user.username} rows={rows.filter((e) => e.category === category)} name={who(user)} />}
+              {tab === 'lists' && category && <ListsPanel username={user.username} rows={rows.filter((e) => e.category === category)} name={who(user)} resetSlot={resetSlot} />}
               {tab === 'top5' && <Top5Panel username={user.username} rows={rows} categories={categories} name={who(user)} />}
               {tab === 'stats' && <StatsPanel rows={rows} categories={categories} />}
               {tab === 'compare' && category && <CompareWithFriend user={user} category={category} entries={rows} />}
@@ -209,12 +214,12 @@ const entryLink = (username: string, id: string) => `/u/${username}/entry/${id}`
 export type EntryHref = ((id: string) => string) | null;
 const hrefFor = (username: string, linkTo: EntryHref | undefined): EntryHref => (linkTo === undefined ? (id) => entryLink(username, id) : linkTo);
 
-export function ListsPanel({ username, rows, linkTo, name }: { username: string; rows: FriendEntry[]; linkTo?: EntryHref; name?: string }) {
+export function ListsPanel({ username, rows, linkTo, name, resetSlot }: { username: string; rows: FriendEntry[]; linkTo?: EntryHref; name?: string; resetSlot?: Element | null }) {
   const sorted = useMemo(() => sortEntries(rows, 'rating'), [rows]);
   const wide = useIsWide();
   const href = hrefFor(username, linkTo);
   // PC: the same rows as your own list table (Dan, 2026-11-17), read-only.
-  if (wide && sorted[0]) return <FriendTable username={username} rows={sorted} linkTo={href} name={name} />;
+  if (wide && sorted[0]) return <FriendTable username={username} rows={sorted} linkTo={href} name={name} resetSlot={resetSlot} />;
   return (
     <ul className="people plain-list">
       {sorted.map((e) => {
@@ -243,7 +248,7 @@ export function ListsPanel({ username, rows, linkTo, name }: { username: string;
   );
 }
 
-export function FriendTable({ username, rows, linkTo, name }: { username: string; rows: FriendEntry[]; linkTo?: EntryHref; name?: string }) {
+export function FriendTable({ username, rows, linkTo, name, resetSlot }: { username: string; rows: FriendEntry[]; linkTo?: EntryHref; name?: string; resetSlot?: Element | null }) {
   const href = hrefFor(username, linkTo);
   const back = backState(`${name ?? `@${username}`}'s lists`);
   const items = useMemo<ViewerItem[]>(() => rows.map((e) => ({
@@ -267,7 +272,7 @@ export function FriendTable({ username, rows, linkTo, name }: { username: string
   if (cfg.hasSeasons) columns.push({ id: 'avg', label: 'Season Avg' });
   columns.push({ id: 'notes', label: 'Notes' });
   return (
-    <TableFrame list={rows[0]!.category} label={`${listLabel(rows[0]!.category)}, @${username}`} columns={columns} viewer={viewer}>
+    <TableFrame list={rows[0]!.category} label={`${listLabel(rows[0]!.category)}, @${username}`} columns={columns} viewer={viewer} resetSlot={resetSlot}>
       <tbody>
         {rows.map((e) => (
           <tr key={e.id} {...viewer.rowProps(e.id)}>

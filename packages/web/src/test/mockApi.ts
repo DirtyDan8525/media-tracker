@@ -1,3 +1,4 @@
+import { WHATS_NEW } from '../whatsNew';
 import { DEFAULT_USER_SETTINGS, type UserSettings } from '@media-tracker/shared';
 import { vi } from 'vitest';
 import type { Me } from '../api/types';
@@ -50,6 +51,8 @@ export function makeMe(over: Partial<Me> = {}, tabs: Partial<Record<string, bool
   const settings: UserSettings = {
     ...DEFAULT_USER_SETTINGS,
     tabs: { ...DEFAULT_USER_SETTINGS.tabs, ...tabs } as Record<string, boolean>,
+    // The "What's new" card is tested on its own (onboarding.test.tsx).
+    whatsNewSeen: WHATS_NEW[0]?.version ?? '',
   };
   return { id: 'u1', email: 'dan@example.com', username: 'dan', isAdmin: false, settings, avatarAt: null, createdAt: null, displayName: null, status: 'active', customLists: [], ...over };
 }

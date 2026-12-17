@@ -1,11 +1,10 @@
-import { useState } from 'react';
 import { Link } from 'react-router';
 import { useAppName, useAppSettings } from '../data/appSettings';
 import { useUnread } from '../data/feed';
 import { Icon } from '../design/components/Icon';
 import { PageHeader } from '../shell/PageHeader';
 import { useSessionMe } from '../shell/SessionGate';
-import { Walkthrough } from './onboarding/Walkthrough';
+import { startTour } from './onboarding/tourStore';
 import { ExportRow } from './settings/ExportRow';
 import { SETTINGS_TABS_PATH } from './settings/ListEditor';
 import { NewListButton } from './settings/NewListButton';
@@ -17,7 +16,6 @@ export function MoreScreen() {
   const me = useSessionMe();
   // The same count as the Profile dot; for the admin it includes people waiting for approval.
   const requests = useUnread().data?.requests ?? 0;
-  const [tour, setTour] = useState(false);
   const appName = useAppName();
   const { features } = useAppSettings();
   return (
@@ -71,16 +69,14 @@ export function MoreScreen() {
         <section aria-labelledby="more-app" className="group">
           <h2 id="more-app" className="group__title">App</h2>
           <div className="group__card">
-            {features.walkthrough && <button type="button" className="group__row" onClick={() => setTour(true)}>How to use the app</button>}
+            {features.walkthrough && <button type="button" className="group__row" onClick={startTour}>Take the tour</button>}
             <Link to="/help" className="group__row">Help &amp; how-tos</Link>
             <Link to="/install" className="group__row">Install instructions</Link>
-            <Link to="/whats-new" className="group__row">What's new</Link>
-            <Link to="/whats-new" className="group__row">Coming soon</Link>
+            <Link to="/whats-new" className="group__row">What's new &amp; coming soon</Link>
             <Link to="/about" className="group__row">About {appName}</Link>
           </div>
         </section>
       </div>
-      {tour && <Walkthrough onDone={() => setTour(false)} />}
     </div>
   );
 }

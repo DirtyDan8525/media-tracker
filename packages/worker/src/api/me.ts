@@ -115,6 +115,15 @@ export function sanitizeSettings(partial: unknown, current: UserSettings, custom
       next.quietUntil = iso;
     }
   }
+  if ('tourDone' in partial) {
+    if (typeof partial.tourDone !== 'boolean') return { ok: false };
+    next.tourDone = partial.tourDone;
+  }
+  if ('whatsNewSeen' in partial) {
+    const w = partial.whatsNewSeen;
+    if (typeof w !== 'string' || w.length > 60) return { ok: false };
+    next.whatsNewSeen = w;
+  }
   const enums = [
     ['compareAsk', COMPARE_ASK],
     ['searchScope', SEARCH_SCOPE],
@@ -220,6 +229,8 @@ function settingsDelta(partial: Record<string, unknown>, next: UserSettings): Re
   for (const k of ['theme', 'compareAsk', 'searchScope', 'coverViewer', 'listOrder'] as const) if (k in partial) out[k] = next[k];
   // Personal: saved, but never marked `customized` (admin Defaults do not touch it). null removes the key.
   if ('quietUntil' in partial) out.quietUntil = next.quietUntil;
+  if ('tourDone' in partial) out.tourDone = next.tourDone;
+  if ('whatsNewSeen' in partial) out.whatsNewSeen = next.whatsNewSeen;
   for (const g of ['tabs', 'colors', 'notify', 'nav'] as const) {
     const p = partial[g];
     if (!isPlainObject(p)) continue;

@@ -106,8 +106,10 @@ export function loadSettings(json: string): UserSettings {
     for (const c of known.listOrder) if (isCategoryKey(c) && !listOrder.includes(c)) listOrder.push(c as Category);
   }
   const quietUntil = parseQuietUntil(known.quietUntil);
+  const tourDone = known.tourDone === true;
+  const whatsNewSeen = typeof known.whatsNewSeen === 'string' ? known.whatsNewSeen.slice(0, 60) : '';
   // merge over defaults so older rows missing a key still get one
-  return { ...DEFAULT_USER_SETTINGS, ...(known as Partial<UserSettings>), tiers, notify, nav, coverViewer, listOrder, quietUntil };
+  return { ...DEFAULT_USER_SETTINGS, ...(known as Partial<UserSettings>), tiers, notify, nav, coverViewer, listOrder, quietUntil, tourDone, whatsNewSeen };
 }
 
 /** The raw `customized` tree of a stored settings JSON, or null for an account from before tracking (or corrupt JSON). */

@@ -6,12 +6,11 @@ import { renderApp } from '../test/renderApp';
 import { COMING_SOON, WHATS_NEW } from '../whatsNew';
 
 describe('What\'s new', () => {
-  it('More has What\'s new and Coming soon rows that open /whats-new', async () => {
+  it('More has one "What\'s new & coming soon" row that opens /whats-new', async () => {
     mockApi(makeMe());
     const { router } = renderApp('/more');
     const app = within(await screen.findByRole('region', { name: 'App' }));
-    expect(app.getByRole('link', { name: "What's new" })).toHaveAttribute('href', '/whats-new');
-    await userEvent.click(app.getByRole('link', { name: 'Coming soon' }));
+    await userEvent.click(app.getByRole('link', { name: "What's new & coming soon" }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/whats-new'));
   });
 
@@ -27,8 +26,8 @@ describe('What\'s new', () => {
     for (const item of COMING_SOON) expect(soon.getByText(item)).toBeInTheDocument();
   });
 
-  it('covers Phase 4 and Phase 5, and Messages and notifications are coming soon', () => {
-    expect(WHATS_NEW.map((r) => r.version)).toEqual(['Phase 5', 'Phase 4']);
+  it('covers the December update, Phase 5 and Phase 4, and Messages and notifications are coming soon', () => {
+    expect(WHATS_NEW.map((r) => r.version)).toEqual(['December update', 'Phase 5', 'Phase 4']);
     expect(COMING_SOON).toEqual(['Messages with friends', 'Notifications']);
   });
 });

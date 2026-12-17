@@ -1,31 +1,64 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { useAppSettings } from '../../data/appSettings';
+import { useSaveSettings } from '../../data/useMe';
 import { useSessionMe } from '../../shell/SessionGate';
+import { WHATS_NEW } from '../../whatsNew';
 import { InstallSteps } from './InstallSteps';
 import { isInstalled } from './install';
 import { markWalkthroughSeen, walkthroughSeen } from './storage';
 import { NotificationPrompt } from './NotificationPrompt';
-import { Walkthrough } from './Walkthrough';
+import { Tour } from './Tour';
+import { endTour, startTour, useTourStep } from './tourStore';
+import { WhatsNewCard } from './WhatsNewCard';
 
-type Step = 'walkthrough' | 'install' | null;
+/** Accounts newer than this get the tour on their first open; older ones get the "What's new" card instead. */
+export const NEW_ACCOUNT_MS = 14 * 86_400_000;
 
 /**
- * Shown once after a user's first successful sign-in (or sign-up and approval): the walkthrough,
- * then the install steps (unless already installed). Mount it once inside the signed-in app frame.
- * Skipping the install steps leaves the Home banner for later. After them (or at once for a returning user)
- * the one-time notifications popup may appear on phones.
+ * First run and updates (Dan, 2026-12-17). A new account: the interactive tour, then the install steps (unless installed).
+ * Everyone else: the "What's new" card once per release. Both are remembered on the account, so a second device doesn't
+ * show them again. Then the one-time notifications popup on phones. Mount once inside the signed-in app frame.
  */
 export function OnboardingHost() {
   const me = useSessionMe();
-  const { features } = useAppSettings();
-  const [step, setStep] = useState<Step>(() => (walkthroughSeen(me.id) ? null : 'walkthrough'));
-  // AD2: with the walkthrough switched off the first-run tour is skipped; with the install banner off, so are the install steps.
-  const walkthroughShowing = step === 'walkthrough' && features.walkthrough;
-  const installShowing = step === 'install' && features.installBanner;
-  if (walkthroughShowing) {
-    return <Walkthrough onDone={() => { markWalkthroughSeen(me.id); setStep(isInstalled() || !features.installBanner ? null : 'install'); }} />;
+  const app = useAppSettings();
+  const { features } = app;
+  const save = useSaveSettings();
+  const step = useTourStep();
+  const { pathname } = useLocation();
+  const latest = (app.whatsNew ?? WHATS_NEW)[0];
+  const created = me.createdAt ? Date.parse(me.createdAt) : NaN;
+  const newAccount = Number.isFinite(created) && Date.now() - created < NEW_ACCOUNT_MS;
+  const wantsTour = features.walkthrough && newAccount && !me.settings.tourDone && !walkthroughSeen(me.id);
+  const [install, setInstall] = useState(false);
+  const [newsClosed, setNewsClosed] = useState(false);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (wantsTour && !started.current) { started.current = true; startTour(); }
+  }, [wantsTour]);
+  // The admin's switch can arrive after the tour started (it counts as on while unknown): stop it then.
+  useEffect(() => {
+    if (started.current && !features.walkthrough && step !== null) endTour();
+  }, [features.walkthrough, step]);
+
+  const finishTour = () => {
+    markWalkthroughSeen(me.id);
+    // A new person has nothing to catch up on: the newest release counts as seen.
+    save.mutate({ tourDone: true, ...(latest ? { whatsNewSeen: latest.version } : {}) });
+    // The install steps follow only the first-run tour, not one started again from More or Help.
+    if (wantsTour && !isInstalled() && features.installBanner) setInstall(true);
+  };
+
+  const tour = <Tour onFinish={finishTour} />;
+  if (step !== null) return tour;
+  if (install) return <InstallSteps open onClose={() => setInstall(false)} />;
+  if (wantsTour) return tour;
+  // Not on the What's new page itself.
+  if (latest && !newsClosed && me.settings.whatsNewSeen !== latest.version && pathname !== '/whats-new') {
+    return <WhatsNewCard release={latest} onClose={() => { setNewsClosed(true); save.mutate({ whatsNewSeen: latest.version }); }} />;
   }
-  if (installShowing) return <InstallSteps open onClose={() => setStep(null)} />;
-  // The notifications popup comes last: only once the walkthrough and install steps are out of the way.
-  return <NotificationPrompt />;
+  // The notifications popup comes last: only once the tour, install steps and news are out of the way.
+  return <>{tour}<NotificationPrompt /></>;
 }

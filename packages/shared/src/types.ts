@@ -229,6 +229,10 @@ export interface UserSettings {
   listOrder: Category[];
   /** Quiet mode: until this ISO time nothing the person does posts to Activity (null = off). Personal, never an admin default. */
   quietUntil: string | null;
+  /** The first-run tour is finished or skipped (Dan, 2026-12-17). Personal, synced to the account. */
+  tourDone: boolean;
+  /** The latest "What's new" version whose card this person has seen ('' = none). Personal. */
+  whatsNewSeen: string;
 }
 
 export const NAV_SIDES = ['left', 'right'] as const;
@@ -256,6 +260,8 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   coverViewer: true,
   listOrder: [],
   quietUntil: null,
+  tourDone: false,
+  whatsNewSeen: '',
 };
 
 // Allowed values for "Ask to compare" (the Sheet's other compare options were dropped).

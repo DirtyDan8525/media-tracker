@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import { render } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
+import { endTour } from './tourStore';
 import { makeMe, mockApi } from '../../test/mockApi';
 import { makeQueryClient } from '../../test/queryClient';
 import { setCoarsePointer, setViewportWidth } from '../../test/viewport';
@@ -36,7 +38,7 @@ const setUA = (ua: string) => Object.defineProperty(navigator, 'userAgent', { co
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1';
 
 const wrap = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={makeQueryClient()}><ToastProvider>{children}</ToastProvider></QueryClientProvider>
+  <MemoryRouter><QueryClientProvider client={makeQueryClient()}><ToastProvider>{children}</ToastProvider></QueryClientProvider></MemoryRouter>
 );
 const dialog = () => screen.queryByRole('dialog', { name: 'Notifications are here' });
 const settle = () => new Promise((r) => setTimeout(r, 150));
@@ -48,6 +50,7 @@ beforeEach(() => {
   PROMPT_TIMING.retryMs = 20;
 });
 afterEach(() => {
+  endTour();
   setUA(UA);
   setCoarsePointer(false);
   Reflect.deleteProperty(navigator, 'serviceWorker');
@@ -130,14 +133,15 @@ describe('NotificationPrompt', () => {
     expect(await screen.findByRole('dialog', { name: 'Notifications are here' })).toBeInTheDocument();
   });
 
-  it('does not overlap the walkthrough or the install steps, and comes after them', async () => {
+  it('does not overlap the tour or the install steps, and comes after them', async () => {
     fakePush();
+    me = makeMe({ createdAt: new Date().toISOString() });
     mockApi(me, withKey);
     render(<OnboardingHost />, { wrapper: wrap });
-    expect(screen.getByRole('dialog', { name: 'Your lists' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Find something you love' })).toBeInTheDocument();
     await settle();
     expect(dialog()).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
     expect(screen.getByRole('dialog', { name: 'Install the app' })).toBeInTheDocument();
     await settle();
     expect(dialog()).not.toBeInTheDocument();

@@ -11,6 +11,20 @@ export interface Release {
 
 export const WHATS_NEW: Release[] = [
   {
+    version: 'December update',
+    date: '2026-12-17',
+    items: [
+      'Rate while you add: type a number on any search result and it goes straight on your list',
+      'Upcoming releases: sequels and new seasons of what you\'ve watched, in a calendar',
+      'Taste match with friends, Pick for us, and your Wrapped',
+      'Where to watch and More like this on every title',
+      'Undo after deleting a title or changing its status',
+      'Move a title to another list, and a Fix matches screen',
+      'Spoiler tags in comments and chats, and comment previews in Activity',
+      'Title pages take colour from their cover',
+    ],
+  },
+  {
     version: 'Phase 5',
     date: '2026-11-16',
     items: [

@@ -46,11 +46,12 @@ describe('Help & how-tos', () => {
     expect(screen.getByText(/Nothing matches/)).toBeInTheDocument();
   });
 
-  it('Show the walkthrough again re-opens it', async () => {
+  it('Take the tour again starts it', async () => {
     mockApi(makeMe());
     renderApp('/help');
-    await userEvent.click(await screen.findByRole('button', { name: 'Show the walkthrough again' }));
-    expect(screen.getByRole('dialog', { name: 'Your lists' })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Take the tour again' }));
+    expect(await screen.findByRole('dialog', { name: 'Find something you love' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
   });
 });
 

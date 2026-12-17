@@ -21,15 +21,15 @@ describe('More (SettingsMore.v2)', () => {
     expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby') && document.getElementById(r.getAttribute('aria-labelledby')!)?.textContent))
       .toEqual(['Ratings', 'Lists', 'Your data', 'App']);
     expect(within(screen.getByRole('region', { name: 'Ratings' })).getAllByRole('link').map((a) => a.textContent)).toEqual(['Stats, Top 5 & Sharpen']);
-    expect(within(screen.getByRole('region', { name: 'App' })).getAllByRole('link').map((a) => a.textContent)).toEqual(['Help & how-tos', 'Install instructions', "What's new", 'Coming soon', 'About Media Tracker']);
+    expect(within(screen.getByRole('region', { name: 'App' })).getAllByRole('link').map((a) => a.textContent)).toEqual(['Help & how-tos', 'Install instructions', "What's new & coming soon", 'About Media Tracker']);
   });
 
-  it('How to use the app re-opens the walkthrough', async () => {
+  it('Take the tour starts the tour again', async () => {
     mockApi(makeMe());
     renderApp('/more');
-    await userEvent.click(await screen.findByRole('button', { name: 'How to use the app' }));
-    expect(screen.getByRole('dialog', { name: 'Your lists' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Take the tour' }));
+    expect(await screen.findByRole('dialog', { name: 'Find something you love' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

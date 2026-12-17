@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { PageHeader } from '../shell/PageHeader';
 import { useSessionMe } from '../shell/SessionGate';
 import { Button } from '../design/components/Button';
-import { Walkthrough } from './onboarding/Walkthrough';
+import { startTour } from './onboarding/tourStore';
 import '../design/onboarding.css';
 import '../design/settings.css';
 
@@ -57,7 +57,6 @@ const SECTIONS: Section[] = [
 export function HelpScreen() {
   const me = useSessionMe();
   const [q, setQ] = useState('');
-  const [tour, setTour] = useState(false);
   const needle = q.trim().toLowerCase();
   const shown = SECTIONS.filter((s) => (!s.adminOnly || me.isAdmin)
     && (!needle || `${s.title} ${s.lines.join(' ')}`.toLowerCase().includes(needle)));
@@ -75,9 +74,8 @@ export function HelpScreen() {
           ))}
           {shown.length === 0 && <p className="help__empty muted">Nothing matches "{q.trim()}".</p>}
         </div>
-        <Button onClick={() => setTour(true)}>Show the walkthrough again</Button>
+        <Button onClick={startTour}>Take the tour again</Button>
       </div>
-      {tour && <Walkthrough onDone={() => setTour(false)} />}
     </div>
   );
 }

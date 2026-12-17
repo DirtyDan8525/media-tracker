@@ -1,3 +1,4 @@
+import { useCoverAccent } from '../design/useCoverAccent';
 import { saveStatusWithUndo } from '../data/entryMutations';
 import { deleteWithUndo } from '../data/undoDelete';
 import { useNextEpisodes, watchingAniList } from '../data/airing';
@@ -134,8 +135,10 @@ function DetailBody({ entry }: { entry: Entry }) {
 
   const genres = entry.genres.split(',').map((g) => g.trim()).filter(Boolean);
 
+  // The cover's own colour for the glow and section ticks (Dan, 2026-12-17).
+  const accent = useCoverAccent(entry.coverUrl);
   return (
-    <div className="screen has-backdrop">
+    <div className="screen has-backdrop" data-accent={accent ? '' : undefined} style={accent ? { ['--cover-accent' as string]: accent } : undefined}>
       <CoverBackdrop src={entry.coverUrl} className="backdrop--top" />
       <div className="detail-top"><BackButton to={`/list/${entry.category}`} useHistory pc />{!cfg.custom && <ShareButton rec={recFromEntry(entry)} />}</div>
       <div className="screen__body detail">

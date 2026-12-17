@@ -1,3 +1,4 @@
+import { useCoverAccent } from '../../design/useCoverAccent';
 import { formatRating, sourceUrl, type FriendEntry } from '@media-tracker/shared';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -79,8 +80,10 @@ function Body({ username, entry, seasons }: {
     }
   }
 
+  // The cover's own colour for the glow and section ticks (Dan, 2026-12-17).
+  const accent = useCoverAccent(entry.coverUrl);
   return (
-    <div className="screen has-backdrop">
+    <div className="screen has-backdrop" data-accent={accent ? '' : undefined} style={accent ? { ['--cover-accent' as string]: accent } : undefined}>
       <CoverBackdrop src={entry.coverUrl} className="backdrop--top" />
       <div className="detail-top"><BackButton to={`/u/${username}?tab=lists&c=${entry.category}`} useHistory pc />{!cfg.custom && <ShareButton rec={recFromEntry({ ...entry, rating: null })} />}</div>
       <div className="screen__body detail">

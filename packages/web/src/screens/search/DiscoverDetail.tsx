@@ -1,3 +1,4 @@
+import { useCoverAccent } from '../../design/useCoverAccent';
 import { runLookup } from '../../lookup/run';
 import { buildLookupQuery } from '../../lookup/query';
 import { useEnabledLists } from '../../shell/useLists';
@@ -147,8 +148,10 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
     }
   }
 
+  // The cover's own colour for the glow and section ticks (Dan, 2026-12-17).
+  const accent = useCoverAccent(info.cover);
   return (
-    <div className="screen has-backdrop">
+    <div className="screen has-backdrop" data-accent={accent ? '' : undefined} style={accent ? { ['--cover-accent' as string]: accent } : undefined}>
       <CoverBackdrop src={info.cover} className="backdrop--top" />
       <div className="detail-top">
         <BackButton to="/search" useHistory pc />

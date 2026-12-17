@@ -60,7 +60,8 @@ export function StatsScreen() {
         <PageHeader title="Stats" backTo="/profile" backUsesHistory><StatsTabs /></PageHeader>
         <div className="screen__body">
           <EmptyState icon="info" title="Nothing to count yet"
-            body={lists.length === 0 ? 'Turn a list on in Settings, then add some titles.' : 'Add some titles to a list and rate them to see your stats here.'} />
+            body={lists.length === 0 ? 'Turn a list on in Settings, then add some titles.' : 'Add some titles to a list and rate them to see your stats here.'}
+            actionLabel={lists.length === 0 ? 'Open Settings' : 'Find something to add'} actionHref={lists.length === 0 ? '/settings' : '/search'} />
         </div>
       </div>
     );

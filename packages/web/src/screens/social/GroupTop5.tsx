@@ -60,7 +60,7 @@ export function GroupTop5({ toggle }: { toggle: ReactNode }) {
     <div className="screen">
       {header}
       <div className="screen__body top5">
-        {lists.length === 0 && <EmptyState icon="info" title="No lists are turned on" body="Turn a list on in Settings to see its Top 5." />}
+        {lists.length === 0 && <EmptyState icon="info" title="No lists are turned on" body="Turn a list on in Settings to see its Top 5." actionLabel="Open Settings" actionHref="/settings" />}
         {lists.map((c) => {
           const rows = groupTop5([
             { userId: me.id, entries: mine.data[c] ?? [] },

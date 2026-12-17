@@ -104,7 +104,7 @@ function MineTop5({ toggle }: { toggle: ReactNode }) {
           </div>
         )}
         {lists.length === 0 && (
-          <EmptyState icon="info" title="No lists are turned on" body="Turn a list on in Settings to see its Top 5." />
+          <EmptyState icon="info" title="No lists are turned on" body="Turn a list on in Settings to see its Top 5." actionLabel="Open Settings" actionHref="/settings" />
         )}
         {lists.map((c) => <TopBlock key={c} category={c} rows={data[c]} onShare={shareList} />)}
       </div>

@@ -299,7 +299,7 @@ describe('app shell', () => {
       // every row, in document order
       const rows = Array.from(nav.querySelectorAll('a, button')).map((el) => (el.getAttribute('aria-label') ?? el.textContent ?? '').replace(/(?<=[^\s\d])\d+$/, '').trim());
       expect(rows).toEqual([
-        'About Media Tracker', 'Home', 'Search', 'Activity', 'Friends', 'Top 5', 'Stats', 'Calendar', 'Sharpen my ratings',
+        'About Media Tracker', 'Home', 'Search', 'Activity', 'Friends', 'Stats',
         'Anime', 'Movies', 'TV Shows', 'Albums', 'Games', 'Books', 'Manga', 'YouTube',
         'Reorder lists', 'Settings', 'More', 'Collapse side bar', 'Profile, @dan',
       ]);
@@ -350,15 +350,27 @@ describe('app shell', () => {
       expect(document.querySelector('.frame--wide')).toHaveClass('frame--nav-right');
     });
 
-    it('Top 5, Stats, Sharpen my ratings and Settings are side-nav links; there is no navigation called "Lists"', async () => {
+    it('Stats (with Top 5 and Sharpen as its tabs, Dan 2026-12-17) and Settings are side-nav links; there is no navigation called "Lists"', async () => {
       setViewportWidth(1280);
       mockApi(makeMe());
       renderApp('/list/anime');
       const nav = await sideNav();
       expect(screen.queryByRole('navigation', { name: 'Lists' })).not.toBeInTheDocument();
-      for (const [n, href] of [['Top 5', '/top5'], ['Stats', '/stats'], ['Sharpen my ratings', '/sharpen'], ['Settings', '/settings'], ['More', '/more']] as const) {
+      for (const [n, href] of [['Stats', '/stats'], ['Settings', '/settings'], ['More', '/more']] as const) {
         expect(within(nav).getByRole('link', { name: n })).toHaveAttribute('href', href);
       }
+      for (const n of ['Top 5', 'Sharpen my ratings', 'Calendar']) expect(within(nav).queryByRole('link', { name: n })).not.toBeInTheDocument();
+    });
+
+    it('Stats stays lit on Top 5 and Sharpen, which show the Overview / Top 5 / Sharpen tabs', async () => {
+      setViewportWidth(1280);
+      mockApi(makeMe());
+      renderApp('/top5');
+      const nav = await sideNav();
+      await screen.findByRole('heading', { level: 1, name: 'Top 5' });
+      expect(within(nav).getByRole('link', { name: 'Stats' })).toHaveAttribute('aria-current', 'page');
+      const tabs = screen.getByRole('navigation', { name: 'Stats' });
+      expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual(['Overview', 'Top 5', 'Sharpen']);
     });
 
     it('switched-off features leave the side nav: Friends, Messages, Activity and Sharpen my ratings', async () => {
@@ -366,7 +378,7 @@ describe('app shell', () => {
       fakeBackend({ extra: { 'GET /api/app': { body: publicSettings({ features: { friends: false, messages: false, feed: false, closeCalls: false } }) } } as never });
       renderApp('/list/anime');
       const nav = await sideNav();
-      await within(nav).findByRole('link', { name: 'Top 5' });
+      await within(nav).findByRole('link', { name: 'Stats' });
       for (const n of ['Friends', 'Messages', 'Activity', 'Sharpen my ratings']) expect(within(nav).queryByRole('link', { name: new RegExp(`^${n}`) })).not.toBeInTheDocument();
     });
 
@@ -423,7 +435,7 @@ describe('app shell', () => {
       renderApp('/list/anime');
       const nav = await sideNav();
       expect(linkNames(nav)).not.toContain('Anime Seasons');
-      expect(linkNames(nav)).toHaveLength(1 + 8 + 9 + 3); // brand, Home..Sharpen (8, with Calendar), 9 lists, Settings, More / About, Profile
+      expect(linkNames(nav)).toHaveLength(1 + 5 + 9 + 3); // brand, Home, Search, Activity, Friends, Stats, 9 lists, Settings, More / About, Profile
     });
   });
 
@@ -446,18 +458,18 @@ describe('app shell', () => {
     renderApp('/more');
     expect(await screen.findByRole('heading', { level: 1, name: 'More' })).toBeInTheDocument();
     const main = screen.getByRole('main').querySelector<HTMLElement>('.screen__body')!;
-    expect(linkNames(main)).toEqual(['Sharpen my ratings', 'Top 5', 'Stats', 'Release calendar', 'New list', 'Settings', 'Import from Google Sheets', 'Import from AniList', 'Help & how-tos', 'Install instructions', "What's new", 'Coming soon', 'About Media Tracker']);
+    expect(linkNames(main)).toEqual(['Stats, Top 5 & Sharpen', 'New list', 'Settings', 'Import from Google Sheets', 'Import from AniList', 'Help & how-tos', 'Install instructions', "What's new", 'Coming soon', 'About Media Tracker']);
     expect(within(main).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Ratings', 'Lists', 'Your data', 'App']);
     const tabs = screen.getByRole('navigation', { name: 'Main' });
     expect(within(tabs).getByRole('link', { name: 'More' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('More links to Sharpen my ratings', async () => {
+  it('More links to Stats, which holds Sharpen my ratings', async () => {
     mockApi(makeMe());
     renderApp('/more');
     await screen.findByRole('heading', { level: 1, name: 'More' });
     const body = screen.getByRole('main').querySelector<HTMLElement>('.screen__body')!;
-    expect(within(body).getByRole('link', { name: 'Sharpen my ratings' })).toHaveAttribute('href', '/sharpen');
+    expect(within(body).getByRole('link', { name: 'Stats, Top 5 & Sharpen' })).toHaveAttribute('href', '/stats');
   });
 
   it('an unknown list redirects home', async () => {

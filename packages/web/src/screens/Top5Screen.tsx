@@ -1,3 +1,4 @@
+import { StatsTabs } from '../shell/StatsTabs';
 import { type Category, type Entry } from '@media-tracker/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -54,7 +55,7 @@ function MineTop5({ toggle }: { toggle: ReactNode }) {
   if (isError && loaded === 0) {
     return (
       <div className="screen">
-        <PageHeader title="Top 5" backTo="/profile" backUsesHistory profile>{toggle}</PageHeader>
+        <PageHeader title="Top 5" backTo="/profile" backUsesHistory profile><StatsTabs />{toggle}</PageHeader>
         <div className="screen__body">
           <EmptyState icon="info" title="Couldn't load your lists" body="Check your connection and try again."
             actionLabel="Retry" onAction={() => void qc.refetchQueries({ queryKey: ['entries'] })} />
@@ -65,7 +66,7 @@ function MineTop5({ toggle }: { toggle: ReactNode }) {
   if (isPending && !isError && lists.some((c) => !data[c])) {
     return (
       <div className="screen" aria-busy="true" aria-label="Loading">
-        <PageHeader title="Top 5" backTo="/profile" backUsesHistory profile>{toggle}</PageHeader>
+        <PageHeader title="Top 5" backTo="/profile" backUsesHistory profile><StatsTabs />{toggle}</PageHeader>
         <div className="screen__body stack-10"><Skeleton height={144} /><Skeleton height={56} /><Skeleton height={56} /></div>
       </div>
     );
@@ -86,6 +87,7 @@ function MineTop5({ toggle }: { toggle: ReactNode }) {
   return (
     <div className="screen">
       <PageHeader title="Top 5" backTo="/profile" backUsesHistory profile sub="Your highest rated in each list.">
+        <StatsTabs />
         {toggle}
         {ones.length > 0 && (
           <div className="top5__share-ones">

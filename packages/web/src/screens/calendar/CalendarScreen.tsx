@@ -110,7 +110,8 @@ function dayTitle(day: string, now = new Date()): string {
   return date.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', ...(y !== now.getFullYear() ? { year: 'numeric' } : {}) });
 }
 
-export function CalendarScreen() {
+/** Everything the calendar shows, soonest first (also Search's "Coming up for you" row). */
+export function useCalendar() {
   const enabled = useEnabledLists();
   const lists = useMemo<Category[]>(() => enabled.filter((c) => c !== 'youtube'), [enabled]);
   const { data, isPending } = useAllEntries(lists);
@@ -121,6 +122,22 @@ export function CalendarScreen() {
     const ownEntries = new Set(mine.map((i) => i.entryId!).filter(Boolean));
     return [...mine, ...comingNextItems(coming, ownEntries)].sort((a, b) => a.sort - b.sort);
   }, [data, lists, next, coming]);
+  return { items, coming, isPending };
+}
+
+/** "Today", "Sat, Jan 9", "Apr 2027", "2027", "TBA": a short date for a card. */
+export function shortDay(day: string, now = new Date()): string {
+  if (day === 'tba') return 'TBA';
+  const [y, m, d] = day.split('-').map(Number) as [number, number?, number?];
+  if (!m) return String(y);
+  if (!d) return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+  const t = dayTitle(day, now);
+  if (t === 'Today' || t === 'Tomorrow') return t;
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', ...(y !== now.getFullYear() ? { year: 'numeric' } : {}) });
+}
+
+export function CalendarScreen() {
+  const { items, coming, isPending } = useCalendar();
   const days = useMemo(() => {
     const m = new Map<string, CalItem[]>();
     for (const i of items) m.set(i.day, [...(m.get(i.day) ?? []), i]);

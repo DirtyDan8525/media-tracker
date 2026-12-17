@@ -1,3 +1,4 @@
+import { StatsTabs } from '../../shell/StatsTabs';
 import { seasonSetOf, type Category, type CustomList, type ListsSetting, type RatingSet, type SetItem } from '@media-tracker/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -54,7 +55,7 @@ function SharpenHome({ sets }: { sets: RatingSet[] }) {
   const { data, isPending, isError, refetch } = useCloseCounts();
   return (
     <div className="screen">
-      <PageHeader title="Sharpen my ratings" backTo="/more" backUsesHistory />
+      <PageHeader title="Sharpen my ratings" backTo="/stats" backUsesHistory><StatsTabs /></PageHeader>
       <div className="screen__body stack-18">
         <p className="muted">Pick a list. Only close ratings come up.</p>
         {isPending && <Skeleton height={140} />}

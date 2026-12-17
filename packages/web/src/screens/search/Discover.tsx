@@ -10,6 +10,7 @@ import { listCfg, listLabel } from '../../lists/registry';
 import { backState } from '../../shell/BackButton';
 import { useEnabledLists } from '../../shell/useLists';
 import '../../design/discover.css';
+import { shortDay, useCalendar } from '../calendar/CalendarScreen';
 
 function resultLink(category: BuiltinCategory, info: LookupInfo) {
   return {
@@ -85,10 +86,43 @@ function filterOf(category: BuiltinCategory): DiscoverFilter {
 }
 
 /** Before you type: what's trending, as cover rows you can swipe. */
+/** Search before you type (Dan, 2026-12-17): what's coming next from your lists (the calendar's first few), then trending. */
+function ComingUp() {
+  const { items, coming } = useCalendar();
+  const shown = items.filter((i) => i.day !== 'tba').slice(0, 12);
+  if (shown.length === 0 && !coming.loading) return null;
+  return (
+    <section aria-labelledby="coming-up" className="search-group trending coming-up">
+      <div className="discover__group-head">
+        <h2 id="coming-up" className="search-group__title">Coming up for you</h2>
+        <Link className="link-btn discover__more" to="/calendar" state={backState('Search')}>See all</Link>
+      </div>
+      {shown.length === 0 ? (
+        <div aria-busy="true" className="trending__row trending__row--loading" />
+      ) : (
+        <ul className="trending__row plain-list">
+          {shown.map((i) => (
+            <li key={i.key} className="trending__item">
+              <Link className="trending__link" to={i.entryId ? `/entry/${i.entryId}` : discoverPath(i.preview!.category, i.preview!.info)}
+                state={i.entryId ? backState('Search') : { ...backState('Search'), discover: i.preview }}
+                onClick={() => { if (i.preview) rememberPick(i.preview.category, i.preview.info); }}>
+                <CoverImage src={i.cover} alt="" width={140} square={listCfg(i.category).square} fluid />
+                <span className="coming-up__date">{shortDay(i.day)}</span>
+                <span className="trending__title">{i.title}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function TrendingRows() {
   const rows = useTrending(useEnabledLists());
   return (
     <>
+      <ComingUp />
       {rows.map((row) => {
         if (!row.loading && row.results.length === 0) return null;
         const id = `trending-${row.category}`;

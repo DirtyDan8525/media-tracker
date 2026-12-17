@@ -14,24 +14,30 @@ import { Icon, type IconName } from './Icon';
 import { listLabel, listName, useListRegistry } from '../../lists/registry';
 
 /** One nav row: icon, label and (when there is something new) a count pill. Collapsed (the icon rail): the label is the link's name and tooltip, the pill stays on the icon. */
-function Row({ to, icon, children, count = 0, countLabel, collapsed = false, onClick }: { to: string; icon: IconName; children: string; count?: number; countLabel?: string; collapsed?: boolean; onClick?: (e: MouseEvent<HTMLElement>) => void }) {
+function Row({ to, icon, children, count = 0, countLabel, collapsed = false, onClick, also = [] }: { to: string; icon: IconName; children: string; count?: number; countLabel?: string; collapsed?: boolean; onClick?: (e: MouseEvent<HTMLElement>) => void; also?: string[] }) {
   const name = count > 0 && countLabel ? `${children}, ${countText(count)} ${countLabel}` : children;
+  // `also`: other pages this row stands for (Stats covers Top 5 and Sharpen, Dan 2026-12-17).
+  const { pathname } = useLocation();
+  const alsoActive = also.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const cls = (base: string) => ({ isActive }: { isActive: boolean }) => `${base}${isActive || alsoActive ? ' active' : ''}`;
+  // NavLink sets aria-current only for its own path: on the `also` pages a plain Link says it.
+  const L = (alsoActive ? Link : NavLink) as typeof NavLink;
   if (collapsed) {
     return (
-      <NavLink to={to} className="side-nav__link side-nav__link--rail" aria-label={name} title={children} onClick={onClick}>
+      <L to={to} className={alsoActive ? 'side-nav__link side-nav__link--rail active' : cls('side-nav__link side-nav__link--rail')} aria-current={alsoActive ? 'page' : undefined} aria-label={name} title={children} onClick={onClick}>
         <span className="side-nav__rail-icon">
           <Icon name={icon} size={20} />
           {count > 0 && <span className="count-pill side-nav__rail-count" aria-hidden="true">{countText(count)}</span>}
         </span>
-      </NavLink>
+      </L>
     );
   }
   return (
-    <NavLink to={to} className="side-nav__link side-nav__link--split" onClick={onClick}
+    <L to={to} className={alsoActive ? 'side-nav__link side-nav__link--split active' : cls('side-nav__link side-nav__link--split')} aria-current={alsoActive ? 'page' : undefined} onClick={onClick}
       aria-label={count > 0 && countLabel ? name : undefined}>
       <span className="side-nav__link-start"><span className="side-nav__icon"><Icon name={icon} size={18} /></span>{children}</span>
       {count > 0 && <span className="count-pill">{countText(count)}</span>}
-    </NavLink>
+    </L>
   );
 }
 
@@ -116,10 +122,8 @@ export function SideNav({ lists, counts, activityCount = 0, messagesCount = 0, f
       {showFriends
         ? <Row to="/friends" icon="user" count={friendsBadge} countLabel="new" {...rowProps}>Friends</Row>
         : showMessages && <Row to="/messages" icon="messages" count={messagesCount} countLabel="unread" {...rowProps}>Messages</Row>}
-      <Row to="/top5" icon="top5" {...rowProps}>Top 5</Row>
-      <Row to="/stats" icon="stats" {...rowProps}>Stats</Row>
-      <Row to="/calendar" icon="calendar" {...rowProps}>Calendar</Row>
-      {showSharpen && <Row to="/sharpen" icon="compare" {...rowProps}>Sharpen my ratings</Row>}
+      {/* Stats holds Top 5 and Sharpen as tabs; the calendar is on Home (Dan, 2026-12-17: fewer main rows). */}
+      <Row to="/stats" icon="stats" also={['/top5', '/sharpen', '/wrapped']} {...rowProps}>Stats</Row>
       </div>
       {lists.length > 0 && (
         <>

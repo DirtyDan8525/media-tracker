@@ -1,0 +1,9 @@
+/* Stats / Top 5 / Sharpen tabs (Dan, 2026-12-17): pill segmented row under the title. */
+.stats-tabs { display: flex; gap: var(--space-2); padding: 4px; margin: var(--space-3) 0 0; border-radius: 22px; background: var(--card); width: fit-content; max-width: 100%; overflow-x: auto; }
+.stats-tabs__tab {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--space-6); border-radius: 18px;
+  color: var(--muted-text); text-decoration: none; font-weight: 600; font-size: var(--fs-sm); white-space: nowrap;
+}
+.stats-tabs__tab:hover { color: var(--bright-text); }
+.stats-tabs__tab.is-active { background: var(--highlight); color: var(--bg); }
+.stats-tabs__tab:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }

@@ -27,22 +27,9 @@ export function MoreScreen() {
         <section aria-labelledby="more-ratings" className="group">
           <h2 id="more-ratings" className="group__title">Ratings</h2>
           <div className="group__card">
-            {features.closeCalls && (
-              <Link to="/sharpen" className="group__row">
-                <span className="group__row-start"><span className="tile-icon"><Icon name="compare" size={18} /></span>Sharpen my ratings</span>
-                <span className="group__chev"><Icon name="chevron" size={18} /></span>
-              </Link>
-            )}
-            <Link to="/top5" className="group__row">
-              <span className="group__row-start"><span className="tile-icon"><Icon name="top5" size={18} /></span>Top 5</span>
-              <span className="group__chev"><Icon name="chevron" size={18} /></span>
-            </Link>
+            {/* One row for Stats, Top 5 and Sharpen (tabs inside); the calendar is on Home (Dan, 2026-12-17). */}
             <Link to="/stats" className="group__row">
-              <span className="group__row-start"><span className="tile-icon"><Icon name="stats" size={18} /></span>Stats</span>
-              <span className="group__chev"><Icon name="chevron" size={18} /></span>
-            </Link>
-            <Link to="/calendar" className="group__row">
-              <span className="group__row-start"><span className="tile-icon"><Icon name="calendar" size={18} /></span>Release calendar</span>
+              <span className="group__row-start"><span className="tile-icon"><Icon name="stats" size={18} /></span>{features.closeCalls ? 'Stats, Top 5 & Sharpen' : 'Stats & Top 5'}</span>
               <span className="group__chev"><Icon name="chevron" size={18} /></span>
             </Link>
           </div>

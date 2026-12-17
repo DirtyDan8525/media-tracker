@@ -1,0 +1,16 @@
+/* Spoiler tags (Dan, 2026-12-17). Hidden: a solid bar the text's colour can't show through; tap to reveal. */
+.spoiler {
+  border-radius: 4px; padding: 0 2px; cursor: pointer; color: transparent;
+  background: color-mix(in srgb, var(--muted-text) 55%, var(--card)); user-select: none;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.spoiler:hover { background: color-mix(in srgb, var(--muted-text) 70%, var(--card)); }
+.spoiler:focus-visible { outline: 2px solid var(--highlight); outline-offset: 1px; }
+.spoiler--shown { color: inherit; background: color-mix(in srgb, var(--muted-text) 18%, transparent); cursor: text; user-select: text; }
+/* Composer button: quiet text button beside the photo button. */
+.spoiler-btn {
+  min-height: 36px; padding: 0 var(--space-4); border: 1px solid var(--grid-line); border-radius: 18px; background: transparent;
+  color: var(--muted-text); font: inherit; font-size: var(--fs-meta); font-weight: 600; cursor: pointer;
+}
+.spoiler-btn:hover { color: var(--bright-text); border-color: var(--muted-text); }
+.spoiler-btn:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }

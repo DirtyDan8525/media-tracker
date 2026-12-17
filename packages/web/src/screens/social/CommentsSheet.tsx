@@ -1,3 +1,4 @@
+import { SpoilerText, wrapSpoiler } from '../../design/components/SpoilerText';
 import { COMMENT_MAX, nameOf, type Comment } from '@media-tracker/shared';
 import { useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../design/components/Button';
@@ -23,6 +24,7 @@ export function CommentsSheet({ target, open, onClose }: { target: SocialTarget;
   const { staged, stage, clear } = usePhotoStaging();
   const photos = useMediaOptions().photos;
   const fileInput = useRef<HTMLInputElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
   const canPost = (body.length > 0 || staged !== null) && left >= 0 && !post.isPending;
 
   function submit(e: FormEvent) {
@@ -37,7 +39,7 @@ export function CommentsSheet({ target, open, onClose }: { target: SocialTarget;
   const footer = (
     <form className="comment-form" onSubmit={submit}>
       <label className="sr-only" htmlFor="comment-text">Add a comment</label>
-      <textarea id="comment-text" className="comment-form__input" rows={2} value={text} placeholder="Add a comment"
+      <textarea ref={area} id="comment-text" className="comment-form__input" rows={2} value={text} placeholder="Add a comment"
         aria-describedby="comment-left" onChange={(e) => setText(e.target.value)} />
       {staged && <StagedPhotoPreview staged={staged} onRemove={clear} />}
       <div className="comment-form__row">
@@ -48,6 +50,13 @@ export function CommentsSheet({ target, open, onClose }: { target: SocialTarget;
               onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void stage(f); }} />
           </>
         )}
+        <button type="button" className="spoiler-btn" title="Hide part of your comment until someone taps it"
+          onClick={() => {
+            const el = area.current;
+            const r = wrapSpoiler(text, el?.selectionStart ?? text.length, el?.selectionEnd ?? text.length);
+            setText(r.text);
+            requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(r.selStart, r.selEnd); });
+          }}>Spoiler</button>
         <span id="comment-left" role="status" className={`comment-form__left${left < 0 ? ' is-over' : ''}`}>
           {left >= 0 ? `${left} left` : `${-left} over`}
         </span>
@@ -98,7 +107,7 @@ function CommentRow({ comment, target }: { comment: Comment; target: SocialTarge
         <strong>{who}</strong>
         <time dateTime={comment.createdAt}>{timeAgo(comment.createdAt, now)}</time>
       </div>
-      {comment.body !== '' && <p className="comment__body">{comment.body}</p>}
+      {comment.body !== '' && <p className="comment__body"><SpoilerText text={comment.body} /></p>}
       {comment.expired ? (
         <p className="comment__expired">Picture expired</p>
       ) : comment.image && (

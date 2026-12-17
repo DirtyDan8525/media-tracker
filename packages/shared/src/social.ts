@@ -91,7 +91,11 @@ export interface PostSocial {
   reactions: Record<string, number>;
   mine: Reaction[];
   comments: number;
+  /** The latest comments (up to 2, oldest of them first), for a preview under the post (Dan, 2026-12-17). Their authors are in `users`. */
+  preview?: CommentPreview[];
 }
+
+export interface CommentPreview { id: string; userId: string; body: string }
 
 /** "Ren" when a display name is set, else "@ren". */
 export const nameOf = (u: Pick<PublicUser, 'username' | 'displayName'>): string => u.displayName || `@${u.username}`;

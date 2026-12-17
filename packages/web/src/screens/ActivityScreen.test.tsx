@@ -276,6 +276,21 @@ describe('ActivityScreen: friends, reactions, comments', () => {
     expect(line.nextElementSibling).toBe(bleach);
   });
 
+  it('the latest comments show under a post, spoilers hidden; tapping opens the thread (Dan, 2026-12-17)', async () => {
+    fakeBackend({ extra: { 'GET /api/activity': { body: renPage({ 'p-fr': { reactions: {}, mine: [], comments: 4, preview: [
+      { id: 'k1', userId: 'u-ren', body: 'so good' }, { id: 'k2', userId: 'u-me', body: 'the end ||he lives||' },
+    ] } }) } } });
+    renderApp('/activity');
+    const row = (await screen.findByRole('link', { name: 'Frieren' })).closest('li')!;
+    const preview = within(row).getByRole('button', { name: 'Comments on Frieren: 4. Open them' });
+    expect(preview).toHaveTextContent('View all 4 comments');
+    expect(preview).toHaveTextContent('Ren so good');
+    expect(preview).toHaveTextContent('the end [spoiler]');
+    expect(preview).not.toHaveTextContent('he lives');
+    await userEvent.click(preview);
+    expect(await screen.findByRole('dialog', { name: 'Comments' })).toBeInTheDocument();
+  });
+
   it('no "Seen before" line when nothing is newer than the last visit', async () => {
     fakeBackend({ extra: {
       'GET /api/activity': { body: renPage() },

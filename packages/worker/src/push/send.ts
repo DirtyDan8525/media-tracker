@@ -21,8 +21,11 @@ export interface PushPayload {
 export const MESSAGE_PREVIEW_MAX = 120;
 export const pushConfigured = (env: Env) => Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT);
 
-/** At most `max` characters (by code point), with an ellipsis when cut. */
-export const clip = (text: string, max = MESSAGE_PREVIEW_MAX) => {
+/** Spoiler tags (||…||, Dan 2026-12-17) never show on a lock screen. */
+const SPOILER = /\|\|[\s\S]+?\|\|/g;
+/** At most `max` characters (by code point), with an ellipsis when cut; spoilers as "[spoiler]". */
+export const clip = (raw: string, max = MESSAGE_PREVIEW_MAX) => {
+  const text = raw.replace(SPOILER, '[spoiler]');
   const chars = Array.from(text);
   return chars.length <= max ? text : `${chars.slice(0, max).join('')}…`;
 };

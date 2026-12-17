@@ -1,3 +1,4 @@
+import { hideSpoilers } from '../../design/components/SpoilerText';
 import type { ConversationSummary, FriendEntry, LastMessage, Message, RecSnapshot, ReplyInfo } from '@media-tracker/shared';
 import { nameOf } from '@media-tracker/shared';
 
@@ -35,7 +36,7 @@ export function previewOf(c: ConversationSummary, meId: string): string {
   const last: LastMessage | null = c.last;
   if (!last) return 'No messages yet';
   const recWhat = last.recTitle ? `Recommended ${last.recTitle}` : 'Recommended a title';
-  const body = last.deleted ? 'Message deleted' : last.kind === 'image' ? '📷 Photo' : last.kind === 'voice' ? '🎤 Voice memo' : last.kind === 'rec' ? (last.text ? `${recWhat}: ${last.text}` : recWhat) : last.text;
+  const body = last.deleted ? 'Message deleted' : last.kind === 'image' ? '📷 Photo' : last.kind === 'voice' ? '🎤 Voice memo' : last.kind === 'rec' ? (last.text ? `${recWhat}: ${hideSpoilers(last.text)}` : recWhat) : hideSpoilers(last.text);
   if (last.senderId === meId) return `You: ${body}`;
   const sender = c.members.find((m) => m.id === last.senderId);
   return c.kind === 'group' && sender ? `${sender.displayName || sender.username}: ${body}` : body;
@@ -43,7 +44,7 @@ export function previewOf(c: ConversationSummary, meId: string): string {
 
 /** One line about a message for the composer's "Replying to" bar: its text, "Recommended <title>", or "📷 Photo". */
 export function snippetOfMessage(m: Pick<Message, 'kind' | 'text' | 'rec'>): string {
-  const one = (m.kind === 'rec' ? `Recommended ${m.rec?.title ?? 'a title'}` : m.kind === 'image' ? '📷 Photo' : m.kind === 'voice' ? '🎤 Voice memo' : m.text).replace(/\s+/g, ' ').trim();
+  const one = (m.kind === 'rec' ? `Recommended ${m.rec?.title ?? 'a title'}` : m.kind === 'image' ? '📷 Photo' : m.kind === 'voice' ? '🎤 Voice memo' : hideSpoilers(m.text)).replace(/\s+/g, ' ').trim();
   const chars = Array.from(one);
   return chars.length > 80 ? `${chars.slice(0, 79).join('')}…` : one;
 }
@@ -54,7 +55,7 @@ export function quoteText(r: ReplyInfo): string {
   if (r.kind === 'rec') return shortQuote(`Recommended ${r.snippet || 'a title'}`);
   if (r.kind === 'image') return '📷 Photo';
   if (r.kind === 'voice') return '🎤 Voice memo';
-  return shortQuote(r.snippet);
+  return shortQuote(hideSpoilers(r.snippet));
 }
 
 /** A reply's quote never shows the whole original: one line, about 40 characters or 8 words, cut at a word with "…". */

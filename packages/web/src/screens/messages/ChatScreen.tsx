@@ -1,3 +1,4 @@
+import { SpoilerText } from '../../design/components/SpoilerText';
 import { nameOf, type Conversation, type Message, type PublicUser } from '@media-tracker/shared';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -393,7 +394,7 @@ function Bubble({ m, mine, first, showWho, lastOfRun, sender, name, meId, isGrou
       <RecCard rec={m.rec} senderName={name} senderUsername={sender?.username} note={m.text} own={mine} />
     </>
   ) : (
-    <span className="bubble__text">{m.text}</span>
+    <span className="bubble__text"><SpoilerText text={m.text} /></span>
   );
   const reactions = m.deleted ? [] : summarize(m, meId);
   const cls = `bubble-row${mine ? ' bubble-row--mine' : ''}${first ? ' bubble-row--first' : ''}${flash ? ' is-flash' : ''}`;

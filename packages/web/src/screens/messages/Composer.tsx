@@ -1,3 +1,4 @@
+import { wrapSpoiler } from '../../design/components/SpoilerText';
 import { MESSAGE_MAX, type RecSnapshot } from '@media-tracker/shared';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ApiError } from '../../api/client';
@@ -123,10 +124,17 @@ export function Composer({ conversationId, onSent, reply = null, onCancelReply }
   }
 
   /** The + menu's items, in order (add new ones here). */
-  const items: { key: string; label: string; icon: 'share' | 'image' | 'mic'; run: () => void }[] = [
+  const items: { key: string; label: string; icon: 'share' | 'image' | 'mic' | 'eye-off'; run: () => void }[] = [
     { key: 'rec', label: 'Send a recommendation', icon: 'share', run: () => setPicker(true) },
     ...(options.photos ? [{ key: 'photo', label: 'Send a photo', icon: 'image' as const, run: () => fileInput.current?.click() }] : []),
     ...(options.voice ? [{ key: 'voice', label: 'Record a voice memo', icon: 'mic' as const, run: () => setRecording(true) }] : []),
+    // Dan, 2026-12-17: hides the selected words (or a placeholder) until tapped.
+    { key: 'spoiler', label: 'Spoiler', icon: 'eye-off' as const, run: () => {
+      const el = field.current;
+      const r = wrapSpoiler(text, el?.selectionStart ?? text.length, el?.selectionEnd ?? text.length);
+      setText(r.text);
+      requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(r.selStart, r.selEnd); });
+    } },
   ];
   const closeMenu = (refocus: boolean) => { setMenu(false); if (refocus) plus.current?.focus(); };
   function onMenuKey(e: KeyboardEvent<HTMLDivElement>) {

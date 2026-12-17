@@ -1,3 +1,4 @@
+import { hideSpoilers } from '../design/components/SpoilerText';
 import { formatRating, nameOf, foldPosts, type ActivityLine, type Features, type PostSocial, type PublicUser, type Reaction, type Status } from '@media-tracker/shared';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -237,7 +238,8 @@ export function ActivityScreen() {
                 )}
                 <FeedPost line={line} now={now} social={social[line.key] ?? NO_SOCIAL}
                   who={line.userId === me.id ? null : users[line.userId] ?? { id: line.userId, username: 'friend', displayName: 'A friend', avatarAt: null }}
-                  friend={friends.has(line.userId)} features={features} admin={me.isAdmin} onComments={() => setCommenting({ activityId: line.key, entryId: line.entryId })}
+                  friend={friends.has(line.userId)} features={features} admin={me.isAdmin}
+                  nameFor={(id) => (id === me.id ? 'You' : users[id] ? nameOf(users[id]!) : 'Someone')} onComments={() => setCommenting({ activityId: line.key, entryId: line.entryId })}
                   onOpen={!wide && !selecting ? () => setOpened(line.key) : null}
                   panel={wide ? { active: active === line.key, show: () => { clearTimeout(settle.current); setActive(line.key); }, hover: (on) => hoverPost(line.key, on) } : null}
                   select={selecting && line.userId === me.id ? { on: selected.has(line.key), toggle: () => toggleSelected(line.key), full: selected.size >= MAX_SELECT } : null}
@@ -348,7 +350,7 @@ export function ActivityScreen() {
 }
 
 /** One post (FeedV2.wf): avatar, the line with name and time, rating badge + reaction chips, the cover; React and Comment under it. `who` is null for your own. */
-function FeedPost({ line, now, social, who, friend, features, admin, select, panel, onOpen, onComments, onDelete }: {
+function FeedPost({ line, now, social, who, friend, features, admin, select, panel, onOpen, onComments, onDelete, nameFor }: {
   line: ActivityLine; now: Date; social: PostSocial; who: PublicUser | null; friend: boolean;
   features: Features;
   /** The admin may delete anyone's post (AD7). */
@@ -360,6 +362,7 @@ function FeedPost({ line, now, social, who, friend, features, admin, select, pan
   /** Phone: a tap on the post (not on one of its buttons or links) opens its details sheet; null while selecting and on PC. */
   onOpen: (() => void) | null;
   onComments: () => void; onDelete: () => void;
+  nameFor: (userId: string) => string;
 }) {
   const react = useReact();
   const target: SocialTarget = { activityId: line.key, entryId: line.entryId };
@@ -400,6 +403,17 @@ function FeedPost({ line, now, social, who, friend, features, admin, select, pan
         </Button>}
         {(who === null || admin) && <PostMenu title={line.title} onDelete={onDelete} />}
       </div>
+      )}
+      {features.comments && !select && (social.preview?.length ?? 0) > 0 && (
+        // Like Instagram (Dan, 2026-12-17): the latest comments under the post; tap for the thread.
+        <button type="button" className="feed-post__preview" onClick={onComments} aria-label={`Comments on ${line.title}: ${n}. Open them`}>
+          {n > (social.preview?.length ?? 0) && <span className="feed-post__preview-all">View all {n} comments</span>}
+          {social.preview!.map((c) => (
+            <span key={c.id} className="feed-post__preview-line">
+              <b>{nameFor(c.userId)}</b> {c.body ? hideSpoilers(c.body) : <i>sent a photo</i>}
+            </span>
+          ))}
+        </button>
       )}
     </li>
   );

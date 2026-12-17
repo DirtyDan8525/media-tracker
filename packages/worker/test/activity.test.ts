@@ -396,7 +396,7 @@ describe('posts (S5): post_id written at insert time', () => {
     await rateAt(a, e.id, 9, at(8));
     const page = await feed(A);
     expect(new Set(page.items.map((i) => i.postId))).toEqual(new Set([anchor!.id]));
-    expect(page.social[anchor!.id]).toEqual({ reactions: { '🔥': 1 }, mine: ['🔥'], comments: 0 });
+    expect(page.social[anchor!.id]).toEqual({ reactions: { '🔥': 1 }, mine: ['🔥'], comments: 0, preview: [] });
   });
 
   it('a rating+status PATCH makes two rows in one post (the second statement sees the first as its anchor)', async () => {
@@ -532,9 +532,24 @@ describe('GET /api/activity?show= (S6)', () => {
         .bind(e.id, b, at(2)),
     ]);
     const forB = await feed(B, '?show=friends');
-    expect(forB.social[anchor!.id]).toEqual({ reactions: { '❤️': 2, '🔥': 1 }, mine: ['❤️', '🔥'], comments: 1 });
+    const preview = [{ id: 'c1', userId: b, body: 'nice' }];
+    expect(forB.social[anchor!.id]).toEqual({ reactions: { '❤️': 2, '🔥': 1 }, mine: ['❤️', '🔥'], comments: 1, preview });
     const forA = await feed(A);
-    expect(forA.social[anchor!.id]).toEqual({ reactions: { '❤️': 2, '🔥': 1 }, mine: ['❤️'], comments: 1 });
+    expect(forA.social[anchor!.id]).toEqual({ reactions: { '❤️': 2, '🔥': 1 }, mine: ['❤️'], comments: 1, preview });
+    // The commenter's name comes with the page.
+    expect(forA.users[b]).toMatchObject({ id: b });
+  });
+
+  it('the preview is the latest 2 comments, oldest of them first (Dan, 2026-12-17)', async () => {
+    await befriend(A, B);
+    const e = await mk(A, { title: 'Frieren', rating: 9 });
+    const [anchor] = await rows(e.id);
+    const b = await idOf(B);
+    await env.DB.prepare("INSERT INTO comments (id, entry_id, user_id, body, created_at) VALUES ('k1', ?1, ?2, 'one', ?3), ('k2', ?1, ?2, 'two', ?4), ('k3', ?1, ?2, 'three', ?5)")
+      .bind(e.id, b, at(1), at(2), at(3)).run();
+    const page = await feed(A);
+    expect(page.social[anchor!.id]!.comments).toBe(3);
+    expect(page.social[anchor!.id]!.preview!.map((c) => c.body)).toEqual(['two', 'three']);
   });
 
   it("a title's reactions and comments show on every post about it, wherever they were left (migration 0025)", async () => {
@@ -552,9 +567,9 @@ describe('GET /api/activity?show= (S6)', () => {
     expect((await as(A, '/api/reactions', 'POST', { activityId: posts[1], emoji: '❤️' })).status).toBe(200);
     const want = { reactions: { '🔥': 1, '❤️': 1 }, comments: 1 };
     const forB = await feed(B, '?show=friends');
-    for (const p of posts) expect(forB.social[p]).toEqual({ ...want, mine: ['🔥'] });
+    for (const p of posts) expect(forB.social[p]).toEqual({ ...want, mine: ['🔥'], preview: [expect.objectContaining({ body: 'yes' })] });
     const forA = await feed(A);
-    for (const p of posts) expect(forA.social[p]).toEqual({ ...want, mine: ['❤️'] });
+    for (const p of posts) expect(forA.social[p]).toEqual({ ...want, mine: ['❤️'], preview: [expect.objectContaining({ body: 'yes' })] });
     expect(await (await as(B, `/api/reactions?entryId=${e.id}`)).json()).toEqual({ ...want, mine: ['🔥'] });
   });
 

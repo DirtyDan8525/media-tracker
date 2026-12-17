@@ -205,7 +205,7 @@ activity.get('/', async (c) => {
   const postIds = JSON.stringify(anchors.map((a) => a.id));
   const userIds = JSON.stringify([...new Set(anchors.map((a) => a.user_id))]);
   const entryIds = JSON.stringify([...new Set(anchors.map((a) => a.entry_id))]);
-  const [rowsRes, usersRes, reactRes, commentRes] = await db.batch([
+  const [rowsRes, usersRes, reactRes, commentRes, previewRes] = await db.batch([
     // Every row of these posts; the visibility rule again, so nothing slips through between reads.
     db.prepare(
       `SELECT a.id, a.post_id, a.user_id, a.type, a.entry_id, a.payload_json, a.created_at, e.category, e.title, e.cover_url, e.creator, e.source, e.source_id, e.release_date,
@@ -233,6 +233,13 @@ activity.get('/', async (c) => {
       `SELECT entry_id, COUNT(*) AS n FROM comments
         WHERE entry_id IN (SELECT value FROM json_each(?1)) AND deleted_at IS NULL AND ${BY_ACTIVE('comments')} GROUP BY entry_id`,
     ).bind(entryIds),
+    // The latest 2 comments of each title, for the preview under its posts, with their authors.
+    db.prepare(
+      `SELECT p.id AS comment_id, p.entry_id, p.body, u.id, u.username, u.display_name, u.avatar_at FROM (
+         SELECT id, entry_id, user_id, body, created_at, ROW_NUMBER() OVER (PARTITION BY entry_id ORDER BY created_at DESC, id DESC) AS rn
+           FROM comments WHERE entry_id IN (SELECT value FROM json_each(?1)) AND deleted_at IS NULL AND ${BY_ACTIVE('comments')}
+       ) p JOIN users u ON u.id = p.user_id WHERE p.rn <= 2 ORDER BY p.created_at ASC, p.id ASC`,
+    ).bind(entryIds),
   ]);
 
   const users: Record<string, PublicUser> = {};
@@ -242,7 +249,7 @@ activity.get('/', async (c) => {
     if (u.friend === 1) friends.push(u.id);
   }
   const byEntry = new Map<string, PostSocial>();
-  for (const a of anchors) byEntry.set(a.entry_id, { reactions: {}, mine: [], comments: 0 });
+  for (const a of anchors) byEntry.set(a.entry_id, { reactions: {}, mine: [], comments: 0, preview: [] });
   for (const r of reactRes!.results as { entry_id: string; emoji: string; n: number; mine: number }[]) {
     const s = byEntry.get(r.entry_id);
     if (!s || !isReaction(r.emoji)) continue;
@@ -253,10 +260,17 @@ activity.get('/', async (c) => {
     const s = byEntry.get(r.entry_id);
     if (s) s.comments = r.n;
   }
+  for (const r of previewRes!.results as (PublicUserRow & { comment_id: string; entry_id: string; body: string })[]) {
+    const s = byEntry.get(r.entry_id);
+    if (!s) continue;
+    // The author's name and picture go with the post authors in `users` (the web shows only the name here).
+    users[r.id] ??= publicUser(r);
+    s.preview!.push({ id: r.comment_id, userId: r.id, body: r.body.slice(0, 300) });
+  }
   const social: Record<string, PostSocial> = {};
   for (const a of anchors) {
     const s = byEntry.get(a.entry_id)!;
-    social[a.id] = { reactions: { ...s.reactions }, mine: [...s.mine], comments: s.comments };
+    social[a.id] = { reactions: { ...s.reactions }, mine: [...s.mine], comments: s.comments, preview: [...(s.preview ?? [])] };
   }
 
   const body: ActivityPage = {

@@ -459,3 +459,14 @@ td .next-ep { display: flex; margin-top: 4px; }
 :root .detail .more-like { padding-top: var(--space-4); }
 /* More breathing room between blocks. */
 :root .detail { row-gap: var(--space-7); }
+
+/* Activity: the latest comments under a post (Dan, 2026-12-17). Quiet, 1 line each, the whole block opens the thread. */
+:root .feed-post__preview {
+  display: flex; flex-direction: column; gap: 3px; width: 100%; margin-top: var(--space-2); padding: 0; border: 0; background: none;
+  text-align: left; font: inherit; font-size: var(--fs-sm); color: var(--text); cursor: pointer;
+}
+:root .feed-post__preview-all { color: var(--muted-text); font-size: var(--fs-meta); }
+:root .feed-post__preview-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root .feed-post__preview-line b { color: var(--bright-text); font-weight: 650; margin-right: 2px; }
+:root .feed-post__preview:hover .feed-post__preview-all { color: var(--bright-text); }
+:root .feed-post__preview:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; border-radius: 6px; }

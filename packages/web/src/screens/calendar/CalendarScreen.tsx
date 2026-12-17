@@ -84,7 +84,8 @@ export function comingNextItems(c: Pick<ComingNext, 'anime' | 'tv' | 'movies'>, 
   for (const { item, from } of c.tv) {
     if (ownEntries.has(from.id)) continue;
     const at = item.at ? new Date(item.at * 1000) : null;
-    out.push({ key: `tv-${from.id}`, day: item.date, sort: at ? at.getTime() : sortOf(item.date), title: from.title, cover: from.coverUrl, category: 'tv',
+    const tvDay = item.date || 'tba';
+    out.push({ key: `tv-${from.id}`, day: tvDay, sort: at ? at.getTime() : sortOf(tvDay), title: from.title, cover: from.coverUrl, category: 'tv',
       line: at ? `${item.label} · ${time(at)}` : item.label, entryId: from.id, next: true });
   }
   for (const { item, from } of c.movies) {
@@ -132,7 +133,7 @@ export function CalendarScreen() {
       <div className="screen__body calendar-page">
         <p className="calendar__checking" role="status">
           {coming.loading ? 'Checking your lists for sequels and new seasons… ' : 'Checked '}
-          {`${coming.checked.anime} anime (AniList), ${coming.checked.tv} TV shows (TVmaze), ${coming.checked.movies} movies (TMDB).`}
+          {`${coming.checked.anime} anime (AniList), ${coming.checked.tv} TV shows and ${coming.checked.movies} movies (TMDB).`}
           {coming.failed.includes('anime') && " Couldn't reach AniList for anime sequels: try again in a few minutes."}
           {coming.failed.includes('tv') && " Some TV and movie checks didn't answer."}
         </p>

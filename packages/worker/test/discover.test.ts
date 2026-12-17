@@ -319,3 +319,59 @@ describe('anilist.upcomingSequels', () => {
     await expect(anilist.upcomingSequels(['1'], reply({ data: null, errors: [{ message: 'x' }] }))).rejects.toThrow();
   });
 });
+
+describe('POST /api/discover/upcoming by title (Dan, 2026-12-17)', () => {
+  const post = (body: unknown) => app.fetch(new Request('https://app.test/api/discover/upcoming', { method: 'POST', headers: { cookie: `mt_session=${TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+    { ...env, ENVIRONMENT: 'prod', DEV_EMAIL: undefined, TMDB_KEY: 'k'.repeat(32) } as Env);
+
+  it('tv: a show with no source found by exact name; its next season, or "no date yet" when returning', async () => {
+    mock({
+      'https://api.themoviedb.org/3/search/tv': () => Response.json({ results: [{ id: 95557, name: 'Invincible' }, { id: 2, name: 'Invincible Fight Girl' }] }),
+      'https://api.themoviedb.org/3/tv/95557': () => Response.json({ status: 'Returning Series', next_episode_to_air: { air_date: '2099-03-01', season_number: 5, episode_number: 1 } }),
+    });
+    const { items } = await (await post({ category: 'tv', items: [{ key: 'e1', title: 'Invincible', source: '', sourceId: '', year: '2021' }] })).json() as { items: unknown[] };
+    expect(items).toEqual([{ fromId: 'e1', info: null, date: '2099-03-01', at: null, label: 'Season 5 starts' }]);
+  });
+
+  it('tv: returning with nothing scheduled; ended shows and no exact match give nothing', async () => {
+    mock({
+      'https://api.themoviedb.org/3/search/tv': () => Response.json({ results: [{ id: 7, name: 'The Boys' }, { id: 8, name: 'Done Show' }] }),
+      'https://api.themoviedb.org/3/tv/7': () => Response.json({ status: 'Returning Series', next_episode_to_air: null }),
+      'https://api.themoviedb.org/3/tv/8': () => Response.json({ status: 'Ended', next_episode_to_air: null }),
+    });
+    const { items } = await (await post({ category: 'tv', items: [
+      { key: 'a', title: 'The Boys' }, { key: 'b', title: 'Done Show' }, { key: 'c', title: 'Nope' },
+    ] })).json() as { items: { fromId: string; label: string; date: string }[] };
+    expect(items).toEqual([{ fromId: 'a', info: null, date: '', at: null, label: 'More coming · no date yet' }]);
+  });
+
+  it('movies by name: sequels keyed to your title', async () => {
+    mock({
+      'https://api.themoviedb.org/3/search/movie': () => Response.json({ results: [{ id: 1, title: 'Dune' }] }),
+      'https://api.themoviedb.org/3/movie/1': () => Response.json({ belongs_to_collection: { id: 77 } }),
+      'https://api.themoviedb.org/3/collection/77': () => Response.json({ parts: [{ id: 3, title: 'Dune: Part Three', release_date: '2099-12-18' }] }),
+    });
+    const { items } = await (await post({ category: 'movies', items: [{ key: 'm1', title: 'Dune', year: '2021' }] })).json() as { items: { fromId: string; info: { title: string } }[] };
+    expect(items.map((i) => [i.fromId, i.info.title])).toEqual([['m1', 'Dune: Part Three']]);
+  });
+
+  it('bad input is 400', async () => {
+    mock({});
+    for (const b of [{ category: 'books', items: [{ key: 'a', title: 'x' }] }, { category: 'tv', items: [] }, { category: 'tv', items: [{ key: 'a b', title: 'x' }] },
+      { category: 'tv', items: Array.from({ length: 11 }, (_, i) => ({ key: `k${i}`, title: 'x' })) }]) {
+      expect((await post(b)).status).toBe(400);
+    }
+  });
+});
+
+describe('anilist.findIds', () => {
+  it('exact names only (English, romaji or another name), one aliased query', async () => {
+    const bodies: string[] = [];
+    const d = { fetch: (async (_u: RequestInfo | URL, init?: RequestInit) => { bodies.push(String(init?.body)); return Response.json({ data: {
+      q0: { media: [{ id: 1, title: { romaji: 'Sousou no Frieren', english: 'Frieren: Beyond Journey’s End' }, synonyms: ['Frieren'] }] },
+      q1: { media: [{ id: 2, title: { romaji: 'Something Else', english: null }, synonyms: [] }] },
+    } }); }) as typeof fetch };
+    expect(await anilist.findIds(['Frieren', 'Nope'], d)).toEqual(['1', null]);
+    expect(bodies).toHaveLength(1);
+  });
+});

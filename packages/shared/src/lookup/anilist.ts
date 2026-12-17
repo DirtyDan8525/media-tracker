@@ -353,3 +353,27 @@ export async function upcomingSequels(ids: string[], d: FetchDeps): Promise<Upco
   }
   return out;
 }
+
+/** Titles per name lookup request (one aliased search each). */
+export const FIND_BATCH = 10;
+
+/**
+ * AniList ids for anime known only by name (Dan, 2026-12-17: titles matched to Kitsu or not at all), up to 10 a request.
+ * Only an exact name match (English, romaji or another listed name) counts; else null. Throws SourceFailure when AniList
+ * can't be reached.
+ */
+export async function findIds(titles: string[], d: FetchDeps): Promise<(string | null)[]> {
+  const list = titles.slice(0, FIND_BATCH);
+  if (list.length === 0) return [];
+  const vars = list.map((_, i) => `$t${i}: String`).join(', ');
+  const parts = list.map((_, i) => `q${i}: Page(perPage: 5) { media(search: $t${i}, type: ANIME, isAdult: false) { id title { romaji english } synonyms } }`).join(' ');
+  const variables = Object.fromEntries(list.map((t, i) => [`t${i}`, t.trim()]));
+  const { data, answered } = await post<Record<string, { media?: { id: number; title?: { romaji?: string | null; english?: string | null }; synonyms?: string[] | null }[] } | null>>(
+    `query (${vars}) { ${parts} }`, variables, d);
+  if (!answered || !data) throw new SourceFailure('anilist: no answer for names');
+  return list.map((t, i) => {
+    const want = normTitle(t);
+    const hit = (data[`q${i}`]?.media || []).find((m) => [m.title?.english, m.title?.romaji, ...(m.synonyms || [])].some((n) => typeof n === 'string' && normTitle(n) === want));
+    return hit ? String(hit.id) : null;
+  });
+}

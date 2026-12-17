@@ -1,16 +1,19 @@
 // Coming next for the calendar (Dan, 2026-12-17): from everything you've watched (all but Dropped), the sequels and
-// new seasons that are on the way. Anime from AniList on this device (kept 12 h in this browser: a big list takes a few
-// requests), TV new episodes (TVmaze) and movie sequels (TMDB collections) from the Worker, 20 titles a request.
+// new seasons on the way. Anime from AniList on this device: titles matched elsewhere (Kitsu) or not at all are found on
+// AniList by exact name first (remembered on this device). TV shows and movies from the Worker (TMDB, found by id or by
+// name), 10 titles a request. Results are kept 12 h.
 import type { Entry, LookupInfo } from '@media-tracker/shared';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { api } from '../api/client';
-import { upcomingSequelsOnDevice } from '../lookup/device';
+import { findAniListIdsOnDevice, upcomingSequelsOnDevice } from '../lookup/device';
 import type { anilist } from '@media-tracker/shared';
 
 const HOURS_12 = 12 * 60 * 60 * 1000;
-const CHUNK = 20;
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+const CHUNK = 10;
 const counts = (e: Entry) => e.status !== 'Dropped';
+const yearOf = (d: string) => (/^\d{4}/.test(d) ? d.slice(0, 4) : '');
 
 export interface ServerUpcoming { fromId: string; info: LookupInfo | null; date: string; at: number | null; label: string }
 export interface ComingNext {
@@ -18,82 +21,120 @@ export interface ComingNext {
   tv: { item: ServerUpcoming; from: Entry }[];
   movies: { item: ServerUpcoming; from: Entry }[];
   loading: boolean;
-  /** How many titles were checked per source, and which sources couldn't be reached. */
+  /** How many titles were checked per list, and which sources couldn't be reached. */
   checked: { anime: number; tv: number; movies: number };
   failed: ('anime' | 'tv' | 'movies')[];
 }
 
-// v2 (2026-12-17): the first version's empty answers (a refused query) aren't reused.
-const STORE = 'mt-coming-next-anime-v2';
+// v3 (2026-12-17): anime found by name too.
+const STORE = 'mt-coming-next-anime-v3';
+const IDS = 'mt-anilist-ids-v1';
 
-async function animeSequels(ids: string[]): Promise<anilist.UpcomingSequel[]> {
-  const key = ids.join(',');
-  try {
-    const raw = localStorage.getItem(STORE);
-    if (raw) {
-      const v = JSON.parse(raw) as { at: number; key: string; items: anilist.UpcomingSequel[] };
-      if (v.key === key && Date.now() - v.at < HOURS_12 && Array.isArray(v.items)) return v.items;
-    }
-  } catch { /* storage off or bad: ask again */ }
-  const r = await upcomingSequelsOnDevice(ids);
-  if (r === null) throw new Error('AniList unreachable');
-  // A run that stopped early is kept for 20 minutes only, so the rest is checked soon.
-  const at = r.complete ? Date.now() : Date.now() - HOURS_12 + 20 * 60 * 1000;
-  try { localStorage.setItem(STORE, JSON.stringify({ at, key, items: r.items })); } catch { /* full: fine */ }
-  return r.items;
+type IdMemo = Record<string, { id: string; at: number }>;
+function readJson<T>(key: string): T | null {
+  try { const raw = localStorage.getItem(key); return raw ? (JSON.parse(raw) as T) : null; } catch { return null; }
+}
+function writeJson(key: string, v: unknown) {
+  try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* full or off: asked again next time */ }
 }
 
-const chunks = (ids: string[]) => Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, i) => ids.slice(i * CHUNK, (i + 1) * CHUNK));
+/** entry id -> AniList id, for anime on your list: its own AniList id, else found by name (misses retried after a week). */
+async function aniListIds(entries: Entry[]): Promise<Map<string, string>> {
+  const memo = readJson<IdMemo>(IDS) ?? {};
+  const map = new Map<string, string>();
+  const ask: Entry[] = [];
+  for (const e of entries) {
+    if (e.source === 'anilist' && e.sourceId) map.set(e.id, e.sourceId);
+    else {
+      const m = memo[e.id];
+      if (m && (m.id || Date.now() - m.at < WEEK)) { if (m.id) map.set(e.id, m.id); } else ask.push(e);
+    }
+  }
+  if (ask.length) {
+    const found = await findAniListIdsOnDevice(ask.map((e) => e.title));
+    ask.forEach((e, i) => {
+      const id = found[i];
+      if (id === undefined) return;
+      memo[e.id] = { id: id ?? '', at: Date.now() };
+      if (id) map.set(e.id, id);
+    });
+    writeJson(IDS, memo);
+  }
+  return map;
+}
+
+async function animeSequels(entries: Entry[]): Promise<{ items: anilist.UpcomingSequel[]; ids: [string, string][] }> {
+  const key = entries.map((e) => e.id).sort().join(',');
+  const cached = readJson<{ at: number; key: string; items: anilist.UpcomingSequel[]; ids: [string, string][] }>(STORE);
+  if (cached && cached.key === key && Date.now() - cached.at < HOURS_12 && Array.isArray(cached.items)) return cached;
+  const ids = await aniListIds(entries);
+  const aniIds = [...new Set(ids.values())].sort();
+  const r = aniIds.length ? await upcomingSequelsOnDevice(aniIds) : { items: [], complete: true };
+  if (r === null) throw new Error('AniList unreachable');
+  const value = { key, items: r.items, ids: [...ids] };
+  // A run that stopped early is kept 20 minutes only, so the rest is checked soon.
+  writeJson(STORE, { ...value, at: r.complete ? Date.now() : Date.now() - HOURS_12 + 20 * 60 * 1000 });
+  return value;
+}
+
+const chunks = <T,>(list: T[]) => Array.from({ length: Math.ceil(list.length / CHUNK) }, (_, i) => list.slice(i * CHUNK, (i + 1) * CHUNK));
 
 export function useComingNext(anime: Entry[], tv: Entry[], movies: Entry[], enabled: boolean): ComingNext {
-  const animeFrom = useMemo(() => anime.filter((e) => counts(e) && e.source === 'anilist' && e.sourceId), [anime]);
-  const tvFrom = useMemo(() => tv.filter((e) => counts(e) && e.source === 'tvmaze' && e.sourceId && /^\d+$/.test(e.sourceId)), [tv]);
-  const movieFrom = useMemo(() => movies.filter((e) => counts(e) && e.source === 'tmdb' && e.sourceId && /^\d+$/.test(e.sourceId)), [movies]);
-  const animeIds = useMemo(() => [...new Set(animeFrom.map((e) => e.sourceId!))].sort(), [animeFrom]);
-  const tvIds = useMemo(() => [...new Set(tvFrom.map((e) => e.sourceId!))].sort(), [tvFrom]);
-  const movieIds = useMemo(() => [...new Set(movieFrom.map((e) => e.sourceId!))].sort(), [movieFrom]);
+  const animeFrom = useMemo(() => anime.filter(counts), [anime]);
+  const tvFrom = useMemo(() => tv.filter(counts), [tv]);
+  const movieFrom = useMemo(() => movies.filter(counts), [movies]);
+  const animeKey = useMemo(() => animeFrom.map((e) => e.id).sort().join(','), [animeFrom]);
 
   const a = useQuery({
-    queryKey: ['coming-next', 'anime', animeIds.join(',')],
-    queryFn: () => animeSequels(animeIds),
-    enabled: enabled && animeIds.length > 0,
+    queryKey: ['coming-next', 'anime', animeKey],
+    queryFn: () => animeSequels(animeFrom),
+    enabled: enabled && animeFrom.length > 0,
     staleTime: HOURS_12, gcTime: HOURS_12, retry: 1,
   });
   const server = useQueries({
     queries: [
-      ...chunks(tvIds).map((ids) => ({ category: 'tv' as const, ids })),
-      ...chunks(movieIds).map((ids) => ({ category: 'movies' as const, ids })),
-    ].map(({ category, ids }) => ({
-      queryKey: ['coming-next', category, ids.join(',')],
-      queryFn: async () => ({ category, items: (await api.get<{ items: ServerUpcoming[] }>(`/api/discover/upcoming?category=${category}&ids=${ids.join(',')}`)).items ?? [] }),
+      ...chunks(tvFrom).map((list) => ({ category: 'tv' as const, list })),
+      ...chunks(movieFrom).map((list) => ({ category: 'movies' as const, list })),
+    ].map(({ category, list }) => ({
+      queryKey: ['coming-next', category, list.map((e) => e.id).join(',')],
+      queryFn: async () => {
+        const items = list.map((e) => ({ key: e.id, source: e.source ?? '', sourceId: e.sourceId ?? '', title: e.title, year: yearOf(e.releaseDate) }));
+        return { category, items: (await api.post<{ items: ServerUpcoming[] }>('/api/discover/upcoming', { category, items })).items ?? [] };
+      },
       enabled,
       staleTime: HOURS_12, gcTime: HOURS_12, retry: 1,
     })),
   });
 
   return useMemo(() => {
-    const byAni = new Map(animeFrom.map((e) => [e.sourceId!, e]));
-    const ownedAni = new Set(anime.map((e) => e.sourceId).filter(Boolean));
+    // Sequels come back by AniList id: back to the title on your list they follow, and skip ones you already have.
+    const byAni = new Map<string, Entry>();
+    const ownedAni = new Set<string>();
+    const byEntry = new Map(animeFrom.map((e) => [e.id, e]));
+    for (const [entryId, aniId] of a.data?.ids ?? []) {
+      ownedAni.add(aniId);
+      const e = byEntry.get(entryId);
+      if (e && !byAni.has(aniId)) byAni.set(aniId, e);
+    }
+    for (const e of anime) if (e.source === 'anilist' && e.sourceId) ownedAni.add(e.sourceId);
     const seen = new Set<string>();
-    const animeOut = (a.data ?? [])
+    const animeOut = (a.data?.items ?? [])
       .filter((s) => !ownedAni.has(s.info.sourceId ?? '') && byAni.has(s.fromId))
       .filter((s) => (seen.has(s.info.sourceId!) ? false : (seen.add(s.info.sourceId!), true)))
       .map((s) => ({ item: s, from: byAni.get(s.fromId)! }));
-    const byTv = new Map(tvFrom.map((e) => [e.sourceId!, e]));
-    const byMovie = new Map(movieFrom.map((e) => [e.sourceId!, e]));
+    const byId = new Map([...tvFrom, ...movieFrom].map((e) => [e.id, e]));
     const ownedMovies = new Set(movies.map((e) => e.sourceId).filter(Boolean));
     const tvOut: ComingNext['tv'] = [];
     const movieOut: ComingNext['movies'] = [];
     const seenMovies = new Set<string>();
     for (const q of server) {
       for (const it of q.data?.items ?? []) {
-        if (q.data!.category === 'tv') {
-          const from = byTv.get(it.fromId);
-          if (from) tvOut.push({ item: it, from });
-        } else {
-          const from = byMovie.get(it.fromId);
+        const from = byId.get(it.fromId);
+        if (!from) continue;
+        if (q.data!.category === 'tv') tvOut.push({ item: it, from });
+        else {
           const sid = it.info?.sourceId ?? '';
-          if (from && sid && !ownedMovies.has(sid) && !seenMovies.has(sid)) {
+          if (sid && !ownedMovies.has(sid) && !seenMovies.has(sid)) {
             seenMovies.add(sid);
             movieOut.push({ item: it, from });
           }
@@ -106,10 +147,10 @@ export function useComingNext(anime: Entry[], tv: Entry[], movies: Entry[], enab
     return {
       anime: animeOut, tv: tvOut, movies: movieOut,
       loading: a.isFetching || server.some((q) => q.isPending && q.fetchStatus !== 'idle'),
-      checked: { anime: animeIds.length, tv: tvIds.length, movies: movieIds.length },
+      checked: { anime: a.data ? new Set(a.data.ids.map(([, id]) => id)).size : 0, tv: tvFrom.length, movies: movieFrom.length },
       failed,
     };
     // server is a new array each render: its answers' update times say when it really changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [a.data, a.isFetching, a.isError, animeIds, tvIds, movieIds, animeFrom, anime, tvFrom, movieFrom, movies, server.map((q) => `${q.dataUpdatedAt}:${q.fetchStatus}`).join(',')]);
+  }, [a.data, a.isFetching, a.isError, animeFrom, anime, tvFrom, movieFrom, movies, server.map((q) => `${q.dataUpdatedAt}:${q.fetchStatus}`).join(',')]);
 }

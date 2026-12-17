@@ -80,3 +80,21 @@ export async function upcomingSequelsOnDevice(ids: string[]): Promise<{ items: a
   }
   return { items: out, complete: true };
 }
+
+/** AniList ids by exact name, 10 a request about 2 s apart; null for a batch AniList didn't answer (try again later). */
+export async function findAniListIdsOnDevice(titles: string[]): Promise<(string | null | undefined)[]> {
+  const out: (string | null | undefined)[] = [];
+  const step = anilist.FIND_BATCH;
+  for (let i = 0; i < titles.length; i += step) {
+    if (i > 0) await new Promise((r) => setTimeout(r, 2100));
+    const batch = titles.slice(i, i + step);
+    try {
+      out.push(...await anilist.findIds(batch, deps()));
+    } catch {
+      // undefined: not asked (AniList busy); the rest are left for next time.
+      out.push(...batch.map(() => undefined), ...titles.slice(i + step).map(() => undefined));
+      break;
+    }
+  }
+  return out;
+}

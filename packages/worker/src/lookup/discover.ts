@@ -16,7 +16,7 @@ import * as steam from './sources/steam';
 import * as tmdb from './sources/tmdb';
 import * as tvmaze from './sources/tvmaze';
 import type { LookupDeps } from './sources/index';
-import { MAX_IDS, movieSequels, tvNext, type Upcoming } from './upcoming';
+import { MAX_IDS, movieSequels, parseRefs, tvNext, upcomingFor, type Upcoming } from './upcoming';
 import { similar, tmdbIdFor, watchProviders, type WatchInfo, type WatchKind } from './watch';
 
 export const discover = new Hono<AppEnv>();
@@ -179,5 +179,17 @@ discover.get('/upcoming', async (c) => {
       // One title failing leaves the rest.
     }
   }
+  return c.json({ items });
+});
+
+// POST /api/discover/upcoming { category: 'tv'|'movies', items: [{ key, source, sourceId, title, year }] } (≤ 10) -> { items }
+// (Dan, 2026-12-17): the same by title too: each title is found on TMDB (its TMDB id, a TVmaze show's IMDb id, else an
+// exact-name search), then its next episode / season or sequels. fromId is the item's key. Up to ~4 calls a title, cached.
+discover.post('/upcoming', async (c) => {
+  let body: unknown = null;
+  try { body = await c.req.json(); } catch { /* invalid below */ }
+  const p = parseRefs(body);
+  if (!p) return c.json({ error: 'invalid' }, 400);
+  const items = await upcomingFor(c.env, deps(c.env), p.category, p.refs, new Date().toISOString().slice(0, 10));
   return c.json({ items });
 });

@@ -326,8 +326,16 @@ interface SequelNode extends Media {
  * Throws SourceFailure when AniList can't be reached.
  */
 export async function upcomingSequels(ids: string[], d: FetchDeps): Promise<UpcomingSequel[]> {
+  return (await sequelStep(ids, d)).upcoming;
+}
+
+/**
+ * One step along each title's sequel chain (Dan, 2026-12-17): its sequels that aren't out yet or are airing (`upcoming`),
+ * and the ones already out (`released`, to look past: Season 1 → Season 2 (out) → Season 3 (coming)).
+ */
+export async function sequelStep(ids: string[], d: FetchDeps): Promise<{ upcoming: UpcomingSequel[]; released: { fromId: string; id: string }[] }> {
   const nums = [...new Set(ids.filter((i) => /^\d{1,9}$/.test(i)).map(Number))].slice(0, SEQUEL_BATCH);
-  if (nums.length === 0) return [];
+  if (nums.length === 0) return { upcoming: [], released: [] };
   // Kept small (Dan, 2026-12-17): AniList refuses a query that asks for too much at once (every relation of every title),
   // so only what the calendar shows; the preview fetches the rest.
   const node = 'id type format status isAdult episodes seasonYear title { romaji english } coverImage { large } '
@@ -337,10 +345,15 @@ export async function upcomingSequels(ids: string[], d: FetchDeps): Promise<Upco
   // No data is a refusal (a bad or too-big query), not "no sequels".
   if (!answered || !data?.Page) throw new SourceFailure(`anilist: ${error ?? 'no answer'}`);
   const out: UpcomingSequel[] = [];
+  const released: { fromId: string; id: string }[] = [];
   for (const m of data.Page.media || []) {
     for (const e of m.relations?.edges || []) {
       const n = e.node;
       if (e.relationType !== 'SEQUEL' || !n || n.type !== 'ANIME' || n.isAdult) continue;
+      if (n.status === 'FINISHED') {
+        released.push({ fromId: String(m.id), id: String(n.id) });
+        continue;
+      }
       if (n.status !== 'NOT_YET_RELEASED' && n.status !== 'RELEASING') continue;
       const s = n.startDate;
       out.push({
@@ -353,8 +366,11 @@ export async function upcomingSequels(ids: string[], d: FetchDeps): Promise<Upco
       });
     }
   }
-  return out;
+  return { upcoming: out, released };
 }
+
+/** How close a name must be to count when it isn't exact (0-1). */
+const NAME_MATCH = 0.88;
 
 /** Titles per name lookup request (one aliased search each). */
 export const FIND_BATCH = 10;
@@ -375,7 +391,11 @@ export async function findIds(titles: string[], d: FetchDeps): Promise<(string |
   if (!answered || !data) throw new SourceFailure(`anilist: ${error ?? 'no answer'}`);
   return list.map((t, i) => {
     const want = normTitle(t);
-    const hit = (data[`q${i}`]?.media || []).find((m) => [m.title?.english, m.title?.romaji, ...(m.synonyms || [])].some((n) => typeof n === 'string' && normTitle(n) === want));
+    const names = (m: { title?: { romaji?: string | null; english?: string | null }; synonyms?: string[] | null }) =>
+      [m.title?.english, m.title?.romaji, ...(m.synonyms || [])].filter((n): n is string => typeof n === 'string').map(normTitle);
+    const media = data[`q${i}`]?.media || [];
+    // Exact name first; else a near-exact one (punctuation, "Season 2" vs "2nd Season"), only from AniList's best few.
+    const hit = media.find((m) => names(m).includes(want)) ?? media.find((m) => names(m).some((n) => similarity(n, want) >= NAME_MATCH));
     return hit ? String(hit.id) : null;
   });
 }

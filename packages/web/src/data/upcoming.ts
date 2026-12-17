@@ -21,16 +21,19 @@ export interface ComingNext {
   tv: { item: ServerUpcoming; from: Entry }[];
   movies: { item: ServerUpcoming; from: Entry }[];
   loading: boolean;
-  /** How many titles were checked per list, and which sources couldn't be reached. */
+  /** How many titles were checked per list (anime: found on AniList, of `animeTotal`), and which sources couldn't be reached. */
   checked: { anime: number; tv: number; movies: number };
+  animeTotal: number;
   failed: ('anime' | 'tv' | 'movies')[];
   /** AniList's own words when it refused (for the calendar's note). */
   aniListError: string | null;
 }
 
 // v3 (2026-12-17): anime found by name too.
-const STORE = 'mt-coming-next-anime-v3';
-const IDS = 'mt-anilist-ids-v1';
+const STORE = 'mt-coming-next-anime-v4';
+// v2: names matched a little more loosely, so last time's misses are asked again.
+const IDS_V = 'mt-anilist-ids-v2';
+const IDS = IDS_V;
 
 type IdMemo = Record<string, { id: string; at: number }>;
 function readJson<T>(key: string): T | null {
@@ -152,6 +155,7 @@ export function useComingNext(anime: Entry[], tv: Entry[], movies: Entry[], enab
       anime: animeOut, tv: tvOut, movies: movieOut,
       loading: a.isFetching || server.some((q) => q.isPending && q.fetchStatus !== 'idle'),
       checked: { anime: a.data ? new Set(a.data.ids.map(([, id]) => id)).size : 0, tv: tvFrom.length, movies: movieFrom.length },
+      animeTotal: animeFrom.length,
       failed,
       aniListError: a.isError ? (a.error instanceof Error ? a.error.message : null) : null,
     };

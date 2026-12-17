@@ -375,3 +375,22 @@ describe('anilist.findIds', () => {
     expect(bodies).toHaveLength(1);
   });
 });
+
+describe('anilist.sequelStep (Dan, 2026-12-17)', () => {
+  it('also returns sequels already out, to look past them', async () => {
+    const d = { fetch: (async () => Response.json({ data: { Page: { media: [{ id: 1, relations: { edges: [
+      { relationType: 'SEQUEL', node: { id: 2, type: 'ANIME', status: 'FINISHED', title: { romaji: 'S2' } } },
+      { relationType: 'SEQUEL', node: { id: 3, type: 'ANIME', status: 'NOT_YET_RELEASED', title: { romaji: 'Movie' } } },
+    ] } }] } } })) as typeof fetch };
+    const r = await anilist.sequelStep(['1'], d);
+    expect(r.released).toEqual([{ fromId: '1', id: '2' }]);
+    expect(r.upcoming.map((u) => u.info.sourceId)).toEqual(['3']);
+  });
+  it('findIds takes a near-exact name ("2nd Season" vs "Season 2" style punctuation) but not a different show', async () => {
+    const d = { fetch: (async () => Response.json({ data: {
+      q0: { media: [{ id: 5, title: { romaji: 'Kaguya-sama wa Kokurasetai', english: 'Kaguya-sama: Love Is War' }, synonyms: [] }] },
+      q1: { media: [{ id: 6, title: { romaji: 'Naruto', english: 'Naruto' }, synonyms: [] }] },
+    } })) as typeof fetch };
+    expect(await anilist.findIds(['Kaguya-sama Love is War', 'Boruto'], d)).toEqual(['5', null]);
+  });
+});

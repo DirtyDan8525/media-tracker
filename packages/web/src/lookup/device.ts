@@ -85,35 +85,56 @@ async function patiently<T>(run: () => Promise<T>): Promise<T> {
 }
 const msg = (e: unknown) => (e instanceof Error ? e.message.replace(/^anilist:\s*/, '') : String(e));
 
+/** How far along a sequel chain to look (Season 1 → … → the one coming). */
+const CHAIN_DEPTH = 6;
+
 /**
- * Coming next: anime sequels from AniList, 25 titles a request, about 2 s apart (AniList allows 30 requests a minute when
- * busy). A batch AniList refuses is tried again in fives, in case it was too big. `complete` false when it stopped early:
- * what it found so far still counts.
+ * Coming next: anime sequels from AniList, 25 titles a request, about 2.5 s apart. Follows each title's sequels that are
+ * already out until it reaches one that isn't (Dan, 2026-12-17: watched Season 1, Season 2 is out, Season 3 is coming).
+ * A batch AniList refuses is tried again in fives. `complete` false when it stopped early: what it found still counts.
+ * fromId on each result is the id you started from.
  */
 export async function upcomingSequelsOnDevice(ids: string[]): Promise<{ items: anilist.UpcomingSequel[]; complete: boolean } | null> {
   const out: anilist.UpcomingSequel[] = [];
   const step = anilist.SEQUEL_BATCH;
   lastError = null;
-  for (let i = 0; i < ids.length; i += step) {
-    await wait(i > 0 ? GAP_MS : 0);
-    const batch = ids.slice(i, i + step);
-    try {
-      out.push(...await patiently(() => anilist.upcomingSequels(batch, deps())));
-      continue;
-    } catch (e) {
-      lastError = msg(e);
-    }
-    let ok = false;
-    for (let j = 0; j < batch.length; j += 5) {
-      await wait(GAP_MS);
+  const seen = new Set(ids);
+  let frontier = new Map(ids.map((id) => [id, id])); // id to ask about -> the id on your list it comes from
+  let first = true;
+  for (let depth = 0; depth < CHAIN_DEPTH && frontier.size > 0; depth++) {
+    const asking = [...frontier.keys()];
+    const next = new Map<string, string>();
+    const take = (r: Awaited<ReturnType<typeof anilist.sequelStep>>) => {
+      for (const u of r.upcoming) out.push({ ...u, fromId: frontier.get(u.fromId) ?? u.fromId });
+      for (const x of r.released) {
+        if (seen.has(x.id)) continue;
+        seen.add(x.id);
+        next.set(x.id, frontier.get(x.fromId) ?? x.fromId);
+      }
+    };
+    for (let i = 0; i < asking.length; i += step) {
+      await wait(first ? 0 : GAP_MS);
+      first = false;
+      const batch = asking.slice(i, i + step);
       try {
-        out.push(...await patiently(() => anilist.upcomingSequels(batch.slice(j, j + 5), deps())));
-        ok = true;
+        take(await patiently(() => anilist.sequelStep(batch, deps())));
+        continue;
       } catch (e) {
         lastError = msg(e);
       }
+      let ok = false;
+      for (let j = 0; j < batch.length; j += 5) {
+        await wait(GAP_MS);
+        try {
+          take(await patiently(() => anilist.sequelStep(batch.slice(j, j + 5), deps())));
+          ok = true;
+        } catch (e) {
+          lastError = msg(e);
+        }
+      }
+      if (!ok) return depth === 0 && i === 0 ? null : { items: out, complete: false };
     }
-    if (!ok) return i === 0 ? null : { items: out, complete: false };
+    frontier = next;
   }
   return { items: out, complete: true };
 }

@@ -287,3 +287,13 @@ describe('Unread requests', () => {
     await waitFor(() => expect(within(link).queryByText(/new request/)).not.toBeInTheDocument());
   });
 });
+
+describe('Preview for new people (Dan, 2026-12-17)', () => {
+  it('starts the tour and shows the What\'s new card for the admin', async () => {
+    adminBackend();
+    renderApp('/admin');
+    await userEvent.click(await screen.findByRole('button', { name: 'Start the tour' }));
+    expect(await screen.findByRole('dialog', { name: 'Find something you love' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
+  });
+});

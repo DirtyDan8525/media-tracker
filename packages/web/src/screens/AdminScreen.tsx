@@ -1,3 +1,7 @@
+import { useAppSettings } from '../data/appSettings';
+import { startTour } from './onboarding/tourStore';
+import { WhatsNewCard } from './onboarding/WhatsNewCard';
+import { WHATS_NEW } from '../whatsNew';
 import { nameOf, type PublicUser } from '@media-tracker/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ApiError } from '../api/client';
@@ -11,7 +15,7 @@ import { useToast } from '../design/components/Toast';
 import { useAdminApp, useAdminNumbers, useReloadEveryone } from '../data/adminApp';
 import { accentName } from './admin/parts';
 import { Icon } from '../design/components/Icon';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { PageHeader } from '../shell/PageHeader';
 import { useSessionMe } from '../shell/SessionGate';
 import { PersonAvatar } from './social/parts';
@@ -348,7 +352,29 @@ function AdminHub() {
       </nav>
     </section>
     <UpdateEveryone />
+    <PreviewOnboarding />
     </>
+  );
+}
+
+/** Preview what new people see (Dan, 2026-12-17): the tour and the What's new card, for you only. Saves nothing. */
+function PreviewOnboarding() {
+  const navigate = useNavigate();
+  const app = useAppSettings();
+  const latest = (app.whatsNew ?? WHATS_NEW)[0];
+  const [news, setNews] = useState(false);
+  return (
+    <section aria-labelledby="admin-preview" className="group">
+      <h2 id="admin-preview" className="group__title">Preview for new people</h2>
+      <div className="admin-card">
+        <p className="hint">See the first-run tour or the What's new card as others will. Only you see it, and nothing is saved.</p>
+        <div className="btn-row">
+          <Button onClick={() => { navigate('/'); startTour(); }}>Start the tour</Button>
+          {latest && <Button onClick={() => setNews(true)}>Show the What's new card</Button>}
+        </div>
+      </div>
+      {news && latest && <WhatsNewCard release={latest} onClose={() => setNews(false)} />}
+    </section>
   );
 }
 

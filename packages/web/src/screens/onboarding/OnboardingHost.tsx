@@ -44,11 +44,13 @@ export function OnboardingHost() {
   }, [features.walkthrough, step]);
 
   const finishTour = () => {
+    // A tour started again from More, Help or Admin changes nothing on the account.
+    if (!wantsTour) return;
     markWalkthroughSeen(me.id);
     // A new person has nothing to catch up on: the newest release counts as seen.
     save.mutate({ tourDone: true, ...(latest ? { whatsNewSeen: latest.version } : {}) });
     // The install steps follow only the first-run tour, not one started again from More or Help.
-    if (wantsTour && !isInstalled() && features.installBanner) setInstall(true);
+    if (!isInstalled() && features.installBanner) setInstall(true);
   };
 
   const tour = <Tour onFinish={finishTour} />;

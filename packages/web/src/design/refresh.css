@@ -524,3 +524,10 @@ td .next-ep { display: flex; margin-top: 4px; }
   :root .frame--wide .detail .synopsis { max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) { :root .frame--wide .hero-cover .cover--hero { transition: none; } }
+
+/* Synopsis beside the cover on a wide PC window (Dan, 2026-12-17): plain text in the facts column, no panel, a few lines with More. */
+:root .detail__facts .detail__section--synopsis { margin-top: var(--space-5); padding: 0; background: none; border: 0; box-shadow: none; max-width: 80ch; }
+:root .detail__facts .detail__section--synopsis .detail__h { display: none; }
+:root .detail__facts .synopsis { font-size: var(--fs-body); line-height: 1.55; color: var(--text); display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; }
+:root .detail__facts .synopsis:not(.is-clamped)[data-open], :root .detail__facts .detail__section--synopsis:has([aria-expanded="true"]) .synopsis { -webkit-line-clamp: unset; overflow: visible; }
+:root .detail__facts .stack-10 { margin-top: var(--space-5); }

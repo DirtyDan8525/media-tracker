@@ -1,3 +1,4 @@
+import { useMediaQuery } from '../../hooks';
 import { HeroCover } from '../../design/components/HeroCover';
 import { useCoverAccent } from '../../design/useCoverAccent';
 import { formatRating, sourceUrl, type FriendEntry } from '@media-tracker/shared';
@@ -82,6 +83,15 @@ function Body({ username, entry, seasons }: {
 
   // The cover's own colour for the glow and section ticks (Dan, 2026-12-17).
   const accent = useCoverAccent(entry.coverUrl);
+  // On a wide PC window the synopsis fills the space beside the cover (Dan, 2026-12-17); narrower, it stays below.
+  const synopsisUp = useMediaQuery('(min-width: 1280px)');
+  const synopsisEl = (
+    <>
+      {entry.synopsis && (
+            <section className="detail__section detail__section--synopsis" aria-label="Synopsis"><h2 className="detail__h" aria-hidden="true">Synopsis</h2><p className="synopsis">{entry.synopsis}</p></section>
+          )}
+    </>
+  );
   return (
     <div className="screen has-backdrop" data-accent={accent ? '' : undefined} style={accent ? { ['--cover-accent' as string]: accent } : undefined}>
       <CoverBackdrop src={entry.coverUrl} className="backdrop--top" />
@@ -101,6 +111,7 @@ function Body({ username, entry, seasons }: {
                 {genres.map((g, i) => <span key={`${g}-${i}`} className="genre-pill" aria-hidden="true">{g}</span>)}
               </span>
             )}
+            {synopsisUp && synopsisEl}
           </div>
         </div>
         {/* Watch / Spotify / preview / trailer in one row under the cover, side by side (Dan, 2026-11-20). */}
@@ -158,9 +169,7 @@ function Body({ username, entry, seasons }: {
             </section>
           )}
 
-          {entry.synopsis && (
-            <section className="detail__section detail__section--synopsis" aria-label="Synopsis"><h2 className="detail__h" aria-hidden="true">Synopsis</h2><p className="synopsis">{entry.synopsis}</p></section>
-          )}
+          {!synopsisUp && synopsisEl}
 
           <WhereToWatch media={entry} />
           <EntrySocial entryId={entry.id} ownerId={entry.userId} title={entry.title} />

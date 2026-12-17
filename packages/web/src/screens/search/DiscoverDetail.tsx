@@ -1,3 +1,4 @@
+import { useMediaQuery } from '../../hooks';
 import { HeroCover } from '../../design/components/HeroCover';
 import { useCoverAccent } from '../../design/useCoverAccent';
 import { runLookup } from '../../lookup/run';
@@ -176,6 +177,19 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
 
   // The cover's own colour for the glow and section ticks (Dan, 2026-12-17).
   const accent = useCoverAccent(info.cover);
+  // On a wide PC window the synopsis fills the space beside the cover (Dan, 2026-12-17); narrower, it stays below.
+  const synopsisUp = useMediaQuery('(min-width: 1280px)');
+  const synopsisEl = (
+    <>
+      {isPending ? (
+          <div aria-busy="true" className="stack-10"><Skeleton height={18} /><Skeleton height={18} width="80%" /><Skeleton height={18} width="60%" /></div>
+        ) : details?.synopsis ? (
+          <section className="detail__section detail__section--synopsis" aria-label="Synopsis"><h2 className="detail__h" aria-hidden="true">Synopsis</h2><p className="synopsis">{details.synopsis}</p></section>
+        ) : (
+          <p className="discover-detail__note">{data?.failed ? "Couldn't load the details right now." : 'No synopsis for this one.'}</p>
+        )}
+    </>
+  );
   return (
     <div className="screen has-backdrop" data-accent={accent ? '' : undefined} style={accent ? { ['--cover-accent' as string]: accent } : undefined}>
       <CoverBackdrop src={info.cover} className="backdrop--top" />
@@ -198,6 +212,7 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
                 {genres.map((g, i) => <span key={`${g}-${i}`} className="genre-pill" aria-hidden="true">{g}</span>)}
               </span>
             )}
+            {synopsisUp && synopsisEl}
           </div>
         </div>
         <div className="detail__media">
@@ -258,13 +273,7 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
           )}
         </div>
 
-        {isPending ? (
-          <div aria-busy="true" className="stack-10"><Skeleton height={18} /><Skeleton height={18} width="80%" /><Skeleton height={18} width="60%" /></div>
-        ) : details?.synopsis ? (
-          <section className="detail__section detail__section--synopsis" aria-label="Synopsis"><h2 className="detail__h" aria-hidden="true">Synopsis</h2><p className="synopsis">{details.synopsis}</p></section>
-        ) : (
-          <p className="discover-detail__note">{data?.failed ? "Couldn't load the details right now." : 'No synopsis for this one.'}</p>
-        )}
+        {!synopsisUp && synopsisEl}
         <WhereToWatch media={media} />
         <MoreLikeThis media={media} />
         <FriendsOnTitle title={{ category, title: info.title, creator: info.creator, source: info.source, sourceId }} backLabel={info.title} />

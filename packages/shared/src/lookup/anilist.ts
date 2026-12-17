@@ -126,13 +126,14 @@ export function buildResult(pool: Map<number, Candidate>): LookupInfo | null {
 
 interface GraphqlReply<T> {
   data?: T;
+  errors?: { message?: string; status?: number }[];
 }
 
 // One GraphQL POST. A 429 is retried once, after Retry-After (default 2 s); a wait over
 // 20 s is not taken, so the chain's own per-source timeout is never reached by our sleeping.
 // A 429 we give up on throws SourceFailure, so search stops issuing further variants and the
 // details endpoint reports a failure. `answered` is false for other non-answers (network, 5xx).
-async function post<T>(query: string, variables: Record<string, unknown>, d: FetchDeps): Promise<{ data: T | null; answered: boolean }> {
+async function post<T>(query: string, variables: Record<string, unknown>, d: FetchDeps): Promise<{ data: T | null; answered: boolean; error?: string }> {
   const init: RequestInit = {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -140,10 +141,11 @@ async function post<T>(query: string, variables: Record<string, unknown>, d: Fet
   };
   for (let attempt = 0; ; attempt++) {
     const r = await fetchJsonMeta<GraphqlReply<T>>(ENDPOINT, init, d);
-    if (r.status === 200) return { data: r.body?.data ?? null, answered: true };
+    const error = r.body?.errors?.map((e) => e?.message).filter(Boolean).join('; ').slice(0, 200) || undefined;
+    if (r.status === 200) return { data: r.body?.data ?? null, answered: true, error };
     if (r.status !== 429) {
       logLine(d, `anilist: giving up after status ${r.status}`);
-      return { data: null, answered: answeredStatus(r.status) };
+      return { data: null, answered: answeredStatus(r.status), error: error ?? `HTTP ${r.status}` };
     }
     if (attempt > 0) {
       logLine(d, 'anilist: giving up after a second 429');
@@ -331,9 +333,9 @@ export async function upcomingSequels(ids: string[], d: FetchDeps): Promise<Upco
   const node = 'id type format status isAdult episodes seasonYear title { romaji english } coverImage { large } '
     + 'startDate { year month day } nextAiringEpisode { episode airingAt }';
   const query = `query ($ids: [Int], $n: Int) { Page(perPage: $n) { media(id_in: $ids, type: ANIME) { id relations { edges { relationType node { ${node} } } } } } }`;
-  const { data, answered } = await post<{ Page?: { media?: { id: number; relations?: { edges?: { relationType?: string; node?: SequelNode | null }[] } }[] } }>(query, { ids: nums, n: nums.length }, d);
+  const { data, answered, error } = await post<{ Page?: { media?: { id: number; relations?: { edges?: { relationType?: string; node?: SequelNode | null }[] } }[] } }>(query, { ids: nums, n: nums.length }, d);
   // No data is a refusal (a bad or too-big query), not "no sequels".
-  if (!answered || !data?.Page) throw new SourceFailure('anilist: no answer for sequels');
+  if (!answered || !data?.Page) throw new SourceFailure(`anilist: ${error ?? 'no answer'}`);
   const out: UpcomingSequel[] = [];
   for (const m of data.Page.media || []) {
     for (const e of m.relations?.edges || []) {
@@ -368,9 +370,9 @@ export async function findIds(titles: string[], d: FetchDeps): Promise<(string |
   const vars = list.map((_, i) => `$t${i}: String`).join(', ');
   const parts = list.map((_, i) => `q${i}: Page(perPage: 5) { media(search: $t${i}, type: ANIME, isAdult: false) { id title { romaji english } synonyms } }`).join(' ');
   const variables = Object.fromEntries(list.map((t, i) => [`t${i}`, t.trim()]));
-  const { data, answered } = await post<Record<string, { media?: { id: number; title?: { romaji?: string | null; english?: string | null }; synonyms?: string[] | null }[] } | null>>(
+  const { data, answered, error } = await post<Record<string, { media?: { id: number; title?: { romaji?: string | null; english?: string | null }; synonyms?: string[] | null }[] } | null>>(
     `query (${vars}) { ${parts} }`, variables, d);
-  if (!answered || !data) throw new SourceFailure('anilist: no answer for names');
+  if (!answered || !data) throw new SourceFailure(`anilist: ${error ?? 'no answer'}`);
   return list.map((t, i) => {
     const want = normTitle(t);
     const hit = (data[`q${i}`]?.media || []).find((m) => [m.title?.english, m.title?.romaji, ...(m.synonyms || [])].some((n) => typeof n === 'string' && normTitle(n) === want));

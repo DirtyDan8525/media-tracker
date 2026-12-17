@@ -6,7 +6,7 @@ import type { Entry, LookupInfo } from '@media-tracker/shared';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { api } from '../api/client';
-import { findAniListIdsOnDevice, upcomingSequelsOnDevice } from '../lookup/device';
+import { findAniListIdsOnDevice, lastAniListError, upcomingSequelsOnDevice } from '../lookup/device';
 import type { anilist } from '@media-tracker/shared';
 
 const HOURS_12 = 12 * 60 * 60 * 1000;
@@ -24,6 +24,8 @@ export interface ComingNext {
   /** How many titles were checked per list, and which sources couldn't be reached. */
   checked: { anime: number; tv: number; movies: number };
   failed: ('anime' | 'tv' | 'movies')[];
+  /** AniList's own words when it refused (for the calendar's note). */
+  aniListError: string | null;
 }
 
 // v3 (2026-12-17): anime found by name too.
@@ -69,8 +71,10 @@ async function animeSequels(entries: Entry[]): Promise<{ items: anilist.Upcoming
   if (cached && cached.key === key && Date.now() - cached.at < HOURS_12 && Array.isArray(cached.items)) return cached;
   const ids = await aniListIds(entries);
   const aniIds = [...new Set(ids.values())].sort();
+  // A pause between the name lookups and the sequel requests (same AniList limit).
+  if (entries.some((e) => !(e.source === 'anilist' && e.sourceId))) await new Promise((res) => setTimeout(res, 2500));
   const r = aniIds.length ? await upcomingSequelsOnDevice(aniIds) : { items: [], complete: true };
-  if (r === null) throw new Error('AniList unreachable');
+  if (r === null) throw new Error(lastAniListError() ?? 'AniList unreachable');
   const value = { key, items: r.items, ids: [...ids] };
   // A run that stopped early is kept 20 minutes only, so the rest is checked soon.
   writeJson(STORE, { ...value, at: r.complete ? Date.now() : Date.now() - HOURS_12 + 20 * 60 * 1000 });
@@ -149,8 +153,9 @@ export function useComingNext(anime: Entry[], tv: Entry[], movies: Entry[], enab
       loading: a.isFetching || server.some((q) => q.isPending && q.fetchStatus !== 'idle'),
       checked: { anime: a.data ? new Set(a.data.ids.map(([, id]) => id)).size : 0, tv: tvFrom.length, movies: movieFrom.length },
       failed,
+      aniListError: a.isError ? (a.error instanceof Error ? a.error.message : null) : null,
     };
     // server is a new array each render: its answers' update times say when it really changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [a.data, a.isFetching, a.isError, animeFrom, anime, tvFrom, movieFrom, movies, server.map((q) => `${q.dataUpdatedAt}:${q.fetchStatus}`).join(',')]);
+  }, [a.data, a.isFetching, a.isError, a.error, animeFrom, anime, tvFrom, movieFrom, movies, server.map((q) => `${q.dataUpdatedAt}:${q.fetchStatus}`).join(',')]);
 }

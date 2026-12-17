@@ -63,20 +63,57 @@ export async function nextEpisodesOnDevice(ids: string[]): Promise<anilist.NextE
   }
 }
 
+let lastError: string | null = null;
+/** What AniList last said when it refused a Coming next request (shown on the calendar), or null. */
+export const lastAniListError = (): string | null => lastError;
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Between Coming next requests: ~24 a minute, under AniList's 30 when it's busy (the app's other AniList calls share it). */
+const GAP_MS = 2500;
+/** AniList said "too many requests": wait this long, then try that batch once more. */
+const LIMITED_WAIT_MS = 30_000;
+const limited = (e: unknown) => /rate limited|429/i.test(msg(e));
+
+/** One AniList call, waiting out a rate limit once. */
+async function patiently<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (e) {
+    if (!limited(e)) throw e;
+    await wait(LIMITED_WAIT_MS);
+    return run();
+  }
+}
+const msg = (e: unknown) => (e instanceof Error ? e.message.replace(/^anilist:\s*/, '') : String(e));
+
 /**
  * Coming next: anime sequels from AniList, 25 titles a request, about 2 s apart (AniList allows 30 requests a minute when
- * busy). `complete` false when it stopped early (AniList busy or down): what it found so far still counts.
+ * busy). A batch AniList refuses is tried again in fives, in case it was too big. `complete` false when it stopped early:
+ * what it found so far still counts.
  */
 export async function upcomingSequelsOnDevice(ids: string[]): Promise<{ items: anilist.UpcomingSequel[]; complete: boolean } | null> {
   const out: anilist.UpcomingSequel[] = [];
   const step = anilist.SEQUEL_BATCH;
+  lastError = null;
   for (let i = 0; i < ids.length; i += step) {
-    if (i > 0) await new Promise((r) => setTimeout(r, 2100));
+    await wait(i > 0 ? GAP_MS : 0);
+    const batch = ids.slice(i, i + step);
     try {
-      out.push(...await anilist.upcomingSequels(ids.slice(i, i + step), deps()));
-    } catch {
-      return i === 0 ? null : { items: out, complete: false };
+      out.push(...await patiently(() => anilist.upcomingSequels(batch, deps())));
+      continue;
+    } catch (e) {
+      lastError = msg(e);
     }
+    let ok = false;
+    for (let j = 0; j < batch.length; j += 5) {
+      await wait(GAP_MS);
+      try {
+        out.push(...await patiently(() => anilist.upcomingSequels(batch.slice(j, j + 5), deps())));
+        ok = true;
+      } catch (e) {
+        lastError = msg(e);
+      }
+    }
+    if (!ok) return i === 0 ? null : { items: out, complete: false };
   }
   return { items: out, complete: true };
 }
@@ -86,11 +123,12 @@ export async function findAniListIdsOnDevice(titles: string[]): Promise<(string 
   const out: (string | null | undefined)[] = [];
   const step = anilist.FIND_BATCH;
   for (let i = 0; i < titles.length; i += step) {
-    if (i > 0) await new Promise((r) => setTimeout(r, 2100));
+    if (i > 0) await wait(GAP_MS);
     const batch = titles.slice(i, i + step);
     try {
-      out.push(...await anilist.findIds(batch, deps()));
-    } catch {
+      out.push(...await patiently(() => anilist.findIds(batch, deps())));
+    } catch (e) {
+      lastError = msg(e);
       // undefined: not asked (AniList busy); the rest are left for next time.
       out.push(...batch.map(() => undefined), ...titles.slice(i + step).map(() => undefined));
       break;

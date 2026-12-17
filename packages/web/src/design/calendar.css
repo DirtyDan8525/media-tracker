@@ -12,3 +12,9 @@
 .calendar__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .calendar__title { font-weight: 600; color: var(--bright-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .calendar__line { font-size: var(--fs-meta); color: var(--muted-text); }
+.calendar__checking { margin: 0 var(--space-2); font-size: var(--fs-meta); color: var(--muted-text); }
+.calendar__item--next { border: 1px solid color-mix(in srgb, var(--highlight) 30%, transparent); }
+.calendar__badge {
+  flex: none; margin-left: auto; padding: 2px var(--space-4); border-radius: 12px; font-size: var(--fs-meta); font-weight: 700;
+  background: color-mix(in srgb, var(--highlight) 18%, transparent); color: var(--bright-text); white-space: nowrap;
+}

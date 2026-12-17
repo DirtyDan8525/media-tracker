@@ -293,3 +293,56 @@ export async function nextEpisodes(ids: string[], d: FetchDeps): Promise<NextEpi
     .filter((m) => m && m.nextAiringEpisode && Number.isInteger(m.nextAiringEpisode.episode) && Number.isInteger(m.nextAiringEpisode.airingAt))
     .map((m) => ({ id: String(m.id), episode: m.nextAiringEpisode!.episode!, airingAt: m.nextAiringEpisode!.airingAt! }));
 }
+
+// ---- Coming next: sequels and new seasons (Dan, 2026-12-17) --------------------------
+
+export interface PartialDate { year: number; month: number | null; day: number | null }
+export interface UpcomingSequel {
+  /** The AniList id of the title on your list it follows. */
+  fromId: string;
+  info: LookupInfo;
+  /** Not out yet, or airing now. */
+  status: 'NOT_YET_RELEASED' | 'RELEASING';
+  start: PartialDate | null;
+  /** Unix seconds of its next episode, when AniList knows it. */
+  nextAiringAt: number | null;
+  nextEpisode: number | null;
+}
+
+interface SequelNode extends Media {
+  type?: string | null;
+  status?: string | null;
+  isAdult?: boolean | null;
+  nextAiringEpisode?: { episode?: number | null; airingAt?: number | null } | null;
+}
+
+/**
+ * Sequels of up to 50 AniList anime that aren't out yet or are airing now (AniList lists each new season as a sequel).
+ * Throws SourceFailure when AniList can't be reached.
+ */
+export async function upcomingSequels(ids: string[], d: FetchDeps): Promise<UpcomingSequel[]> {
+  const nums = [...new Set(ids.filter((i) => /^\d{1,9}$/.test(i)).map(Number))].slice(0, 50);
+  if (nums.length === 0) return [];
+  const node = `${ANIME_FIELDS.replace('startDate { year }', 'startDate { year month day }')} type status isAdult nextAiringEpisode { episode airingAt }`;
+  const query = `query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id relations { edges { relationType node { ${node} } } } } } }`;
+  const { data, answered } = await post<{ Page?: { media?: { id: number; relations?: { edges?: { relationType?: string; node?: SequelNode | null }[] } }[] } }>(query, { ids: nums }, d);
+  if (!answered) throw new SourceFailure('anilist: request failed');
+  const out: UpcomingSequel[] = [];
+  for (const m of data?.Page?.media || []) {
+    for (const e of m.relations?.edges || []) {
+      const n = e.node;
+      if (e.relationType !== 'SEQUEL' || !n || n.type !== 'ANIME' || n.isAdult) continue;
+      if (n.status !== 'NOT_YET_RELEASED' && n.status !== 'RELEASING') continue;
+      const s = n.startDate;
+      out.push({
+        fromId: String(m.id),
+        info: { ...toInfo(n), sub: describe(n) },
+        status: n.status,
+        start: s && s.year ? { year: s.year, month: s.month ?? null, day: s.day ?? null } : null,
+        nextAiringAt: n.nextAiringEpisode?.airingAt ?? null,
+        nextEpisode: n.nextAiringEpisode?.episode ?? null,
+      });
+    }
+  }
+  return out;
+}

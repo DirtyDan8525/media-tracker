@@ -1,9 +1,13 @@
-// Release calendar (route /calendar; Dan, 2026-12-16): what's coming up on your lists, by day. Next episodes of the anime
-// you're watching (AniList, from this device), and any title with a release date ahead that you haven't finished or dropped.
-import type { Category, Entry } from '@media-tracker/shared';
+// Release calendar (route /calendar; Dan, 2026-12-16, 2026-12-17): what's coming up, by day. From your lists: next
+// episodes of what you're watching and titles with a release date ahead. Coming next (from everything you've watched,
+// Dropped aside): anime sequels and new seasons (AniList), your TV shows' new episodes (TVmaze), movie sequels (TMDB).
+// Dates not set yet go by month or year, then "Date not announced".
+import type { BuiltinCategory, Category, Entry, LookupInfo } from '@media-tracker/shared';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { useNextEpisodes } from '../../data/airing';
+import { discoverPath, rememberPick } from '../../data/discover';
+import { useComingNext, type ComingNext } from '../../data/upcoming';
 import { useAllEntries } from '../../data/useEntries';
 import { CoverImage } from '../../design/components/CoverImage';
 import { EmptyState } from '../../design/components/EmptyState';
@@ -14,35 +18,90 @@ import { useEnabledLists } from '../../shell/useLists';
 import '../../design/calendar.css';
 
 const DONE = new Set(['Completed', 'Dropped']);
-/** How far ahead it looks. */
 const HORIZON_DAYS = 366;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-export interface CalItem { key: string; day: string; time: number; entry: Entry; line: string }
+/** day: 'YYYY-MM-DD', 'YYYY-MM' (month known), 'YYYY' (year known) or 'tba'. */
+export interface CalItem {
+  key: string; day: string; sort: number; title: string; cover: string; category: Category; line: string;
+  /** Your title, or a Discover preview for one you don't have. */
+  entryId?: string; preview?: { category: BuiltinCategory; info: LookupInfo };
+  /** New on the way, rather than a date on your own title. */
+  next?: boolean;
+}
 
-const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const pad = (n: number) => String(n).padStart(2, '0');
+const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
-/** Upcoming items, soonest first. Release dates are whole days ('YYYY-MM-DD'); episodes have a time. */
+/** Sort position: a dated day at its start; a month after its dated days; a year after its months; TBA last. */
+function sortOf(day: string): number {
+  if (day === 'tba') return Number.MAX_SAFE_INTEGER;
+  const [y, m, d] = day.split('-').map(Number) as [number, number?, number?];
+  if (d) return new Date(y, m! - 1, d).getTime();
+  if (m) return new Date(y, m, 0, 23, 59).getTime() + 1;
+  return new Date(y, 11, 31, 23, 59).getTime() + 2;
+}
+
+/** Your own titles: next episodes of what you're watching, and release dates ahead on anything not finished or dropped. */
 export function calendarItems(entries: Entry[], next: Map<string, { episode: number; airingAt: number }>, now = new Date()): CalItem[] {
   const today = dayKey(now);
   const until = dayKey(new Date(now.getTime() + HORIZON_DAYS * 86_400_000));
   const out: CalItem[] = [];
   for (const e of entries) {
+    const base = { title: e.title, cover: e.coverUrl, category: e.category, entryId: e.id };
     const n = next.get(e.id);
     if (n) {
       const at = new Date(n.airingAt * 1000);
-      out.push({ key: `ep-${e.id}`, day: dayKey(at), time: at.getTime(), entry: e, line: `Episode ${n.episode} · ${at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}` });
+      out.push({ ...base, key: `ep-${e.id}`, day: dayKey(at), sort: at.getTime(), line: `Episode ${n.episode} · ${time(at)}` });
       continue;
     }
     if (e.status && DONE.has(e.status)) continue;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(e.releaseDate) || e.releaseDate < today || e.releaseDate > until) continue;
-    const [y, m, d] = e.releaseDate.split('-').map(Number) as [number, number, number];
-    out.push({ key: `rel-${e.id}`, day: e.releaseDate, time: new Date(y, m - 1, d).getTime(), entry: e, line: `${listLabel(e.category)} · out` });
+    out.push({ ...base, key: `rel-${e.id}`, day: e.releaseDate, sort: sortOf(e.releaseDate), line: `${listLabel(e.category)} · out` });
   }
-  return out.filter((i) => i.day >= today).sort((a, b) => a.time - b.time);
+  return out.filter((i) => i.day >= today).sort((a, b) => a.sort - b.sort);
+}
+
+/** Coming next: sequels and new seasons of what you've watched. TV shows already in `ownEntries` are left to those. */
+export function comingNextItems(c: Pick<ComingNext, 'anime' | 'tv' | 'movies'>, ownEntries: Set<string>, now = new Date()): CalItem[] {
+  const today = dayKey(now);
+  const out: CalItem[] = [];
+  for (const { item, from } of c.anime) {
+    const s = item.start;
+    let day = 'tba';
+    let line = `Sequel to ${from.title}`;
+    if (item.status === 'RELEASING' && item.nextAiringAt) {
+      const at = new Date(item.nextAiringAt * 1000);
+      day = dayKey(at);
+      line = `Airing now · Episode ${item.nextEpisode ?? '?'} · ${time(at)} · sequel to ${from.title}`;
+    } else if (s) {
+      day = s.day && s.month ? `${s.year}-${pad(s.month)}-${pad(s.day)}` : s.month ? `${s.year}-${pad(s.month)}` : String(s.year);
+    }
+    out.push({ key: `aseq-${item.info.sourceId}`, day, sort: sortOf(day), title: item.info.title, cover: item.info.cover, category: 'anime', line, next: true,
+      preview: { category: 'anime', info: item.info } });
+  }
+  for (const { item, from } of c.tv) {
+    if (ownEntries.has(from.id)) continue;
+    const at = item.at ? new Date(item.at * 1000) : null;
+    out.push({ key: `tv-${from.id}`, day: item.date, sort: at ? at.getTime() : sortOf(item.date), title: from.title, cover: from.coverUrl, category: 'tv',
+      line: at ? `${item.label} · ${time(at)}` : item.label, entryId: from.id, next: true });
+  }
+  for (const { item, from } of c.movies) {
+    if (!item.info) continue;
+    const day = item.date || 'tba';
+    out.push({ key: `mseq-${item.info.sourceId}`, day, sort: sortOf(day), title: item.info.title, cover: item.info.cover, category: 'movies',
+      line: `Sequel to ${from.title}`, next: true, preview: { category: 'movies', info: item.info } });
+  }
+  // Partial dates compare by what they say: '2027-01' stays while January 2027 hasn't ended.
+  return out.filter((i) => i.day === 'tba' || i.day >= today.slice(0, i.day.length));
 }
 
 function dayTitle(day: string, now = new Date()): string {
-  const [y, m, d] = day.split('-').map(Number) as [number, number, number];
+  if (day === 'tba') return 'Date not announced';
+  const [y, m, d] = day.split('-').map(Number) as [number, number?, number?];
+  if (!m) return `${y} · date to be announced`;
+  if (!d) return `${MONTHS[m - 1]} ${y} · day to be announced`;
   const date = new Date(y, m - 1, d);
   const diff = Math.round((date.getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86_400_000);
   if (diff === 0) return 'Today';
@@ -55,7 +114,12 @@ export function CalendarScreen() {
   const lists = useMemo<Category[]>(() => enabled.filter((c) => c !== 'youtube'), [enabled]);
   const { data, isPending } = useAllEntries(lists);
   const next = useNextEpisodes(lists.includes('anime'));
-  const items = useMemo(() => calendarItems(lists.flatMap((c) => data[c] ?? []), next), [data, lists, next]);
+  const coming = useComingNext(data.anime ?? [], data.tv ?? [], data.movies ?? [], !isPending);
+  const items = useMemo(() => {
+    const mine = calendarItems(lists.flatMap((c) => data[c] ?? []), next);
+    const ownEntries = new Set(mine.map((i) => i.entryId!).filter(Boolean));
+    return [...mine, ...comingNextItems(coming, ownEntries)].sort((a, b) => a.sort - b.sort);
+  }, [data, lists, next, coming]);
   const days = useMemo(() => {
     const m = new Map<string, CalItem[]>();
     for (const i of items) m.set(i.day, [...(m.get(i.day) ?? []), i]);
@@ -64,13 +128,16 @@ export function CalendarScreen() {
 
   return (
     <div className="screen">
-      <PageHeader title="Calendar" sub="New episodes and releases on your lists" backTo="/" backUsesHistory />
+      <PageHeader title="Calendar" sub="New seasons, sequels, episodes and releases for what's on your lists" backTo="/" backUsesHistory />
       <div className="screen__body calendar-page">
+        {coming.loading && <p className="calendar__checking" role="status">Checking your lists for sequels and new seasons…</p>}
         {isPending && items.length === 0 ? (
           <div className="calendar__loading" aria-busy="true" />
         ) : days.length === 0 ? (
-          <EmptyState icon="calendar" title="Nothing coming up"
-            body="Titles you're watching that are still airing, and anything on your lists with a release date ahead, show up here." />
+          !coming.loading && (
+            <EmptyState icon="calendar" title="Nothing coming up"
+              body="New seasons and sequels of what you've watched, episodes of what you're watching, and titles with a release date ahead show up here." />
+          )
         ) : (
           days.map(([day, list]) => (
             <section key={day} className="calendar__day" aria-labelledby={`cal-${day}`}>
@@ -78,12 +145,16 @@ export function CalendarScreen() {
               <ul className="plain-list stack-10">
                 {list.map((i) => (
                   <li key={i.key}>
-                    <Link className="calendar__item" to={`/entry/${i.entry.id}`} state={backState('Calendar')}>
-                      <CoverImage src={i.entry.coverUrl} alt="" square={listCfg(i.entry.category).square} width={48} />
+                    <Link className={`calendar__item${i.next ? ' calendar__item--next' : ''}`}
+                      to={i.entryId ? `/entry/${i.entryId}` : discoverPath(i.preview!.category, i.preview!.info)}
+                      state={i.entryId ? backState('Calendar') : { ...backState('Calendar'), discover: i.preview }}
+                      onClick={() => { if (i.preview) rememberPick(i.preview.category, i.preview.info); }}>
+                      <CoverImage src={i.cover} alt="" square={listCfg(i.category).square} width={48} />
                       <span className="calendar__text">
-                        <span className="calendar__title">{i.entry.title}</span>
+                        <span className="calendar__title">{i.title}</span>
                         <span className="calendar__line">{i.line}</span>
                       </span>
+                      {i.next && <span className="calendar__badge">{i.entryId ? 'New' : 'Not on your list'}</span>}
                     </Link>
                   </li>
                 ))}

@@ -16,6 +16,7 @@ import * as steam from './sources/steam';
 import * as tmdb from './sources/tmdb';
 import * as tvmaze from './sources/tvmaze';
 import type { LookupDeps } from './sources/index';
+import { MAX_IDS, movieSequels, tvNext, type Upcoming } from './upcoming';
 import { similar, tmdbIdFor, watchProviders, type WatchInfo, type WatchKind } from './watch';
 
 export const discover = new Hono<AppEnv>();
@@ -155,4 +156,28 @@ discover.get('/similar', async (c) => {
     return id ? similar(kind, id, d) : [];
   });
   return c.json({ results });
+});
+
+// GET /api/discover/upcoming?category=tv|movies&ids=1,2,… (≤ 20) -> { items: Upcoming[] } (Dan, 2026-12-17): what's coming
+// next for titles on your list, for the calendar. Per title: a cache read, else 1 TVmaze call (TV) or 1-2 TMDB calls (movies).
+discover.get('/upcoming', async (c) => {
+  const category = c.req.query('category');
+  const ids = [...new Set((c.req.query('ids') ?? '').split(',').filter((i) => /^\d{1,9}$/.test(i)))];
+  if ((category !== 'tv' && category !== 'movies') || ids.length === 0 || ids.length > MAX_IDS) return c.json({ error: 'invalid' }, 400);
+  const d = deps(c.env);
+  const today = new Date().toISOString().slice(0, 10);
+  const items: Upcoming[] = [];
+  for (const id of ids) {
+    try {
+      if (category === 'tv') {
+        const u = await tvNext(c.env, d, id, today);
+        if (u) items.push(u);
+      } else {
+        items.push(...await movieSequels(c.env, d, id, today));
+      }
+    } catch {
+      // One title failing leaves the rest.
+    }
+  }
+  return c.json({ items });
 });

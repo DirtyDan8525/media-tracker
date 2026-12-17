@@ -5,7 +5,7 @@ import { airingText } from '../../data/airing';
 import { fakeBackend, makeEntry } from '../../test/fakeBackend';
 import { makeMe } from '../../test/mockApi';
 import { renderApp } from '../../test/renderApp';
-import { calendarItems } from './CalendarScreen';
+import { calendarItems, comingNextItems } from './CalendarScreen';
 
 const GRAPHQL = 'POST https://graphql.anilist.co/';
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
@@ -29,8 +29,35 @@ describe('calendarItems', () => {
     const done = makeEntry({ id: 'c', category: 'movies', title: 'Done', releaseDate: '2026-12-18', status: 'Completed' });
     const past = makeEntry({ id: 'd', category: 'movies', title: 'Past', releaseDate: '2026-12-01' });
     const items = calendarItems([soon, done, past, ep], new Map([['a', { episode: 8, airingAt: Math.floor(new Date(2026, 11, 17, 9).getTime() / 1000) }]]), now);
-    expect(items.map((i) => [i.entry.title, i.day])).toEqual([['Frieren', '2026-12-17'], ['GTA VI', '2026-12-20']]);
+    expect(items.map((i) => [i.title, i.day])).toEqual([['Frieren', '2026-12-17'], ['GTA VI', '2026-12-20']]);
     expect(items[0]!.line).toMatch(/^Episode 8 · /);
+  });
+});
+
+describe('comingNextItems (Dan, 2026-12-17)', () => {
+  const now = new Date(2026, 11, 17, 12, 0);
+  const from = makeEntry({ id: 'm1', title: 'Frieren', status: 'Completed' });
+  const info = (id: string, title: string) => ({ title, trusted: false, cover: '', genres: '', creator: '', source: 'anilist' as const, sourceId: id });
+  it('anime sequels by full date, month, year or TBA; TV new seasons; movie sequels; past ones dropped', () => {
+    const items = comingNextItems({
+      anime: [
+        { from, item: { fromId: '1', info: info('2', 'Frieren 2'), status: 'NOT_YET_RELEASED', start: { year: 2027, month: 1, day: 16 }, nextAiringAt: null, nextEpisode: null } },
+        { from, item: { fromId: '1', info: info('3', 'Month only'), status: 'NOT_YET_RELEASED', start: { year: 2027, month: 4, day: null }, nextAiringAt: null, nextEpisode: null } },
+        { from, item: { fromId: '1', info: info('4', 'TBA'), status: 'NOT_YET_RELEASED', start: null, nextAiringAt: null, nextEpisode: null } },
+        { from, item: { fromId: '1', info: info('5', 'Last month'), status: 'NOT_YET_RELEASED', start: { year: 2026, month: 11, day: null }, nextAiringAt: null, nextEpisode: null } },
+      ],
+      tv: [{ from: makeEntry({ id: 't1', category: 'tv', title: 'Severance' }), item: { fromId: '5', info: null, date: '2027-01-17', at: null, label: 'Season 3 starts' } }],
+      movies: [{ from: makeEntry({ id: 'v1', category: 'movies', title: 'Dune' }), item: { fromId: '1', info: { ...info('9', 'Dune Messiah'), source: 'tmdb' }, date: '2026-12-18', at: null, label: 'Sequel' } }],
+    }, new Set(), now);
+    expect(items.map((i) => [i.title, i.day, i.line])).toEqual([
+      ['Frieren 2', '2027-01-16', 'Sequel to Frieren'],
+      ['Month only', '2027-04', 'Sequel to Frieren'],
+      ['TBA', 'tba', 'Sequel to Frieren'],
+      ['Severance', '2027-01-17', 'Season 3 starts'],
+      ['Dune Messiah', '2026-12-18', 'Sequel to Dune'],
+    ]);
+    expect(items[0]!.preview?.info.sourceId).toBe('2');
+    expect(items[3]!.entryId).toBe('t1');
   });
 });
 

@@ -62,3 +62,17 @@ export async function nextEpisodesOnDevice(ids: string[]): Promise<anilist.NextE
     return null;
   }
 }
+
+/** Coming next: anime sequels from AniList, 50 titles a request (paced); null when AniList can't be reached. */
+export async function upcomingSequelsOnDevice(ids: string[]): Promise<anilist.UpcomingSequel[] | null> {
+  const out: anilist.UpcomingSequel[] = [];
+  try {
+    for (let i = 0; i < ids.length; i += 50) {
+      if (i > 0) await new Promise((r) => setTimeout(r, 800));
+      out.push(...await anilist.upcomingSequels(ids.slice(i, i + 50), deps()));
+    }
+    return out;
+  } catch {
+    return out.length ? out : null;
+  }
+}

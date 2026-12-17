@@ -265,3 +265,36 @@ describe('anilist.extras', () => {
     expect(out!.similar.map((r) => r.title)).toEqual(['Mushishi']);
   });
 });
+
+describe('GET /api/discover/upcoming (Dan, 2026-12-17)', () => {
+  it('tv: the next episode from today on, with "Season N starts" for an opener; cached', async () => {
+    const calls = mock({
+      'https://api.tvmaze.com/shows/5?embed=nextepisode': () => Response.json({ id: 5, _embedded: { nextepisode: { season: 3, number: 1, airdate: '2099-01-17', airstamp: '2099-01-17T02:00:00+00:00' } } }),
+      'https://api.tvmaze.com/shows/6?embed=nextepisode': () => Response.json({ id: 6 }),
+    });
+    const { items } = await (await get('discover/upcoming?category=tv&ids=5,6')).json() as { items: Record<string, unknown>[] };
+    expect(items).toEqual([{ fromId: '5', info: null, date: '2099-01-17', at: Date.parse('2099-01-17T02:00:00Z') / 1000, label: 'Season 3 starts' }]);
+    await get('discover/upcoming?category=tv&ids=5,6');
+    expect(calls).toHaveLength(2);
+  });
+
+  it('movies: collection parts not out yet, not the movie itself', async () => {
+    mock({
+      'https://api.themoviedb.org/3/movie/1': () => Response.json({ id: 1, belongs_to_collection: { id: 77 } }),
+      'https://api.themoviedb.org/3/collection/77': () => Response.json({ parts: [
+        { id: 1, title: 'Dune', release_date: '2021-10-22' }, { id: 2, title: 'Dune: Part Two', release_date: '2024-03-01' },
+        { id: 3, title: 'Dune: Part Three', release_date: '2099-12-18' }, { id: 4, title: 'Dune 4', release_date: '' },
+      ] }),
+    });
+    const { items } = await (await get('discover/upcoming?category=movies&ids=1')).json() as { items: { info: { title: string; sourceId: string }; date: string }[] };
+    expect(items.map((i) => [i.info.title, i.info.sourceId, i.date])).toEqual([['Dune: Part Three', '3', '2099-12-18'], ['Dune 4', '4', '']]);
+  });
+
+  it('bad input is 400; a failing title leaves the rest', async () => {
+    mock({ 'https://api.tvmaze.com/shows/8?embed=nextepisode': () => Response.json({ _embedded: { nextepisode: { season: 1, number: 4, airdate: '2099-02-01' } } }) });
+    expect((await get('discover/upcoming?category=books&ids=1')).status).toBe(400);
+    expect((await get(`discover/upcoming?category=tv&ids=${Array.from({ length: 21 }, (_, i) => i + 1).join(',')}`)).status).toBe(400);
+    const { items } = await (await get('discover/upcoming?category=tv&ids=7,8')).json() as { items: { fromId: string; label: string }[] };
+    expect(items).toEqual([expect.objectContaining({ fromId: '8', label: 'S1 E4' })]);
+  });
+});

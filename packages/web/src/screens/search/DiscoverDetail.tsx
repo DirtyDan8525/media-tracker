@@ -1,6 +1,9 @@
+import { runLookup } from '../../lookup/run';
+import { buildLookupQuery } from '../../lookup/query';
+import { useEnabledLists } from '../../shell/useLists';
 // A title from the databases that isn't on your list (route /discover/:category/:source/:id; Dan, 2026-12-16):
 // cover, facts, synopsis, trailer / preview / Spotify, and Add to my list or Add to Plan to …. Nothing is saved unless tapped.
-import { isBuiltinCategory, PLAN_STATUS, sourceUrl, type BuiltinCategory, type LookupInfo, type SourceId } from '@media-tracker/shared';
+import { isBuiltinCategory, PLAN_STATUS, sourceUrl, type BuiltinCategory, type Category, type LookupInfo, type SourceId } from '@media-tracker/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
@@ -99,7 +102,13 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
   const genres = info.genres.split(',').map((g) => g.trim()).filter(Boolean);
   const media = { category, title: info.title, creator: info.creator, releaseDate: releaseDate || year, source: info.source, sourceId };
   const site = sourceUrl(info.source, sourceId);
-  const planName = statusText(PLAN_STATUS, category);
+  // Which list it goes on (Dan, 2026-12-17): the result's own list by default; any list you have on, e.g. a show found
+  // under TV that you keep on Anime.
+  const enabledLists = useEnabledLists();
+  const targets: Category[] = enabledLists.filter((c) => c !== 'youtube');
+  const [target, setTarget] = useState<Category>(targets.includes(category) ? category : (targets[0] ?? category));
+  const targetCfg = listCfg(target);
+  const planName = statusText(PLAN_STATUS, target);
 
   const entry: AddSource = {
     category, title: info.title, creator: info.creator, album: info.album ?? '', coverUrl: info.cover, genres: info.genres,
@@ -109,13 +118,26 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
     detailsState: details ? 'filled' : 'none',
   };
 
+  /** On another list: that list's own match (e.g. AniList for Anime), keeping this page's synopsis; no match keeps the title alone. */
+  async function forTarget(): Promise<AddSource> {
+    if (target === category) return entry;
+    const other: AddSource = { ...entry, category: target, source: null, sourceId: null };
+    if (!isBuiltinCategory(target)) return other;
+    const m = await runLookup(buildLookupQuery(target as Parameters<typeof buildLookupQuery>[0], info.title, '')).catch(() => null);
+    if (!m || !m.sourceId) return other;
+    return {
+      ...other, title: m.title || entry.title, creator: m.creator ?? '', coverUrl: m.cover || entry.coverUrl, genres: m.genres || entry.genres,
+      album: m.album ?? '', source: m.source, sourceId: m.sourceId,
+    };
+  }
+
   async function add(plan: boolean) {
     setBusy(plan ? 'plan' : 'list');
     try {
-      const r = await addToMine(entry, { plan });
+      const r = await addToMine(await forTarget(), { plan });
       if (r.duplicate) setDup(r);
       else {
-        toast.show(plan ? `Added to ${planName}` : `Added to ${listLabel(category)}`);
+        toast.show(plan ? `Added to ${planName}` : `Added to ${listLabel(target)}`);
         navigate(`/entry/${r.entryId}`, { replace: true });
       }
     } catch {
@@ -169,13 +191,21 @@ function Body({ category, info }: { category: BuiltinCategory; info: LookupInfo 
             </p>
           ) : (
             <>
-              {cfg.hasPlan && (
+              {targets.length > 1 && (
+                <label className="discover-detail__target">
+                  <span>Add to</span>
+                  <select className="input input--compact" value={target} disabled={busy !== null} onChange={(e) => setTarget(e.target.value as Category)}>
+                    {targets.map((c) => <option key={c} value={c}>{listLabel(c)}</option>)}
+                  </select>
+                </label>
+              )}
+              {targetCfg.hasPlan && (
                 <Button variant="primary" disabled={busy !== null} onClick={() => void add(true)}>
                   {busy === 'plan' ? 'Adding…' : `Add to ${planName}`}
                 </Button>
               )}
-              <Button variant={cfg.hasPlan ? 'secondary' : 'primary'} disabled={busy !== null} onClick={() => void add(false)}>
-                {busy === 'list' ? 'Adding…' : 'Add to my list'}
+              <Button variant={targetCfg.hasPlan ? 'secondary' : 'primary'} disabled={busy !== null} onClick={() => void add(false)}>
+                {busy === 'list' ? 'Adding…' : target === category ? 'Add to my list' : `Add to ${listLabel(target)}`}
               </Button>
             </>
           )}

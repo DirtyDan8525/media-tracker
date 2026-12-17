@@ -108,6 +108,26 @@ describe('Discover preview', () => {
     expect(body.status).toBeUndefined();
   });
 
+  it('Add to another list (Dan, 2026-12-17): that list\'s own match when there is one, else the title without a source', async () => {
+    const book = { title: 'Dune', trusted: true, cover: 'b.jpg', genres: 'Science Fiction', creator: 'Frank Herbert', source: 'openlibrary', sourceId: 'OL1W' };
+    const { calls } = backend({ extra: { 'POST /api/lookup': { body: { info: book } } } });
+    await openDune();
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Add to' }), 'books');
+    await userEvent.click(screen.getByRole('button', { name: 'Add to Books' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST' && c.path === '/api/entries')!.body as Record<string, unknown>;
+    expect(body).toMatchObject({ category: 'books', title: 'Dune', creator: 'Frank Herbert', source: 'openlibrary', sourceId: 'OL1W', coverUrl: 'b.jpg' });
+  });
+
+  it('Add to another list with no match there: the title without a source', async () => {
+    const again = backend({ extra: { 'POST /api/lookup': { body: { info: null } } } });
+    await openDune();
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Add to' }), 'books');
+    await userEvent.click(screen.getByRole('button', { name: 'Add to Books' }));
+    await waitFor(() => expect(again.calls.some((c) => c.method === 'POST' && c.path === '/api/entries')).toBe(true));
+    expect(again.calls.find((c) => c.method === 'POST' && c.path === '/api/entries')!.body).toMatchObject({ category: 'books', source: null, sourceId: null });
+  });
+
   it('already on your list: says so and links to it', async () => {
     backend({ entries: [makeEntry({ id: 'e9', category: 'movies', title: 'Dune', creator: 'Denis Villeneuve' })] });
     renderApp('/search?q=dune');

@@ -58,3 +58,5 @@
   :root .frame--wide .trending__row--square .trending__item { width: 150px; }
   :root .frame--wide .discover__group > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-8); }
 }
+.discover-detail__target { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--fs-sm); color: var(--muted-text); font-weight: 600; }
+.discover-detail__target select { width: auto; min-width: 120px; min-height: 40px; }

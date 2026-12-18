@@ -211,6 +211,17 @@ describe('Upcoming releases on Search (Dan, 2026-12-17)', () => {
     await screen.findByRole('region', { name: 'Trending anime' });
     expect(screen.queryByRole('region', { name: 'Coming up for you' })).not.toBeInTheDocument();
   });
+
+  it('phone: the same button (short label), and no Coming up row either', async () => {
+    setViewportWidth(390);
+    backend();
+    renderApp('/search');
+    const btn = await screen.findByRole('link', { name: 'Upcoming releases' });
+    expect(btn).toHaveTextContent('Upcoming');
+    expect(btn).toHaveAttribute('href', '/calendar');
+    await screen.findByRole('region', { name: 'Trending anime' });
+    expect(screen.queryByRole('region', { name: 'Coming up for you' })).not.toBeInTheDocument();
+  });
 });
 
 describe('Trending TV', () => {
